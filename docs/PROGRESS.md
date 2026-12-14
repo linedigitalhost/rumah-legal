@@ -27,7 +27,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 1.5 FAQ/Privasi/S&K · [x] 1.6 Copywriting · [x] 1.7 SEO · [ ] 1.8 Review visual
 
 ### Tahap 2 — Auth & Admin
-- [x] 2.1 Auth · [x] 2.2 Layout admin · [~] 2.3 CRUD layanan (antigravity) · [ ] 2.4 Lead · [ ] 2.5 User · [ ] 2.6 Review keamanan
+- [x] 2.1 Auth · [x] 2.2 Layout admin · [x] 2.3 CRUD layanan · [ ] 2.4 Lead · [ ] 2.5 User · [ ] 2.6 Review keamanan
 
 ### Tahap 3 — Portal Klien & Order
 - [ ] 3.1 State machine · [ ] 3.2 Upload aman · [ ] 3.3 Form order · [ ] 3.4 Dashboard klien
@@ -52,6 +52,13 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · T2.3 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: pengelolaan layanan & paket (`/admin/layanan`, `/admin/layanan/kategori/[id]`, `/admin/layanan/paket/baru`, `/admin/layanan/paket/[id]`) + aktivasi menu `Layanan` (`ready: true`) di `src/components/admin/nav-config.ts`. Mendukung daftar kategori & paket (kartu responsif di mobile + tabel di desktop), tambah/ubah/aktifkan-nonaktifkan paket (`isActive`, tanpa hapus permanen), ubah kategori, peringatan perubahan slug, pratinjau harga rupiah (`packagePriceLabel`), serta tambah/ubah/hapus syarat dokumen (`PackageRequirement`).
+- Keamanan & integritas: `requireRole(["ADMIN","SUPER_ADMIN"])` dipanggil di setiap halaman, server action, dan fungsi di `catalog-admin.service.ts`; validasi zod di `src/lib/validation/service.ts`; `updateTag(CATALOG_TAG)` di setiap mutasi; pencatatan `ActivityLog` (`category.update`, `package.create`, `package.update_price`, `package.update`, `package.activate`/`deactivate`, `package_requirement.*`); serta kunci baris `SELECT ... FOR UPDATE` di dalam transaksi `deleteRequirement` sebelum menghitung referensi `OrderDocument` agar aman dari race condition meski FK memakai `ON DELETE SET NULL`.
+- File disentuh: `src/lib/validation/service.ts`, `src/server/services/catalog-admin.service.ts`, `src/app/(admin)/admin/layanan/actions.ts`, `src/app/(admin)/admin/layanan/page.tsx`, `src/app/(admin)/admin/layanan/kategori/[id]/page.tsx`, `src/app/(admin)/admin/layanan/paket/baru/page.tsx`, `src/app/(admin)/admin/layanan/paket/[id]/page.tsx`, `src/components/admin/services/{service-fields,toggle-package-button,category-form,package-form,package-requirements}.tsx`, `src/components/admin/nav-config.ts`, `docs/PROGRESS.md`.
+- Diverifikasi: `npm run lint`, `npm run typecheck`, `npm run format:check`, dan `npm run build` semuanya lulus (Node 24). Uji browser lokal (`prisma dev` PostgreSQL + Mailpit + `next start`): onboarding `SUPER_ADMIN` (`/lupa-sandi` → Mailpit → `/setel-sandi` → `/masuk` → 2FA), `ADMIN` akses & ubah harga `Pendirian PT` (`Rp 3.500.000` → tampil di `/layanan/legal-perizinan/pendirian-pt`, lalu dikembalikan ke `0` / `Hubungi kami`), tambah/ubah/hapus syarat dokumen, nonaktifkan paket (`Paket Uji Sementara` → tidak tampil di publik), perlindungan UI & query `FOR UPDATE` saat syarat dipakai `OrderDocument`, `ActivityLog` tercatat, tampilan mobile `390x844` tanpa overflow, serta penolakan akses (`STAFF` dialihkan ke `/admin` dan menu Layanan tersembunyi; `CLIENT` ke `/akun`; tamu ke `/masuk`).
+- Lingkungan uji: `prisma dev` (PGlite) dan Mailpit portabel karena Docker dan PostgreSQL standalone belum tersedia. Codex menjalankan ulang keempat pemeriksaan proyek setelah menormalkan akhir baris checkout Windows ke LF.
 
 ### 2026-12-14 · Serah terima T2.3 · claude-code → antigravity
 **Model:** Gemini Pro (High) — 2.3 membentuk pola akses + cache untuk 2.4 & 2.5; keduanya boleh Gemini Pro (Low).
