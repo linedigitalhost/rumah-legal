@@ -1,0 +1,8 @@
+node_modules
+.next
+out
+build
+src/generated
+package-lock.json
+docs/design/preview.html
+*.md

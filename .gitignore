@@ -40,3 +40,9 @@ npm-debug.log*
 # Prisma client hasil generate & data lokal
 src/generated/
 .data/
+
+# Tambahan dari create-next-app
+/.pnp
+.pnp.*
+.vercel
+*.pem

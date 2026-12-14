@@ -14,7 +14,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 0.1 Arsitektur & ADR
 - [x] 0.2 Skema database Prisma
 - [x] 0.3 Design system
-- [ ] 0.4 Setup Next.js
+- [x] 0.4 Setup Next.js
 - [ ] 0.5 Docker & docker-compose
 - [ ] 0.6 CI GitHub Actions
 - [ ] 0.7 Layout dasar
@@ -50,6 +50,13 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · T0.4 · claude-code (Opus)
+- Selesai: Next.js 16.5 + React 19 + TS strict + Tailwind v4 + shadcn (radix, preset nova) + Prisma 7.10 (adapter pg) + zod + Prettier. Script npm: dev, build, lint, typecheck, format, check, db:*. `src/server/db.ts`, layout dengan font Playfair Display + Inter, halaman sementara.
+- Diverifikasi: lint, typecheck, format:check, build lulus; server standalone menyajikan halaman (lang id, token navy masuk CSS).
+- Belum: T0.5 Docker, T0.6 CI publish image, T0.7 layout, T0.8 seed.
+- Keputusan: Cache Components aktif → halaman publik pakai `"use cache"`, bukan ISR lama; `allowScripts` npm untuk prisma/esbuild; prisma.config memakai URL placeholder bila DATABASE_URL kosong (agar generate jalan di CI/Docker).
+- Masalah diketahui: `next dev` menulis blok otomatis ke AGENTS.md (sudah disertakan, biarkan); shadcn memakai paket `cn` (resmi dari shadcn-ui) sebagai pengganti clsx+tailwind-merge.
 
 ### 2026-12-14 · T0.1–T0.3 · claude-code (Opus)
 - Selesai: docs/ARCHITECTURE.md + ADR 0001–0006; prisma/schema.prisma (25 model, valid di Prisma 7), prisma.config.ts, .env.example, docs/DATABASE.md; src/styles/theme.css, docs/DESIGN-SYSTEM.md, docs/design/preview.html.
