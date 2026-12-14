@@ -56,8 +56,7 @@ export async function signInAction(_prev: FormState, formData: FormData): Promis
   let target: string;
   try {
     const result = await getAuth().api.signInEmail({
-      // callbackURL dipakai tautan verifikasi yang dikirim ulang.
-      body: { email, password, callbackURL: "/masuk?terverifikasi=1" },
+      body: { email, password },
       headers: reqHeaders,
     });
     if ("twoFactorRedirect" in result) {
@@ -92,7 +91,7 @@ export async function signInAction(_prev: FormState, formData: FormData): Promis
     if (code === "EMAIL_NOT_VERIFIED") {
       return {
         status: "error",
-        message: "Email belum diverifikasi. Kami mengirim ulang tautan verifikasi ke email Anda.",
+        message: 'Akun belum diaktifkan. Gunakan "Lupa kata sandi" untuk menerima tautan aktivasi.',
         values,
       };
     }
@@ -107,87 +106,66 @@ export async function signInAction(_prev: FormState, formData: FormData): Promis
 }
 
 /**
- * Hapus akun CLIENT yang belum terverifikasi dan belum memiliki riwayat agar pihak lain
- * tidak bisa mengunci email seseorang dengan mendaftar lebih dulu sebelum verifikasi.
+ * Membuat akun CLIENT tanpa kata sandi bila email belum terdaftar. Akun yang sudah ada tidak
+ * diubah sama sekali: pendaftaran ulang tidak boleh menghapus atau mengaktifkan apa pun.
  */
-async function cleanupUnverifiedClientSignup(email: string) {
-  const stale = await db.user.findUnique({
-    where: { email },
-    select: {
-      id: true,
-      role: true,
-      emailVerified: true,
-      _count: {
-        select: {
-          ordersAsClient: true,
-          leadsAssigned: true,
-          orderNotes: true,
-          statusChanges: true,
-          uploadedFiles: true,
-        },
-      },
-      activityLogs: {
-        where: { action: { not: "auth.signup" } },
-        take: 1,
-        select: { id: true },
-      },
-    },
+async function createPendingClient(name: string, email: string, ipAddress: string) {
+  const existing = await db.user.findUnique({ where: { email }, select: { id: true } });
+  if (existing) return;
+  // createMany + skipDuplicates: aman bila dua pendaftaran email yang sama datang bersamaan.
+  const { count } = await db.user.createMany({
+    data: [{ name, email, role: "CLIENT", emailVerified: false }],
+    skipDuplicates: true,
   });
-  if (
-    stale &&
-    !stale.emailVerified &&
-    stale.role === "CLIENT" &&
-    stale._count.ordersAsClient === 0 &&
-    stale._count.leadsAssigned === 0 &&
-    stale._count.orderNotes === 0 &&
-    stale._count.statusChanges === 0 &&
-    stale._count.uploadedFiles === 0 &&
-    stale.activityLogs.length === 0
-  ) {
-    await db.user.delete({ where: { id: stale.id } });
-  }
+  if (count === 0) return;
+  const created = await db.user.findUnique({ where: { email }, select: { id: true } });
+  if (!created) return;
+  await recordActivity({
+    actorId: created.id,
+    action: "auth.signup",
+    entityType: "User",
+    entityId: created.id,
+    ipAddress,
+  });
 }
 
+// Pendaftaran tidak meminta kata sandi. Sandi disetel lewat tautan di email, sehingga hanya
+// pemilik email yang bisa menentukannya (sekaligus menjadi verifikasi email).
 export async function signUpAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const values = {
     name: str(formData, "name"),
     email: str(formData, "email"),
     consent: str(formData, "consent"),
   };
-  const parsed = signUpSchema.safeParse({ ...values, password: str(formData, "password") });
+  const parsed = signUpSchema.safeParse(values);
   if (!parsed.success) return invalid(fieldErrors(parsed.error), values);
-  const { name, email, password } = parsed.data;
+  const { name, email } = parsed.data;
 
   const reqHeaders = await headers();
   const ip = clientIp(reqHeaders);
-  if (!(await allowAttempt("signup", { perIp: 5, minutes: 60 }))) {
-    return { status: "error", message: TOO_MANY, values };
-  }
+  const allowed = await allowAttempt("signup", {
+    perIp: 5,
+    perSubject: 3,
+    subject: email,
+    minutes: 60,
+  });
+  if (!allowed) return { status: "error", message: TOO_MANY, values };
 
   try {
-    await cleanupUnverifiedClientSignup(email);
-    const created = await getAuth().api.signUpEmail({
-      body: { name, email, password, callbackURL: "/masuk?terverifikasi=1" },
+    await createPendingClient(name, email, ip);
+    // Dikirim juga untuk email yang sudah terdaftar: hasilnya sama dengan "lupa kata sandi".
+    await getAuth().api.requestPasswordReset({
+      body: { email, redirectTo: "/setel-sandi" },
       headers: reqHeaders,
     });
-    await recordActivity({
-      actorId: created.user.id,
-      action: "auth.signup",
-      entityType: "User",
-      entityId: created.user.id,
-      ipAddress: ip,
-    });
   } catch (error) {
-    const code = authErrorCode(error);
-    if (code !== "USER_ALREADY_EXISTS" && code !== "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL") {
-      console.error("[auth] daftar gagal:", error);
-      return { status: "error", message: GENERIC_ERROR, values };
-    }
+    console.error("[auth] daftar gagal:", error);
+    return { status: "error", message: GENERIC_ERROR, values };
   }
   // Jawaban sama baik email baru maupun sudah terdaftar (tidak membocorkan akun).
   return {
     status: "success",
-    message: `Bila ${email} belum terdaftar, kami telah mengirim tautan verifikasi. Periksa kotak masuk dan folder spam.`,
+    message: `Kami mengirim tautan ke ${email} untuk menyetel kata sandi (berlaku 1 jam). Periksa kotak masuk dan folder spam.`,
   };
 }
 

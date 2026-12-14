@@ -55,7 +55,7 @@ Pantau di tab **Actions** repo. Setelah hijau, update CasaOS (lihat bagian *Upda
    - `BETTER_AUTH_SECRET` — `openssl rand -base64 32`
    - `TUNNEL_TOKEN` — dari Cloudflare Zero Trust (lihat DOMAIN.md langkah 3)
    - `BETTER_AUTH_URL` — alamat publik yang dipakai pengguna (mis. `https://rumahlegal.com`)
-   - SMTP — **wajib agar login berfungsi** (verifikasi email & setel sandi dikirim lewat email)
+   - SMTP — **wajib agar login berfungsi** (tautan aktivasi & setel sandi dikirim lewat email)
 3. Bila package ghcr masih **privat**, login sekali di server:
    ```bash
    docker login ghcr.io -u <username-github>

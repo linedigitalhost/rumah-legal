@@ -53,6 +53,13 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Masalah diketahui:
 -->
 
+### 2026-12-14 · T2.6 (perbaikan) · claude-code (Sonnet)
+- Temuan tinjauan ulang (terbukti lewat uji): pendaftaran ulang menghapus akun belum terverifikasi, sehingga pihak lain bisa mengganti sandi akun yang sedang menunggu verifikasi (bila korban lalu mengeklik tautan terbaru, sandi penyerang yang aktif) dan menghidupkan lagi akun belum terverifikasi yang dinonaktifkan. Endpoint `/api/auth/*` juga melewati validasi, persetujuan, dan ActivityLog aplikasi.
+- Selesai: pendaftaran hanya meminta nama, email, dan persetujuan; sandi disetel lewat tautan di email (sekaligus verifikasi). Akun yang sudah ada tidak diubah. `disableSignUp: true`. Lewat HTTP hanya `GET /api/auth/reset-password/:token` yang dibuka. Menggantikan butir 3 pada entri T2.6 di bawah.
+- File disentuh: `src/app/(auth)/{actions.ts,daftar/page.tsx,masuk/page.tsx}`, `src/app/api/auth/[...all]/route.ts`, `src/components/auth/forms.tsx`, `src/lib/validation/auth.ts`, `src/server/auth/index.ts`, `docs/adr/0003-autentikasi.md`, `docs/DEPLOY.md`.
+- Diverifikasi: lint, typecheck, format:check, build lulus (salinan bersih); uji browser + Mailpit: alur Super Admin/2FA, pendaftaran klien, skenario pengambilalihan, akun nonaktif, endpoint tertutup, rate limit.
+- Catatan: rencana QA 2.6/6.3 masih perlu tinjauan penuh. Akun uji lama yang belum terverifikasi tetapi sudah bersandi (hanya ada bila database pernah dipakai dengan versi sebelumnya) sebaiknya dihapus sebelum produksi.
+
 ### 2026-12-14 · Audit Tahap 0–2 & Perbaikan UI · antigravity (Gemini 4 Hydrogen High)
 - Selesai: audit menyeluruh Tahap 0–2 di atas database bersih (`prisma dev`, `prisma migrate deploy`, seed idempoten 2x + `dist/seed.mjs`) dan server produksi lokal + Mailpit, disertai perbaikan 2 temuan bug navigasi/form:
   1. **Tautan `Lanjutkan` setelah aktivasi 2FA (`two-factor-setup.tsx`)**: diganti ke navigasi dokumen penuh (`<a href={destination}>`) agar browser langsung memuat `/admin` atau `/akun` dengan cookie sesi 2FA terbaru, bukan memutar ulang pengalihan cache RSC lama ke `/akun/keamanan?wajib=1`.

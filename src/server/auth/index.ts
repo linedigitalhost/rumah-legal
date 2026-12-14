@@ -33,6 +33,8 @@ function createAuth() {
 
     emailAndPassword: {
       enabled: true,
+      // Akun dibuat oleh signUpAction (klien) atau Super Admin (staf), selalu tanpa sandi.
+      disableSignUp: true,
       requireEmailVerification: true,
       minPasswordLength: PASSWORD_MIN,
       maxPasswordLength: 128,
@@ -40,13 +42,19 @@ function createAuth() {
       resetPasswordTokenExpiresIn: 60 * 60,
       sendResetPassword: async ({ user, url }) => {
         // Tanpa await: waktu respons tidak membocorkan apakah email terdaftar.
+        // Akun yang belum aktif: tautan ini sekaligus mengaktifkannya.
+        const activation = !user.emailVerified;
         void sendMail({
           to: user.email,
-          subject: "Setel kata sandi Rumah Legal Indonesia",
+          subject: activation
+            ? "Aktifkan akun Rumah Legal Indonesia"
+            : "Setel kata sandi Rumah Legal Indonesia",
           text: [
             `Halo ${user.name},`,
             "",
-            "Buka tautan berikut untuk menyetel kata sandi baru (berlaku 1 jam):",
+            activation
+              ? "Buka tautan berikut untuk menyetel kata sandi dan mengaktifkan akun (berlaku 1 jam):"
+              : "Buka tautan berikut untuk menyetel kata sandi baru (berlaku 1 jam):",
             url,
             "",
             "Bila Anda tidak memintanya, abaikan email ini.",
@@ -63,39 +71,16 @@ function createAuth() {
           entityId: user.id,
           ipAddress: request ? clientIp(request.headers) : null,
         });
-      },
-    },
-
-    emailVerification: {
-      sendOnSignUp: true,
-      sendOnSignIn: true,
-      // Tidak login otomatis: semua sesi harus lewat halaman masuk (dan 2FA bila aktif).
-      autoSignInAfterVerification: false,
-      expiresIn: 60 * 60 * 24,
-      afterEmailVerification: async (user, request) => {
-        await recordActivity({
-          actorId: user.id,
-          action: "auth.email_verified",
-          entityType: "User",
-          entityId: user.id,
-          ipAddress: request ? clientIp(request.headers) : null,
-        });
-      },
-      sendVerificationEmail: async ({ user, url }) => {
-        void sendMail({
-          to: user.email,
-          subject: "Verifikasi email Anda — Rumah Legal Indonesia",
-          text: [
-            `Halo ${user.name},`,
-            "",
-            "Buka tautan berikut untuk memverifikasi email Anda (berlaku 24 jam):",
-            url,
-            "",
-            "PERHATIAN: Jika Anda TIDAK merasa mendaftar di Rumah Legal Indonesia,",
-            "JANGAN buka tautan di atas dan abaikan email ini. Membuka tautan akan",
-            "mengaktifkan akun dengan kata sandi yang dimasukkan saat pendaftaran tersebut.",
-          ].join("\n"),
-        });
+        // Penyetelan sandi pertama = email terbukti milik pendaftar.
+        if (!user.emailVerified) {
+          await recordActivity({
+            actorId: user.id,
+            action: "auth.email_verified",
+            entityType: "User",
+            entityId: user.id,
+            ipAddress: request ? clientIp(request.headers) : null,
+          });
+        }
       },
     },
 
@@ -117,20 +102,6 @@ function createAuth() {
             }
           },
         },
-      },
-    },
-
-    // Berlaku untuk endpoint HTTP /api/auth/*; server action punya rate limit sendiri.
-    rateLimit: {
-      enabled: true,
-      window: 60,
-      max: 60,
-      customRules: {
-        "/sign-in/email": { window: 900, max: 10 },
-        "/sign-up/email": { window: 3600, max: 5 },
-        "/request-password-reset": { window: 900, max: 5 },
-        "/send-verification-email": { window: 900, max: 5 },
-        "/two-factor/*": { window: 900, max: 10 },
       },
     },
 

@@ -22,7 +22,6 @@ export const signInSchema = z.object({
 export const signUpSchema = z.object({
   name: z.string().trim().min(2, "Nama minimal 2 karakter.").max(100),
   email,
-  password: newPassword,
   consent: z.literal("on", { error: "Persetujuan diperlukan untuk membuat akun." }),
 });
 
