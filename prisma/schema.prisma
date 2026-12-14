@@ -245,7 +245,7 @@ model PackageRequirement {
 
 model Order {
   id         String         @id @default(cuid())
-  code       String         @unique // RLI-YYMM-NNNN
+  code       String         @unique // RLI-YYMM-XXXXXXXX (akhiran acak)
   clientId   String
   client     User           @relation("OrderClient", fields: [clientId], references: [id])
   packageId  String

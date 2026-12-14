@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const ORDER_CODE_PATTERN = /^RLI-\d{4}-\d{4}$/;
+import { ORDER_CODE_EXAMPLE, ORDER_CODE_PATTERN } from "@/lib/order-code";
 
 export const orderStatusLookupSchema = z.object({
   code: z
@@ -8,7 +8,7 @@ export const orderStatusLookupSchema = z.object({
     .trim()
     .transform((v) => v.toUpperCase())
     .refine((v) => ORDER_CODE_PATTERN.test(v), {
-      message: "Format kode order tidak valid (contoh: RLI-2612-0001).",
+      message: `Format kode order tidak valid (contoh: ${ORDER_CODE_EXAMPLE}).`,
     }),
 });
 

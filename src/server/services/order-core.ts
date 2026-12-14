@@ -3,7 +3,7 @@ import "server-only";
 // Logika order dengan pelaku yang sudah diketahui. JANGAN panggil dari halaman atau server
 // action: pakai orderService (order.service.ts), yang mengambil pelaku dari sesi.
 import type { OrderStatus, Prisma } from "@/generated/prisma/client";
-import { formatOrderCode, orderPeriod } from "@/lib/order-code";
+import { generateOrderCode, orderPeriod } from "@/lib/order-code";
 import { findTransition, mayPerform, NOTE_MAX, type OrderActor } from "@/lib/order-status";
 import { db } from "@/server/db";
 
@@ -65,15 +65,9 @@ export async function createDraft(
         `Anda sudah memiliki maksimal ${MAX_DRAFTS_PER_CLIENT} draf order aktif. Lanjutkan atau selesaikan draf yang ada terlebih dahulu.`,
       );
     }
-    // Satu pernyataan: baris penghitung terkunci, jadi nomor tidak bisa dobel.
-    const [counter] = await tx.$queryRaw<[{ value: number }]>`
-      INSERT INTO "Counter" ("key", "value") VALUES (${`order:${period}`}, 1)
-      ON CONFLICT ("key") DO UPDATE SET "value" = "Counter"."value" + 1
-      RETURNING "value"
-    `;
     const order = await tx.order.create({
       data: {
-        code: formatOrderCode(period, counter.value),
+        code: generateOrderCode(period),
         clientId: actor.id,
         packageId: pkg.id,
         packageNameSnapshot: pkg.name,

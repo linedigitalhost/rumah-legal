@@ -8,6 +8,7 @@ import { checkPublicOrderStatusAction } from "@/app/(public)/cek-status/actions"
 import { usePreservedActionState } from "@/components/admin/use-preserved-action";
 import { Button } from "@/components/ui/button";
 import { orderStatusBadgeClasses, orderStatusLabels } from "@/lib/labels";
+import { ORDER_CODE_EXAMPLE } from "@/lib/order-code";
 import { cn } from "@/lib/utils";
 import { idleStatusLookupState } from "@/lib/validation/order-status-lookup";
 
@@ -37,7 +38,8 @@ export function StatusLookupForm() {
             Kode Order
           </label>
           <p className="mt-1 text-xs text-slate">
-            Masukkan kode order yang Anda terima saat mengajukan layanan (contoh: RLI-2612-0001).
+            Masukkan kode order yang Anda terima saat mengajukan layanan (contoh:{" "}
+            {ORDER_CODE_EXAMPLE}).
           </p>
           <div className="mt-3 flex flex-col gap-3 sm:flex-row">
             <input
@@ -46,7 +48,7 @@ export function StatusLookupForm() {
               type="text"
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              placeholder="RLI-2612-0001"
+              placeholder={ORDER_CODE_EXAMPLE}
               required
               autoComplete="off"
               className="block w-full rounded-md border border-line bg-white px-3.5 py-2.5 font-mono text-sm text-charcoal uppercase placeholder:font-sans placeholder:text-slate placeholder:normal-case focus:border-gold-500 focus:ring-3 focus:ring-gold-500/25 focus:outline-none"

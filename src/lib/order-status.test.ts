@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { formatOrderCode, orderPeriod } from "./order-code";
+import { generateOrderCode, ORDER_CODE_PATTERN, orderPeriod } from "./order-code";
 import { availableTransitions, ORDER_STATUSES, type OrderActor, TRANSITIONS } from "./order-status";
 
 const order = { clientId: "klien", assigneeId: "staf" };
@@ -59,7 +59,9 @@ describe("kode order", () => {
     assert.equal(orderPeriod(new Date("2026-11-30T15:30:00Z")), "2611");
   });
 
-  it("nomor urut empat digit", () => {
-    assert.equal(formatOrderCode("2612", 7), "RLI-2612-0007");
+  it("akhiran acak sesuai pola dan tidak berulang", () => {
+    const codes = Array.from({ length: 1000 }, () => generateOrderCode("2612"));
+    for (const code of codes) assert.match(code, ORDER_CODE_PATTERN);
+    assert.equal(new Set(codes).size, codes.length);
   });
 });
