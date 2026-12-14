@@ -23,7 +23,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 0.8 Seed data
 
 ### Tahap 1 — Company Profile
-- [x] 1.1 Beranda · [x] 1.2 Tentang Kami · [x] 1.3 Layanan · [ ] 1.4 Kontak
+- [x] 1.1 Beranda · [x] 1.2 Tentang Kami · [x] 1.3 Layanan · [x] 1.4 Kontak
 - [ ] 1.5 FAQ/Privasi/S&K · [ ] 1.6 Copywriting · [ ] 1.7 SEO · [ ] 1.8 Review visual
 
 ### Tahap 2 — Auth & Admin
@@ -52,6 +52,12 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · T1.4 · claude-code (Opus)
+- Selesai: `/kontak` — form lead (nama, telepon/WA, email opsional, layanan diminati, pesan, persetujuan UU PDP), kontak langsung, peta Google yang baru dimuat setelah diklik. Alur: server action → honeypot → rate limit (5/15 menit per IP, `cf-connecting-ip`) → zod (`src/lib/validation/lead.ts`) → `lead.service.ts` (simpan + `consentAt`) → email notifikasi teks polos (`src/server/email/mailer.ts`, nodemailer). `?layanan=<slug>` memilih paket otomatis.
+- Diverifikasi dengan Postgres + Mailpit, form dikirim via POST tanpa JavaScript: isian kosong → error per kolom; isian valid → tersimpan + email ke LEAD_NOTIFY_EMAIL dengan reply-to pengirim; honeypot → tidak disimpan; slug palsu → `serviceInterest` kosong; kiriman ke-6 dari IP sama → diblokir. Tangkapan layar desktop & mobile.
+- Keputusan: dependensi baru `nodemailer` (SMTP standar, tanpa install script, membawa tipe sendiri). SMTP belum diatur → email dilewati dan dicatat di log, lead tetap tersimpan. Rate limit di memori (cukup untuk satu instance). Peta tanpa API key dan tanpa cookie pihak ketiga sebelum diklik.
+- Belum: link "Kebijakan Privasi" di form masih 404 sampai T1.5. Variabel baru `LEAD_NOTIFY_EMAIL` (opsional, fallback ke NEXT_PUBLIC_CONTACT_EMAIL).
 
 ### 2026-12-14 · T1.2 · claude-code (Opus)
 - Selesai: `/tentang` — profil + fakta perusahaan, visi & misi, nilai, legalitas (akta No. 16, SK AHU + tanggal, NIB "dalam proses"), tabel KBLI, tim dari database, alamat kantor. Data legal & KBLI di `src/lib/site.ts` (`company.legal`, `company.businessFields`); `listTeamMembers()` di content.ts.
