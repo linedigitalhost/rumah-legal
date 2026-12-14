@@ -34,7 +34,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 3.5 Admin order · [x] 3.6 Email · [x] 3.7 Cek status · [x] 3.8 Template email · [x] 3.9 Audit akses
 
 ### Tahap 4 — Konten & Properti
-- [x] 4.1 CMS artikel · [x] 4.2 Blog · [x] 4.3 CRUD properti · [x] 4.4 Listing · [~] 4.5 CMS lain · [~] 4.6 Artikel awal (seluruhnya antigravity)
+- [x] 4.1 CMS artikel · [x] 4.2 Blog · [x] 4.3 CRUD properti · [x] 4.4 Listing · [x] 4.5 CMS lain · [~] 4.6 Artikel awal (seluruhnya antigravity)
 
 ### Tahap 5 — Pembayaran & Laporan
 - [ ] 5.1 Invoice · [ ] 5.2 Transfer manual · [ ] 5.3 Payment gateway · [ ] 5.4 Statistik · [ ] 5.5 Booking
@@ -43,6 +43,13 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [ ] 6.1 E2E · [ ] 6.2 Unit test · [ ] 6.3 Security review · [ ] 6.4 Performa · [ ] 6.5 Produksi CasaOS · [ ] 6.6 Panduan
 
 ## Log Serah Terima
+
+### 2026-12-14 · T4.5 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: CMS Testimoni (`/admin/konten/testimoni`), Tim (`/admin/konten/tim`), dan FAQ (`/admin/konten/faq`), mengaktifkan seluruh tab navigasi di `src/components/admin/content/content-nav.tsx` (`ready: true`), skema validasi `src/lib/validation/content.ts`, layanan server `src/server/services/content-admin.service.ts`, serta dukungan foto WebP untuk testimoni di `/` dan tim di `/tentang`.
+- Keamanan & integritas konten: setiap halaman, action, dan service memeriksa `requireRole(["ADMIN", "SUPER_ADMIN"])` + 2FA, memvalidasi ID (`isValidRecordId`) dan kepemilikan `photoId` publik (`ensurePublicImageExists`), menggunakan `SafeMarkdown` (komponen React murni tanpa HTML mentah) pada `/faq`, mempertahankan nilai `<select>` dengan `usePreservedActionState`, memanggil `updateTag(CONTENT_TAG)` setelah simpan/hapus, mencatat seluruh perubahan ke `ActivityLog` beserta labelnya di `/admin/aktivitas`, dan tidak mengarang testimoni/nama tim/foto di seed.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (40/40 lulus), `npm run build` lulus; uji browser di `http://localhost:3100` (5 tab `/admin/konten` aktif, tambah/edit/hapus Testimoni berfoto WebP langsung tercermin di `/` lewat `CONTENT_TAG`, nilai `<select>` rating bertahan setelah simpan, tambah/hapus Anggota Tim langsung tercermin di `/tentang`, FAQ dengan markdown & payload `<script>` dirender aman sebagai teks biasa di `/faq`, log aktivitas lengkap, `STAFF` ditolak dari seluruh rute konten, dan tampilan 390px tanpa horizontal overflow).
+- Branch: `feat/t4.5-cms-konten` bertumpuk di atas `feat/t4.4-listing-properti`; lanjut ke `feat/t4.6-artikel-awal`.
+
 
 ### 2026-12-14 · T4.4 · antigravity (Gemini 4 Hydrogen High)
 - Selesai: listing properti publik `/properti` (pencarian kata kunci, filter kota, penawaran jual/sewa, tipe properti, rentang harga Rupiah, paginasi dengan `clampPage`, validasi query URL `publicPropertyQuerySchema` via `zod`) dan detail properti `/properti/[slug]` (galeri foto interaktif `PropertyGalleryViewer`, deskripsi markdown aman via `SafeMarkdown` tanpa HTML mentah, spesifikasi & sertifikat), tautan `Properti` di `mainNav` (header, menu mobile, dan footer), serta `/sitemap.xml`.

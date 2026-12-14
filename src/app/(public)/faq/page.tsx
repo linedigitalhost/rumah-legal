@@ -5,7 +5,7 @@ import { Plus } from "lucide-react";
 
 import { ConsultCta } from "@/components/public/consult-cta";
 import { PageHero } from "@/components/public/page-hero";
-import { Paragraphs } from "@/components/shared/paragraphs";
+import { SafeMarkdown } from "@/components/shared/safe-markdown";
 import { listFaqs } from "@/server/services/content";
 import { JsonLd } from "@/components/shared/json-ld";
 import { pageMetadata } from "@/lib/seo";
@@ -63,7 +63,7 @@ async function FaqList() {
                 className="mt-1 size-5 shrink-0 text-gold-700 transition-transform duration-300 group-open:rotate-45"
               />
             </summary>
-            <Paragraphs text={f.answer} className="mt-4 space-y-3 leading-relaxed text-slate" />
+            <SafeMarkdown text={f.answer} className="mt-4 space-y-3 leading-relaxed text-slate" />
           </details>
         ))}
       </div>

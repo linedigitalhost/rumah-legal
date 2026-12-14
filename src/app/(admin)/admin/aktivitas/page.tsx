@@ -70,6 +70,15 @@ const ACTION_LABELS: Record<string, string> = {
   "property_image.add": "Menambah foto galeri properti",
   "property_image.update": "Memperbarui info foto properti",
   "property_image.remove": "Menghapus foto galeri properti",
+  "testimonial.create": "Menambah testimoni klien",
+  "testimonial.update": "Memperbarui testimoni klien",
+  "testimonial.delete": "Menghapus testimoni klien",
+  "team.create": "Menambah anggota tim",
+  "team.update": "Memperbarui data anggota tim",
+  "team.delete": "Menghapus anggota tim",
+  "faq.create": "Menambah pertanyaan FAQ",
+  "faq.update": "Memperbarui pertanyaan FAQ",
+  "faq.delete": "Menghapus pertanyaan FAQ",
 };
 
 function formatActionLabel(action: string): string {

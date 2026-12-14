@@ -272,12 +272,21 @@ async function Team() {
         <ul className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {members.map((m) => (
             <li key={m.id} className="rounded-lg border border-line bg-white p-7">
-              <span
-                aria-hidden
-                className="flex size-14 items-center justify-center rounded-full border border-gold-300 font-heading text-xl text-gold-700"
-              >
-                {initials(m.name)}
-              </span>
+              {m.photoId ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={`/api/files/${m.photoId}`}
+                  alt={m.name}
+                  className="size-16 rounded-full border border-gold-300 object-cover"
+                />
+              ) : (
+                <span
+                  aria-hidden
+                  className="flex size-16 items-center justify-center rounded-full border border-gold-300 font-heading text-xl text-gold-700"
+                >
+                  {initials(m.name)}
+                </span>
+              )}
               <p className="mt-5 text-xl text-navy-900">{m.name}</p>
               <p className="text-sm text-gold-700">{m.position}</p>
               {m.bio && <p className="mt-3 leading-relaxed text-slate">{m.bio}</p>}

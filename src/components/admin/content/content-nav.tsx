@@ -25,10 +25,10 @@ const TABS: {
     label: "Testimoni",
     href: "/admin/konten/testimoni",
     icon: MessageSquareQuote,
-    ready: false,
+    ready: true,
   },
-  { key: "tim", label: "Tim", href: "/admin/konten/tim", icon: Users, ready: false },
-  { key: "faq", label: "FAQ", href: "/admin/konten/faq", icon: HelpCircle, ready: false },
+  { key: "tim", label: "Tim", href: "/admin/konten/tim", icon: Users, ready: true },
+  { key: "faq", label: "FAQ", href: "/admin/konten/faq", icon: HelpCircle, ready: true },
 ];
 
 export function ContentNav({ active }: { active: ContentTabKey }) {
