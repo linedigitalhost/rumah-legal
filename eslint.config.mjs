@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Prisma Client hasil generate
     "src/generated/**",
+    // Hasil bundel seed (npm run build:seed)
+    "dist/**",
   ]),
 ]);
 

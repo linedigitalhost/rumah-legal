@@ -8,6 +8,8 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 |------|-------|-------|--------|-------|
 | — | — | — | — | — |
 
+> **Tahap 0 selesai (14-12-2026).** Branch bertumpuk `feat/t0.1-arsitektur` → … → `feat/t0.8-seed`, merge berurutan. Tahap 1 boleh dikerjakan paralel sesuai PLANNING.md setelah t0.1–t0.8 masuk `main`.
+
 ## Checklist Tahap
 
 ### Tahap 0 — Fondasi
@@ -18,7 +20,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 0.5 Docker & docker-compose
 - [x] 0.6 CI GitHub Actions
 - [x] 0.7 Layout dasar
-- [ ] 0.8 Seed data
+- [x] 0.8 Seed data
 
 ### Tahap 1 — Company Profile
 - [ ] 1.1 Beranda · [ ] 1.2 Tentang Kami · [ ] 1.3 Layanan · [ ] 1.4 Kontak
@@ -50,6 +52,12 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · T0.8 · claude-code (Opus)
+- Selesai: `prisma/seed.ts` + `prisma/seed/data.ts` — 4 kategori sesuai KBLI akta (Legal & Perizinan 69102, Konsultasi Pajak 69202, Konsultasi Bisnis 70209, Properti 68111/68210), 16 paket dengan definisi formulir & 32 syarat dokumen, 5 FAQ, 4 kategori artikel, 3 pengaturan, akun SUPER_ADMIN opsional. Seed dibundel (`npm run build:seed`) ke image sebagai `/app/seed.mjs`. `src/lib/money.ts` (format Rupiah, harga 0 = "Hubungi kami").
+- Diverifikasi: seed ke Postgres 17 (run pertama membuat semua data; run kedua melewati semua); di dalam image produksi; mode `SEED_FORCE_UPDATE` memperbarui 16 paket & 32 syarat; email admin dinormalisasi ke huruf kecil; lint, typecheck, format, build lulus.
+- Keputusan: seed tidak menimpa data yang ada (kecuali SEED_FORCE_UPDATE); semua harga 0 sampai pemilik memberi harga resmi; `@prisma/adapter-pg` ikut dibundel di seed karena tidak ada di node_modules standalone.
+- Untuk Tahap 1: slug kategori = `legal-perizinan`, `konsultasi-pajak`, `konsultasi-bisnis`, `properti` (sama dengan `serviceNav` di src/lib/site.ts). Format `formSchema` = tipe `FormFieldDef` di prisma/seed/data.ts — pindahkan ke `src/lib/validation/` saat T3.3.
 
 ### 2026-12-14 · T0.7 · claude-code (Opus)
 - Selesai: grup rute `(public)` dengan layout (skip link, header, footer, tombol WhatsApp); header lengket (bayangan saat scroll), menu desktop dengan penanda aktif, menu mobile (shadcn Sheet); footer navy 4 kolom + nomor SK AHU; halaman 404 bermerek; wordmark sementara; `src/lib/site.ts` (identitas, kontak, menu); varian Button merek `gold`, `outline-navy`, `outline-light`, ukuran `cta` (44px).

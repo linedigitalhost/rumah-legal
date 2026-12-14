@@ -6,3 +6,4 @@ src/generated
 package-lock.json
 docs/design/preview.html
 *.md
+dist
