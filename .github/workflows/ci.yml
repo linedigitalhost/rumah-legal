@@ -33,6 +33,10 @@ jobs:
         if: steps.node.outputs.exists == 'true'
         run: npm ci
 
+      - name: Format
+        if: steps.node.outputs.exists == 'true'
+        run: npm run format:check
+
       - name: Lint
         if: steps.node.outputs.exists == 'true'
         run: npm run lint

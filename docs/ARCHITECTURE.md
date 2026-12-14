@@ -53,7 +53,7 @@ ghcr.io/linedigitalhost/rumah-legal  ◄── GitHub Actions (build saat merge 
 
 | Area | Rute | Rendering | Akses |
 |------|------|-----------|-------|
-| Publik | `/`, `/tentang`, `/layanan/[kategori]/[paket]`, `/properti`, `/artikel`, `/kontak`, `/cek-status` | Statis + revalidasi (ISR) | Semua orang |
+| Publik | `/`, `/tentang`, `/layanan/[kategori]/[paket]`, `/properti`, `/artikel`, `/kontak`, `/cek-status` | Statis via `"use cache"` + `cacheTag` (Cache Components) | Semua orang |
 | Auth | `/masuk`, `/daftar`, `/lupa-sandi` | Dinamis | Tamu |
 | Portal klien | `/akun`, `/akun/order`, `/akun/order/[kode]`, `/akun/profil` | Dinamis | `CLIENT` |
 | Admin | `/admin`, `/admin/order`, `/admin/layanan`, `/admin/lead`, `/admin/konten`, `/admin/properti`, `/admin/pengguna` | Dinamis | `STAFF` ke atas |

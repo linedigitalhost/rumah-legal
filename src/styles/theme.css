@@ -50,16 +50,21 @@
   /* Tipografi — variabel font diisi next/font di layout */
   --font-serif: var(--font-playfair), "Playfair Display", Georgia, serif;
   --font-sans: var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-serif); /* dipakai komponen shadcn (class font-heading) */
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Radius: sudut tegas tapi lembut, terkesan formal */
   --radius-sm: 0.25rem;
   --radius-md: 0.375rem;
   --radius-lg: 0.5rem;
   --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.25rem;
+  --radius-4xl: 1.5rem;
 
   /* Bayangan halus bernuansa navy */
   --shadow-card: 0 1px 2px rgb(11 31 58 / 0.04), 0 4px 16px rgb(11 31 58 / 0.06);
-  --shadow-raised: 0 2px 4px rgb(11 31 58 / 0.06), 0 12px 32px rgb(11 31 58 / 0.10);
+  --shadow-raised: 0 2px 4px rgb(11 31 58 / 0.06), 0 12px 32px rgb(11 31 58 / 0.1);
 
   --ease-elegant: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -95,6 +100,13 @@
   --input: var(--color-line);
   --ring: var(--color-gold-500);
 
+  /* Grafik dashboard (Tahap 5): navy → emas, mudah dibedakan */
+  --chart-1: var(--color-navy-900);
+  --chart-2: var(--color-gold-500);
+  --chart-3: var(--color-navy-500);
+  --chart-4: var(--color-gold-300);
+  --chart-5: var(--color-slate);
+
   /* Sidebar admin: navy gelap */
   --sidebar: var(--color-navy-900);
   --sidebar-foreground: var(--color-navy-100);
@@ -126,6 +138,11 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -149,7 +166,10 @@
     font-size: 1rem;
     line-height: 1.65;
   }
-  h1, h2, h3, h4 {
+  h1,
+  h2,
+  h3,
+  h4 {
     font-family: var(--font-serif);
     color: var(--color-navy-900);
     font-weight: 600;
@@ -166,7 +186,9 @@
     color: var(--color-navy-900);
   }
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
+    *,
+    *::before,
+    *::after {
       animation-duration: 0.01ms !important;
       transition-duration: 0.01ms !important;
     }
