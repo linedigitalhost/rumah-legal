@@ -3,7 +3,7 @@ import "server-only";
 // Rate limit sederhana di memori (cukup untuk satu instance di CasaOS, ADR 0002).
 // Bila kelak memakai beberapa instance, pindahkan ke Postgres/Redis.
 
-type Bucket = { hits: number[] };
+type Bucket = { hits: number[]; windowMs: number };
 const buckets = new Map<string, Bucket>();
 let lastSweep = 0;
 
@@ -14,8 +14,8 @@ let lastSweep = 0;
  */
 export function rateLimit(key: string, limit: number, windowMs: number): boolean {
   const now = Date.now();
-  sweep(now, windowMs);
-  const bucket = buckets.get(key) ?? { hits: [] };
+  sweep(now);
+  const bucket = buckets.get(key) ?? { hits: [], windowMs };
   bucket.hits = bucket.hits.filter((t) => now - t < windowMs);
   if (bucket.hits.length >= limit) {
     buckets.set(key, bucket);
@@ -26,11 +26,12 @@ export function rateLimit(key: string, limit: number, windowMs: number): boolean
   return true;
 }
 
-function sweep(now: number, windowMs: number) {
+// Jendela disimpan per bucket agar pemanggil berjendela pendek tidak menghapus bucket panjang.
+function sweep(now: number) {
   if (now - lastSweep < 60_000) return;
   lastSweep = now;
   for (const [key, bucket] of buckets) {
-    if (bucket.hits.every((t) => now - t >= windowMs)) buckets.delete(key);
+    if (bucket.hits.every((t) => now - t >= bucket.windowMs)) buckets.delete(key);
   }
 }
 

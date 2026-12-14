@@ -27,7 +27,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 1.5 FAQ/Privasi/S&K · [x] 1.6 Copywriting · [x] 1.7 SEO · [ ] 1.8 Review visual
 
 ### Tahap 2 — Auth & Admin
-- [ ] 2.1 Auth · [ ] 2.2 Layout admin · [ ] 2.3 CRUD layanan · [ ] 2.4 Lead · [ ] 2.5 User · [ ] 2.6 Review keamanan
+- [x] 2.1 Auth · [ ] 2.2 Layout admin · [ ] 2.3 CRUD layanan · [ ] 2.4 Lead · [ ] 2.5 User · [ ] 2.6 Review keamanan
 
 ### Tahap 3 — Portal Klien & Order
 - [ ] 3.1 State machine · [ ] 3.2 Upload aman · [ ] 3.3 Form order · [ ] 3.4 Dashboard klien
@@ -52,6 +52,14 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · T2.1 · claude-code (Sonnet)
+- Selesai: Better Auth 1.7.30 (email + sandi, verifikasi email wajib, reset sandi, 2FA TOTP + kode cadangan, rate limit). Halaman `/masuk`, `/masuk/dua-langkah`, `/daftar`, `/lupa-sandi`, `/setel-sandi`, `/akun`, `/akun/keamanan`, `/admin` (kerangka sementara; layout = 2.2, portal klien = Tahap 3). Penjaga akses: `requireUser()` / `requireRole()` di `src/server/auth/session.ts`; `src/proxy.ts` hanya pengalihan cepat, bukan keamanan.
+- Migrasi `auth_two_factor_fields` (3 kolom `TwoFactor`). Dependensi baru: `better-auth`, `qrcode` + `@types/qrcode` (kode QR 2FA dibuat di server, rahasia tidak dikirim ke layanan luar).
+- Diverifikasi: 20 skenario di Chrome headless dengan Postgres + Mailpit (alur super admin dari seed, 2FA, kode cadangan sekali pakai, klien, open redirect, peran via API diabaikan, rate limit, akun nonaktif).
+- **Pemakaian di task lain:** setiap halaman, server action, dan service admin WAJIB memanggil `requireRole([...])` sendiri — layout tidak cukup.
+- **Untuk 2.6 (review keamanan):** (1) daftar dengan email orang lain lalu pemiliknya mengeklik verifikasi → akun memakai sandi pendaftar; (2) rate limit disimpan di memori (cukup untuk 1 kontainer) dan mempercayai `cf-connecting-ip`, jadi aplikasi harus hanya bisa dicapai lewat Cloudflare Tunnel; (3) perlu pencatatan `ActivityLog` untuk kejadian auth.
+- **Produksi:** SMTP wajib terisi, `BETTER_AUTH_SECRET` & `BETTER_AUTH_URL` benar. Alamat selain `BETTER_AUTH_URL` (mis. rumahlegal.my.id) sebaiknya di-redirect 301 ke domain utama.
 
 ### 2026-12-14 · T1.8 · claude-haiku-5-5
 - Selesai: menu utama dan footer hanya memuat halaman yang sudah ada (Properti & Artikel dihapus dari menu utama, Cek Status dihapus dari footer; halaman bidang `/layanan/properti` tetap). Aksesibilitas: ikon dekoratif di tombol menu & tutup diberi `aria-hidden`; placeholder form dinaikkan ke warna teks biasa (3,1:1 → ≥4,5:1). Label `eyebrow` dipindah ke gold-800 karena gold-700 di atas sand hanya 4,4:1.
