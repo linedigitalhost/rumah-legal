@@ -15,7 +15,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 0.2 Skema database Prisma
 - [x] 0.3 Design system
 - [x] 0.4 Setup Next.js
-- [ ] 0.5 Docker & docker-compose
+- [x] 0.5 Docker & docker-compose
 - [ ] 0.6 CI GitHub Actions
 - [ ] 0.7 Layout dasar
 - [ ] 0.8 Seed data
@@ -50,6 +50,13 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · T0.5 · claude-code (Opus)
+- Selesai: Dockerfile multi-stage (node:24-slim + openssl, user non-root, HEALTHCHECK), entrypoint yang menjalankan `prisma migrate deploy` lalu server, docker-compose.yml produksi (app, db Postgres 17, cloudflared, backup harian), override lokal, .env.production.example, endpoint `/api/health`, migrasi awal `20261214071924_init`, docs/DEPLOY.md.
+- Diverifikasi: image dibangun (± 740 MB); stack jalan; migrasi teraplikasi (26 tabel); `/api/health` 200 saat DB hidup dan 503 saat DB mati; app berjalan sebagai uid 1000; backup menghasilkan dump berisi 26 tabel; compose menolak jalan bila POSTGRES_PASSWORD/TUNNEL_TOKEN kosong.
+- Belum: T0.6 workflow build & publish image ke ghcr.io; T0.7 layout; T0.8 seed.
+- Keputusan: `src/server/db.ts` membuat PrismaClient secara lazy (build tidak butuh DATABASE_URL); Prisma CLI produksi dipasang terpisah di /opt/migrate (versi dikunci di docker/migrate/package.json — naikkan bersama package.json utama); backup pertama ditunda 2 menit.
+- Masalah diketahui: image cukup besar karena Prisma CLI (± 200 MB) — bisa dioptimalkan nanti.
 
 ### 2026-12-14 · T0.4 · claude-code (Opus)
 - Selesai: Next.js 16.5 + React 19 + TS strict + Tailwind v4 + shadcn (radix, preset nova) + Prisma 7.10 (adapter pg) + zod + Prettier. Script npm: dev, build, lint, typecheck, format, check, db:*. `src/server/db.ts`, layout dengan font Playfair Display + Inter, halaman sementara.

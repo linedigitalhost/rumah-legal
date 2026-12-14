@@ -1,0 +1,13 @@
+{
+  "name": "rumah-legal-migrate",
+  "private": true,
+  "description": "Prisma CLI minimal di dalam image produksi, hanya untuk `prisma migrate deploy` saat container start. Versi harus sama dengan package.json utama.",
+  "dependencies": {
+    "prisma": "7.10.1",
+    "dotenv": "18.0.10"
+  },
+  "allowScripts": {
+    "prisma@7.10.1": true,
+    "@prisma/engines@7.10.1": true
+  }
+}

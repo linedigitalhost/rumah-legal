@@ -1,0 +1,14 @@
+# Override untuk menguji image di komputer sendiri (bukan untuk CasaOS).
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml --env-file .env.local-docker up --build
+# Perbedaan dengan produksi: image dibangun dari source, tanpa Cloudflare Tunnel.
+
+services:
+  app:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_SITE_URL: http://localhost:3000
+    image: rumah-legal:local
+
+  cloudflared:
+    profiles: ["tunnel"] # tidak ikut jalan kecuali --profile tunnel
