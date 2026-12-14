@@ -87,7 +87,9 @@ export const categories: CategorySeed[] = [
       {
         slug: "pendirian-pt",
         name: "Pendirian PT",
-        summary: "Akta pendirian, SK Kemenkum, NPWP badan, dan NIB.",
+        summary: "Akta pendirian, SK Kementerian Hukum, NPWP badan, dan NIB.",
+        description:
+          "Kami menyiapkan seluruh proses pendirian perseroan terbatas: pengecekan dan pemesanan nama, penyusunan anggaran dasar bersama notaris, pengesahan badan hukum, hingga NPWP badan dan NIB. Anda cukup menyiapkan data pendiri dan rencana usaha.",
         estimatedDays: "7–14 hari kerja setelah dokumen lengkap",
         isFeatured: true,
         formSchema: [
@@ -112,6 +114,8 @@ export const categories: CategorySeed[] = [
         slug: "pendirian-pt-perorangan",
         name: "Pendirian PT Perorangan",
         summary: "Untuk usaha mikro dan kecil dengan satu pendiri.",
+        description:
+          "PT Perorangan cocok untuk usaha mikro dan kecil yang didirikan oleh satu orang. Pendiriannya menggunakan pernyataan pendirian secara elektronik, sehingga prosesnya lebih ringkas. Kami bantu memastikan usaha Anda memenuhi kriteria dan datanya terisi dengan benar.",
         estimatedDays: "3–7 hari kerja",
         formSchema: namaUsahaFields,
         requirements: [{ ...ktpPendiri, label: "KTP pendiri", maxFiles: 1 }, domisili],
@@ -119,7 +123,9 @@ export const categories: CategorySeed[] = [
       {
         slug: "pendirian-cv",
         name: "Pendirian CV",
-        summary: "Akta pendirian, pendaftaran di Kemenkum, NPWP, dan NIB.",
+        summary: "Akta pendirian, pendaftaran di Kementerian Hukum, NPWP, dan NIB.",
+        description:
+          "Persekutuan komanditer (CV) sesuai untuk usaha bersama dengan sekutu aktif dan sekutu pasif. Kami mendampingi pembuatan akta di notaris, pendaftaran, NPWP, dan NIB.",
         estimatedDays: "7–10 hari kerja",
         formSchema: [
           ...namaUsahaFields,
@@ -136,6 +142,8 @@ export const categories: CategorySeed[] = [
         slug: "perubahan-akta",
         name: "Perubahan Anggaran Dasar / Akta",
         summary: "Perubahan pengurus, pemegang saham, modal, alamat, atau kegiatan usaha.",
+        description:
+          "Perubahan susunan pengurus, pemegang saham, modal, alamat, atau kegiatan usaha perlu dituangkan dalam akta dan dilaporkan atau disetujui Kementerian Hukum. Kami periksa akta yang berlaku, menyiapkan keputusan pemegang saham, dan mengurus hingga perubahan tercatat.",
         estimatedDays: "5–14 hari kerja",
         formSchema: [
           {
@@ -149,7 +157,7 @@ export const categories: CategorySeed[] = [
         ],
         requirements: [
           { label: "Akta pendirian & seluruh akta perubahan", maxFiles: 10 },
-          { label: "SK Kemenkum terakhir" },
+          { label: "SK Kementerian Hukum terakhir" },
           ktpPendiri,
         ],
       },
@@ -157,6 +165,8 @@ export const categories: CategorySeed[] = [
         slug: "nib-perizinan-oss",
         name: "NIB & Perizinan Berusaha (OSS)",
         summary: "Pendaftaran NIB dan izin sesuai tingkat risiko usaha.",
+        description:
+          "Perizinan berusaha diterbitkan melalui sistem OSS berbasis risiko. Kami bantu menentukan kode KBLI yang tepat, mendaftarkan NIB, dan memenuhi persyaratan izin sesuai tingkat risiko kegiatan usaha Anda.",
         estimatedDays: "1–7 hari kerja (tergantung tingkat risiko)",
         isFeatured: true,
         formSchema: [
@@ -179,6 +189,8 @@ export const categories: CategorySeed[] = [
         slug: "pendaftaran-merek",
         name: "Pendaftaran Merek",
         summary: "Penelusuran dan permohonan pendaftaran merek di DJKI.",
+        description:
+          "Merek yang terdaftar memberi hak eksklusif atas nama atau logo usaha Anda. Kami lakukan penelusuran kemiripan lebih dulu, menentukan kelas barang/jasa, lalu mengajukan permohonan ke DJKI dan memantau prosesnya.",
         estimatedDays: "Pengajuan 3–5 hari kerja; proses DJKI mengikuti ketentuan",
         formSchema: [
           { name: "brandName", label: "Nama merek", type: "text", required: true },
@@ -199,6 +211,8 @@ export const categories: CategorySeed[] = [
         slug: "konsultasi-hukum",
         name: "Konsultasi Hukum",
         summary: "Sesi konsultasi untuk masalah hukum bisnis, kontrak, atau keluarga.",
+        description:
+          "Sesi untuk membahas persoalan hukum bisnis, perjanjian, atau keluarga bersama tim kami. Kami jelaskan posisi hukum Anda dan pilihan langkah yang dapat diambil.",
         estimatedDays: "Jadwal disepakati",
         formSchema: [
           { name: "topic", label: "Topik konsultasi", type: "textarea", required: true },
@@ -221,6 +235,8 @@ export const categories: CategorySeed[] = [
         slug: "spt-tahunan-badan",
         name: "SPT Tahunan Badan",
         summary: "Penyusunan dan pelaporan SPT Tahunan PPh Badan.",
+        description:
+          "Kami menyusun penghitungan PPh badan berdasarkan laporan keuangan Anda, memeriksa kredit pajak, dan melaporkan SPT Tahunan tepat waktu.",
         estimatedDays: "5–10 hari kerja",
         isFeatured: true,
         formSchema: [
@@ -237,6 +253,8 @@ export const categories: CategorySeed[] = [
         slug: "spt-tahunan-pribadi",
         name: "SPT Tahunan Orang Pribadi",
         summary: "Pelaporan SPT Tahunan untuk karyawan, profesional, dan pengusaha.",
+        description:
+          "Pelaporan SPT Tahunan orang pribadi untuk karyawan, profesional, maupun pengusaha, termasuk pengisian daftar harta dan utang.",
         estimatedDays: "2–5 hari kerja",
         formSchema: [{ name: "taxYear", label: "Tahun pajak", type: "number", required: true }],
         requirements: [
@@ -248,6 +266,8 @@ export const categories: CategorySeed[] = [
         slug: "pajak-bulanan-umkm",
         name: "Pembukuan & Pajak Bulanan UMKM",
         summary: "Pencatatan, penghitungan, dan pelaporan pajak bulanan.",
+        description:
+          "Pendampingan rutin setiap bulan: pencatatan transaksi, penghitungan pajak terutang, pembuatan kode billing, dan pelaporan, agar kewajiban pajak usaha Anda tertib.",
         estimatedDays: "Berlangganan bulanan",
         requirements: [{ label: "Rekap penjualan & pembelian bulan berjalan", maxFiles: 10 }],
       },
@@ -255,6 +275,8 @@ export const categories: CategorySeed[] = [
         slug: "pendampingan-pemeriksaan-pajak",
         name: "Pendampingan Pemeriksaan Pajak",
         summary: "Pendampingan saat menerima SP2DK atau pemeriksaan.",
+        description:
+          "Bila Anda menerima surat permintaan penjelasan (SP2DK) atau pemberitahuan pemeriksaan, kami bantu menelaah, menyiapkan data dan tanggapan, serta mendampingi pertemuan dengan kantor pajak.",
         estimatedDays: "Menyesuaikan jadwal pemeriksaan",
         requirements: [
           { label: "Surat dari kantor pajak (SP2DK / SPHP)", maxFiles: 5 },
@@ -276,6 +298,8 @@ export const categories: CategorySeed[] = [
         slug: "konsultasi-struktur-usaha",
         name: "Konsultasi Struktur Usaha",
         summary: "Memilih bentuk badan usaha dan struktur kepemilikan yang tepat.",
+        description:
+          "Perorangan, CV, PT, atau PT Perorangan? Kami bandingkan pilihan bentuk usaha dari sisi tanggung jawab, pajak, dan rencana pengembangan, lalu merekomendasikan struktur yang paling sesuai.",
         estimatedDays: "1 sesi",
         isFeatured: true,
         requirements: [{ label: "Gambaran rencana usaha", isRequired: false }],
@@ -284,6 +308,8 @@ export const categories: CategorySeed[] = [
         slug: "penyusunan-sop",
         name: "Penyusunan SOP",
         summary: "Prosedur operasional baku untuk divisi atau seluruh usaha.",
+        description:
+          "Kami petakan proses kerja yang berjalan, lalu menyusun prosedur operasional baku yang jelas dan mudah dijalankan tim Anda.",
         estimatedDays: "2–4 minggu",
         requirements: [{ label: "Struktur organisasi & proses yang berjalan", isRequired: false }],
       },
@@ -291,6 +317,8 @@ export const categories: CategorySeed[] = [
         slug: "studi-kelayakan-usaha",
         name: "Studi Kelayakan Usaha",
         summary: "Analisis pasar, operasional, legal, dan keuangan untuk usaha baru.",
+        description:
+          "Analisis menyeluruh sebelum Anda berinvestasi: pasar, operasional, aspek legal dan perizinan, serta proyeksi keuangan.",
         estimatedDays: "3–6 minggu",
         requirements: [{ label: "Proposal / gambaran usaha", isRequired: false }],
       },
@@ -309,6 +337,8 @@ export const categories: CategorySeed[] = [
         slug: "pengecekan-legalitas-properti",
         name: "Pengecekan Legalitas Properti",
         summary: "Pemeriksaan sertifikat, PBB, dan status tanah sebelum transaksi.",
+        description:
+          "Sebelum membeli atau menyewa, kami periksa keabsahan sertifikat, kesesuaian data, status PBB, dan potensi masalah hukum atas properti, lalu menyampaikan temuan beserta rekomendasinya.",
         estimatedDays: "3–7 hari kerja",
         isFeatured: true,
         formSchema: [
@@ -330,6 +360,8 @@ export const categories: CategorySeed[] = [
         slug: "pendampingan-jual-beli-properti",
         name: "Pendampingan Jual-Beli / Sewa Properti",
         summary: "Pemasaran, negosiasi, dan pendampingan hingga transaksi di PPAT.",
+        description:
+          "Kami membantu memasarkan atau mencarikan properti, mendampingi negosiasi, memeriksa dokumen, hingga transaksi ditandatangani di hadapan PPAT rekanan.",
         estimatedDays: "Menyesuaikan transaksi",
         formSchema: [
           {
@@ -358,22 +390,22 @@ export const faqs = [
   {
     question: "Apakah Rumah Legal Indonesia badan usaha resmi?",
     answer:
-      "Ya. PT Rumah Legal Indonesia adalah perseroan terbatas yang disahkan dengan SK Kemenkum Nomor AHU-0098439.AH.01.01.Tahun 2026, berkedudukan di Kota Banjarmasin.",
+      "Ya. PT Rumah Legal Indonesia adalah perseroan terbatas yang disahkan dengan SK Kementerian Hukum Nomor AHU-0098439.AH.01.01.Tahun 2026, berkedudukan di Kota Banjarmasin.",
   },
   {
     question: "Apakah saya harus datang ke kantor?",
     answer:
-      "Tidak harus. Sebagian besar layanan dapat diproses secara daring: Anda mengunggah dokumen dan memantau progres lewat akun Anda. Penandatanganan akta tetap dilakukan di hadapan notaris sesuai ketentuan.",
+      "Tidak harus. Konsultasi dan pengiriman dokumen dapat dilakukan lewat telepon, WhatsApp, atau email. Penandatanganan akta tetap dilakukan di hadapan notaris sesuai ketentuan.",
   },
   {
-    question: "Bagaimana cara memantau progres pengurusan?",
+    question: "Bagaimana saya mengetahui perkembangan pengurusan?",
     answer:
-      "Setiap order memiliki kode (misalnya RLI-2612-0007). Masuk ke akun Anda atau gunakan halaman Cek Status Order untuk melihat tahap terkini.",
+      "Petugas yang menangani pekerjaan Anda akan mengabarkan setiap tahap penting melalui WhatsApp atau email. Anda juga dapat menanyakan perkembangannya kapan saja pada jam kerja.",
   },
   {
     question: "Bagaimana data dan dokumen saya dijaga?",
     answer:
-      "Dokumen disimpan di server kami sendiri, hanya dapat diakses oleh Anda dan petugas yang menangani order Anda, sesuai Undang-Undang Pelindungan Data Pribadi.",
+      "Dokumen Anda hanya digunakan untuk pekerjaan yang Anda minta dan hanya diakses oleh petugas yang menanganinya. Penyimpanan dan hak Anda atas data dijelaskan dalam Kebijakan Privasi kami, sesuai Undang-Undang Pelindungan Data Pribadi.",
   },
   {
     question: "Berapa biaya layanannya?",

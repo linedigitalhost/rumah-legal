@@ -24,7 +24,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 
 ### Tahap 1 — Company Profile
 - [x] 1.1 Beranda · [x] 1.2 Tentang Kami · [x] 1.3 Layanan · [x] 1.4 Kontak
-- [x] 1.5 FAQ/Privasi/S&K · [ ] 1.6 Copywriting · [ ] 1.7 SEO · [ ] 1.8 Review visual
+- [x] 1.5 FAQ/Privasi/S&K · [x] 1.6 Copywriting · [ ] 1.7 SEO · [ ] 1.8 Review visual
 
 ### Tahap 2 — Auth & Admin
 - [ ] 2.1 Auth · [ ] 2.2 Layout admin · [ ] 2.3 CRUD layanan · [ ] 2.4 Lead · [ ] 2.5 User · [ ] 2.6 Review keamanan
@@ -52,6 +52,12 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · T1.6 · claude-code (Opus)
+- Selesai: `docs/COPYWRITING.md` (suara & nada, larangan klaim, istilah baku, format, tombol, pesan sistem; dirujuk dari AGENTS.md §6). Deskripsi untuk 16 paket di seed. Istilah diseragamkan ke "Kementerian Hukum". Teks yang menjanjikan fitur belum ada dihapus: 3 jawaban FAQ (akun klien, kode order, cek status), catatan "segera tersedia" di halaman paket, kalimat "dalam pembangunan" di 404, klaim konsultasi gratis (T1.4).
+- Diverifikasi: lint, typecheck, format, build lulus; seed ulang → 16/16 paket berdeskripsi; FAQ baru tampil; tangkapan layar halaman paket.
+- Catatan deploy: seed tidak menimpa data lama. Basis data yang sudah di-seed sebelum T1.6 perlu `SEED_FORCE_UPDATE=true` untuk mendapat teks baru (produksi belum pernah di-seed, jadi aman).
+- Belum: menu Properti, Artikel, dan Cek Status Order masih menuju 404 (fiturnya di Tahap 3–4) — ditangani di T1.8.
 
 ### 2026-12-14 · T1.5 · claude-code (Opus)
 - Selesai: `/faq` (dari tabel Faq, akordeon `<details>` yang jalan tanpa JavaScript), `/kebijakan-privasi` (8 bagian mengikuti UU PDP: pengendali, data, tujuan & dasar, pihak penerima, penyimpanan & masa simpan, hak subjek data, insiden, perubahan), `/syarat-ketentuan` (10 bagian). Komponen `LegalDocument` (daftar isi lengket + bagian bernomor), utilitas `legal-prose`, `listFaqs()`. Link FAQ di footer.

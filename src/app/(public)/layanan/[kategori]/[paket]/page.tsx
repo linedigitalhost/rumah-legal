@@ -144,7 +144,8 @@ async function PackageContent({ params }: { params: Props["params"] }) {
                 )}
               </div>
               <p className="mt-5 text-xs leading-relaxed text-slate">
-                Pemesanan dan unggah dokumen secara daring akan segera tersedia di akun klien.
+                Setelah konsultasi, kami kirim penawaran tertulis dan daftar dokumen final sebelum
+                pekerjaan dimulai.
               </p>
             </div>
           </aside>

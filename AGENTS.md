@@ -75,6 +75,7 @@ Status order hanya diubah lewat `orderService.transition()`.
 - Validasi semua input dengan **zod**, di server.
 - Server Components secara default; `"use client"` hanya bila perlu interaksi.
 - Teks antarmuka dalam **Bahasa Indonesia** formal; nama variabel/fungsi dalam bahasa Inggris.
+  Gaya, istilah baku, dan larangan klaim: [docs/COPYWRITING.md](docs/COPYWRITING.md).
 - Jangan ubah file di luar lingkup task. Refactor besar = task terpisah.
 - Jangan menambah dependensi baru tanpa menyebut alasannya di PR.
 
