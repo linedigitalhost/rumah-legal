@@ -1,0 +1,204 @@
+/*
+ * Design system — PT Rumah Legal Indonesia
+ * Dokumentasi: docs/DESIGN-SYSTEM.md
+ * Diimpor dari src/app/globals.css (Tailwind v4):
+ *   @import "tailwindcss";
+ *   @import "../styles/theme.css";
+ * Hanya task design system yang boleh mengubah nilai di file ini.
+ */
+
+/* ── 1. Palet mentah → utilitas Tailwind (bg-navy-900, text-gold-700, dst.) ── */
+@theme {
+  --color-navy-50: #f2f5f9;
+  --color-navy-100: #e3e9f1;
+  --color-navy-200: #c4d1e2;
+  --color-navy-300: #96abc8;
+  --color-navy-400: #6683ab;
+  --color-navy-500: #3d6190;
+  --color-navy-600: #2a4a73;
+  --color-navy-700: #1c3557;
+  --color-navy-800: #132a4a;
+  --color-navy-900: #0b1f3a; /* warna utama */
+  --color-navy-950: #071427;
+
+  --color-gold-50: #faf6ee;
+  --color-gold-100: #f3ecdd;
+  --color-gold-200: #e8dbbf;
+  --color-gold-300: #d9c49a; /* champagne — teks/aksen di atas navy */
+  --color-gold-400: #c8ac78;
+  --color-gold-500: #b8975a; /* emas klasik — garis, ikon, tombol di atas navy. BUKAN teks di latar terang */
+  --color-gold-600: #a07e44;
+  --color-gold-700: #86672f; /* teks emas di latar putih/ivory (5,3 / 4,8 : 1) */
+  --color-gold-800: #735727; /* teks emas di latar sand */
+  --color-gold-900: #5e4720;
+
+  --color-ivory: #f8f5ef; /* latar halaman */
+  --color-sand: #efeae0; /* latar seksi selang-seling */
+  --color-charcoal: #1f2328; /* teks utama */
+  --color-slate: #5b6573; /* teks sekunder */
+  --color-line: #e2dcd0; /* garis & border */
+
+  --color-success: #2e7d5b;
+  --color-success-text: #256b4d; /* teks sukses (5,6 : 1 di success-soft) */
+  --color-success-soft: #e6f2ec;
+  --color-warning: #b7791f; /* isian/ikon saja */
+  --color-warning-text: #8a5a12; /* teks peringatan (5,9 : 1 di putih) */
+  --color-warning-soft: #fbf1e1;
+  --color-danger: #9b2c2c;
+  --color-danger-soft: #f8e8e8;
+
+  /* Tipografi — variabel font diisi next/font di layout */
+  --font-serif: var(--font-playfair), "Playfair Display", Georgia, serif;
+  --font-sans: var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif;
+
+  /* Radius: sudut tegas tapi lembut, terkesan formal */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+
+  /* Bayangan halus bernuansa navy */
+  --shadow-card: 0 1px 2px rgb(11 31 58 / 0.04), 0 4px 16px rgb(11 31 58 / 0.06);
+  --shadow-raised: 0 2px 4px rgb(11 31 58 / 0.06), 0 12px 32px rgb(11 31 58 / 0.10);
+
+  --ease-elegant: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ── 2. Token semantik untuk shadcn/ui ── */
+:root {
+  --radius: 0.375rem;
+
+  --background: var(--color-ivory);
+  --foreground: var(--color-charcoal);
+
+  --card: #ffffff;
+  --card-foreground: var(--color-charcoal);
+  --popover: #ffffff;
+  --popover-foreground: var(--color-charcoal);
+
+  --primary: var(--color-navy-900);
+  --primary-foreground: var(--color-ivory);
+
+  --secondary: var(--color-sand);
+  --secondary-foreground: var(--color-navy-900);
+
+  --accent: var(--color-gold-500);
+  --accent-foreground: var(--color-navy-900);
+
+  --muted: var(--color-sand);
+  --muted-foreground: var(--color-slate);
+
+  --destructive: var(--color-danger);
+  --destructive-foreground: #ffffff;
+
+  --border: var(--color-line);
+  --input: var(--color-line);
+  --ring: var(--color-gold-500);
+
+  /* Sidebar admin: navy gelap */
+  --sidebar: var(--color-navy-900);
+  --sidebar-foreground: var(--color-navy-100);
+  --sidebar-primary: var(--color-gold-500);
+  --sidebar-primary-foreground: var(--color-navy-900);
+  --sidebar-accent: var(--color-navy-800);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: var(--color-navy-700);
+  --sidebar-ring: var(--color-gold-500);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/* ── 3. Dasar ── */
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.65;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    color: var(--color-navy-900);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-gold-500);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-gold-200);
+    color: var(--color-navy-900);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* ── 4. Utilitas khas merek ── */
+@utility eyebrow {
+  /* label kecil di atas judul seksi: "LAYANAN KAMI" */
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-gold-700);
+}
+
+@utility gold-rule {
+  /* garis emas tipis pendek di bawah judul */
+  display: block;
+  width: 3rem;
+  height: 1px;
+  background: var(--color-gold-500);
+}
+
+@utility section {
+  padding-block: clamp(4rem, 8vw, 7rem);
+}
+
+@utility container-page {
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4vw, 2rem);
+}
