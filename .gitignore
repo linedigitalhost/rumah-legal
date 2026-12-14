@@ -1,0 +1,38 @@
+# Dokumen sumber perusahaan (akta, SK, KTP) — simpan lokal saja, JANGAN di-commit
+private/
+*.pdf
+
+# Rahasia
+.env
+.env.*
+!.env.example
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+build/
+dist/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Test
+playwright-report/
+test-results/
+
+# Editor & OS
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Agent lokal
+.claude/settings.local.json
+.gemini/
+.antigravity/
+.codex/
+
+# Log
+*.log
+npm-debug.log*

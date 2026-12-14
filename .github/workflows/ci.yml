@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Sebelum Tahap 0.4 belum ada package.json: CI hanya lolos tanpa langkah Node.
+      - name: Cek apakah project Node sudah ada
+        id: node
+        run: |
+          if [ -f package.json ]; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "exists=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Cegah file rahasia ikut ter-commit
+        run: |
+          if git ls-files | grep -E '(^|/)\.env($|\.)|(^|/)private/' | grep -v '\.env\.example$'; then
+            echo "::error::File .env atau folder private/ tidak boleh di-commit"; exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.node.outputs.exists == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        if: steps.node.outputs.exists == 'true'
+        run: npm ci
+
+      - name: Lint
+        if: steps.node.outputs.exists == 'true'
+        run: npm run lint
+
+      - name: Typecheck
+        if: steps.node.outputs.exists == 'true'
+        run: npm run typecheck
+
+      - name: Build
+        if: steps.node.outputs.exists == 'true'
+        run: npm run build
+
+      - name: Test
+        if: steps.node.outputs.exists == 'true'
+        run: npm test --if-present

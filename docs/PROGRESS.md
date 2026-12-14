@@ -1,0 +1,66 @@
+# Progress & Serah Terima
+
+Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum · `[~]` dikerjakan · `[x]` selesai.
+
+## Sedang Dikerjakan
+
+| Task | Agent | Model | Branch | Mulai |
+|------|-------|-------|--------|-------|
+| — | — | — | — | — |
+
+## Checklist Tahap
+
+### Tahap 0 — Fondasi
+- [ ] 0.1 Arsitektur & ADR
+- [ ] 0.2 Skema database Prisma
+- [ ] 0.3 Design system
+- [ ] 0.4 Setup Next.js
+- [ ] 0.5 Docker & docker-compose
+- [ ] 0.6 CI GitHub Actions
+- [ ] 0.7 Layout dasar
+- [ ] 0.8 Seed data
+
+### Tahap 1 — Company Profile
+- [ ] 1.1 Beranda · [ ] 1.2 Tentang Kami · [ ] 1.3 Layanan · [ ] 1.4 Kontak
+- [ ] 1.5 FAQ/Privasi/S&K · [ ] 1.6 Copywriting · [ ] 1.7 SEO · [ ] 1.8 Review visual
+
+### Tahap 2 — Auth & Admin
+- [ ] 2.1 Auth · [ ] 2.2 Layout admin · [ ] 2.3 CRUD layanan · [ ] 2.4 Lead · [ ] 2.5 User · [ ] 2.6 Review keamanan
+
+### Tahap 3 — Portal Klien & Order
+- [ ] 3.1 State machine · [ ] 3.2 Upload aman · [ ] 3.3 Form order · [ ] 3.4 Dashboard klien
+- [ ] 3.5 Admin order · [ ] 3.6 Email · [ ] 3.7 Cek status · [ ] 3.8 Template email · [ ] 3.9 Audit akses
+
+### Tahap 4 — Konten & Properti
+- [ ] 4.1 CMS artikel · [ ] 4.2 Blog · [ ] 4.3 CRUD properti · [ ] 4.4 Listing · [ ] 4.5 CMS lain · [ ] 4.6 Artikel awal
+
+### Tahap 5 — Pembayaran & Laporan
+- [ ] 5.1 Invoice · [ ] 5.2 Transfer manual · [ ] 5.3 Payment gateway · [ ] 5.4 Statistik · [ ] 5.5 Booking
+
+### Tahap 6 — QA & Produksi
+- [ ] 6.1 E2E · [ ] 6.2 Unit test · [ ] 6.3 Security review · [ ] 6.4 Performa · [ ] 6.5 Produksi CasaOS · [ ] 6.6 Panduan
+
+## Log Serah Terima
+
+<!-- Entri terbaru di atas. Template:
+### YYYY-MM-DD · T<x.y> · <agent> (<model>)
+- Selesai:
+- Belum:
+- File disentuh:
+- Keputusan:
+- Masalah diketahui:
+-->
+
+### 2026-12-14 · Persiapan repo · claude-code (Opus)
+- Selesai: PRD, planning bertahap dengan padanan model 3 agent, AGENTS.md, alur kerja multi-agent, template GitHub.
+- Belum: semua task Tahap 0 (belum ada kode).
+- Keputusan: hosting CasaOS (container saja), image via GitHub Actions → ghcr.io; storage MinIO; npm.
+
+## Pertanyaan Terbuka
+
+1. Daftar paket layanan + harga
+2. Nomor WhatsApp, email, jam operasional
+3. Logo
+4. Domain + Cloudflare
+5. Properti & payment gateway: sejak awal atau menyusul?
+6. Spesifikasi server CasaOS (RAM/CPU/disk)

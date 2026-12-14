@@ -1,0 +1,56 @@
+name: Task
+description: Satu task dari docs/PLANNING.md untuk dikerjakan oleh satu agent
+title: "T0.0 — "
+labels: ["status:ready"]
+body:
+  - type: input
+    id: kode
+    attributes:
+      label: Kode task
+      description: Sesuai PLANNING.md, mis. T1.4
+    validations:
+      required: true
+  - type: dropdown
+    id: tier
+    attributes:
+      label: Tier
+      options:
+        - "A — Berat (Opus / Codex high / Gemini Pro High)"
+        - "B — Sedang (Sonnet / Codex medium / Gemini Pro Low)"
+        - "C — Ringan (Haiku / Codex low / Gemini Flash)"
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Agent yang mengerjakan
+      options:
+        - claude-code
+        - codex
+        - antigravity
+        - belum ditentukan
+  - type: textarea
+    id: deskripsi
+    attributes:
+      label: Deskripsi
+      description: Apa yang harus dibuat
+    validations:
+      required: true
+  - type: textarea
+    id: selesai
+    attributes:
+      label: Kriteria selesai
+      placeholder: |
+        - [ ] ...
+    validations:
+      required: true
+  - type: textarea
+    id: file
+    attributes:
+      label: File / area yang boleh disentuh
+      description: Membantu mencegah bentrok dengan agent lain
+  - type: input
+    id: bergantung
+    attributes:
+      label: Bergantung pada
+      placeholder: "mis. #3, #5"
