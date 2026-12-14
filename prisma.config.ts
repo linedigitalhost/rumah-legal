@@ -15,5 +15,9 @@ export default defineConfig({
   },
   datasource: {
     url: databaseUrl,
+    // Hanya dipakai CI untuk memeriksa skema vs folder migrasi (`prisma migrate diff`).
+    ...(process.env.SHADOW_DATABASE_URL
+      ? { shadowDatabaseUrl: process.env.SHADOW_DATABASE_URL }
+      : {}),
   },
 });

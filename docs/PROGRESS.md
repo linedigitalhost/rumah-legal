@@ -16,7 +16,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 0.3 Design system
 - [x] 0.4 Setup Next.js
 - [x] 0.5 Docker & docker-compose
-- [ ] 0.6 CI GitHub Actions
+- [x] 0.6 CI GitHub Actions
 - [ ] 0.7 Layout dasar
 - [ ] 0.8 Seed data
 
@@ -50,6 +50,13 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · T0.6 · claude-code (Opus)
+- Selesai: `.github/workflows/publish.yml` (image amd64+arm64 ke ghcr.io; tag `main`/`sha-*` dari main, `X.Y.Z`/`X.Y`/`latest` dari tag `v*`); CI diperkuat: job Docker build, cek PDF, dan cek skema Prisma vs migrasi memakai Postgres sementara. Actions dinaikkan ke versi mayor terbaru (checkout/setup-node v7, docker/* v4–v7).
+- Diverifikasi: actionlint (termasuk shellcheck) bersih; `prisma migrate diff` exit 0 saat sinkron dan exit 2 saat skema diubah tanpa migrasi (diuji lalu dikembalikan).
+- Belum: workflow belum pernah jalan di GitHub (baru jalan setelah branch masuk/PR dibuka); T0.7 layout, T0.8 seed.
+- Keputusan: produksi memakai tag rilis `v*` (latest), bukan `main`; prisma.config membaca `SHADOW_DATABASE_URL` bila ada (khusus CI).
+- Perlu tindakan pemilik: atur visibilitas package ghcr (publik atau login di CasaOS); aktifkan branch protection `main`.
 
 ### 2026-12-14 · T0.5 · claude-code (Opus)
 - Selesai: Dockerfile multi-stage (node:24-slim + openssl, user non-root, HEALTHCHECK), entrypoint yang menjalankan `prisma migrate deploy` lalu server, docker-compose.yml produksi (app, db Postgres 17, cloudflared, backup harian), override lokal, .env.production.example, endpoint `/api/health`, migrasi awal `20261214071924_init`, docs/DEPLOY.md.

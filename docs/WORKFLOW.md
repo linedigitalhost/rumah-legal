@@ -73,7 +73,16 @@ Bila sebuah task belum selesai dan dilanjutkan agent lain, agent lama **wajib** 
 apa yang sudah dibuat, apa yang belum, file yang disentuh, keputusan yang diambil, dan masalah yang diketahui.
 Agent baru membaca entri itu sebelum mulai, lalu melanjutkan di **branch yang sama** setelah agent lama berhenti.
 
-## 7. Deploy (CasaOS)
+## 7. Pemeriksaan Otomatis di Setiap PR
+
+| Job | Isi |
+|-----|-----|
+| `Lint, typecheck, build` | cek file rahasia/PDF, format, lint, typecheck, build, test, dan **skema Prisma vs migrasi** (gagal bila `schema.prisma` diubah tanpa file migrasi) |
+| `Docker build (tanpa push)` | memastikan Dockerfile tetap bisa dibangun |
+
+Kedua job harus hijau sebelum merge. Disarankan mengaktifkan *branch protection* di `main` (Settings → Branches) dengan kedua job sebagai *required status checks*.
+
+## 8. Deploy (CasaOS)
 
 - Merge ke `main` → Actions membangun image → `ghcr.io/<owner>/rumah-legal:latest`.
 - Tag `v1.0.0` → image `:v1.0.0` (untuk rilis resmi & rollback).
