@@ -52,6 +52,23 @@ export function safeFileName(name: string, mime: DocumentMime): string {
   return `${base || "dokumen"}.${extensionFor(mime)}`;
 }
 
+export function detectRasterImageMime(data: Uint8Array): "image/jpeg" | "image/png" | null {
+  if (startsWith(data, [0xff, 0xd8, 0xff])) return "image/jpeg";
+  if (startsWith(data, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return "image/png";
+  return null;
+}
+
+/** Mengubah nama gambar publik agar bersih, aman, dan berekstensi `.webp`. */
+export function safeWebpFileName(name: string): string {
+  const base = (name.split(/[\\/]/).pop() ?? "")
+    .replace(/[\p{Cc}\p{Cf}<>:"|?*]/gu, "")
+    .replace(/\.[^.]*$/, "")
+    .replace(/^\.+/, "")
+    .trim()
+    .slice(0, 120);
+  return `${base || "gambar"}.webp`;
+}
+
 /** Header Content-Disposition; selalu "attachment" agar file tidak dibuka di origin aplikasi. */
 export function attachmentDisposition(name: string): string {
   const ascii = name.replace(/[^\x20-\x7e]|["\\]/g, "_");
@@ -60,4 +77,14 @@ export function attachmentDisposition(name: string): string {
     (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
   );
   return `attachment; filename="${ascii}"; filename*=UTF-8''${encoded}`;
+}
+
+/** Header Content-Disposition "inline" khusus gambar WebP publik. */
+export function inlineImageDisposition(name: string): string {
+  const ascii = name.replace(/[^\x20-\x7e]|["\\]/g, "_");
+  const encoded = encodeURIComponent(name).replace(
+    /['()*]/g,
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+  return `inline; filename="${ascii}"; filename*=UTF-8''${encoded}`;
 }

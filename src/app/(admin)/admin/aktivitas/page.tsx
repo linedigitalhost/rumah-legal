@@ -56,6 +56,13 @@ const ACTION_LABELS: Record<string, string> = {
   "package_requirement.create": "Menambah syarat dokumen paket",
   "package_requirement.update": "Memperbarui syarat dokumen paket",
   "package_requirement.delete": "Menghapus syarat dokumen paket",
+  "file.upload_public": "Mengunggah gambar konten publik",
+  "article.create": "Membuat artikel",
+  "article.update": "Memperbarui artikel",
+  "article.publish": "Menerbitkan artikel",
+  "article.unpublish": "Mengembalikan artikel ke draf",
+  "article_category.create": "Menambah kategori artikel",
+  "article_category.update": "Memperbarui kategori artikel",
 };
 
 function formatActionLabel(action: string): string {

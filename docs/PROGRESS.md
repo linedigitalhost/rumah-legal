@@ -34,7 +34,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 3.5 Admin order · [x] 3.6 Email · [x] 3.7 Cek status · [x] 3.8 Template email · [x] 3.9 Audit akses
 
 ### Tahap 4 — Konten & Properti
-- [~] 4.1 CMS artikel · [~] 4.2 Blog · [~] 4.3 CRUD properti · [~] 4.4 Listing · [~] 4.5 CMS lain · [~] 4.6 Artikel awal (seluruhnya antigravity)
+- [x] 4.1 CMS artikel · [~] 4.2 Blog · [~] 4.3 CRUD properti · [~] 4.4 Listing · [~] 4.5 CMS lain · [~] 4.6 Artikel awal (seluruhnya antigravity)
 
 ### Tahap 5 — Pembayaran & Laporan
 - [ ] 5.1 Invoice · [ ] 5.2 Transfer manual · [ ] 5.3 Payment gateway · [ ] 5.4 Statistik · [ ] 5.5 Booking
@@ -43,6 +43,15 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [ ] 6.1 E2E · [ ] 6.2 Unit test · [ ] 6.3 Security review · [ ] 6.4 Performa · [ ] 6.5 Produksi CasaOS · [ ] 6.6 Panduan
 
 ## Log Serah Terima
+
+### 2026-12-14 · T4.1 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: CMS artikel & kategori artikel (`/admin/konten`, `/admin/konten/kategori`, `/admin/konten/artikel/baru`, `/admin/konten/artikel/[id]`), mengaktifkan menu `Konten` (`ready: true`), editor Tiptap v3 (`@tiptap/react` + `@tiptap/starter-kit` + `@tiptap/extension-image`) dengan unggah gambar sampul & gambar isi, serta pipeline gambar publik (ADR 0004).
+- Keamanan & pipeline gambar (`src/lib/files.ts`, `src/server/services/public-file.service.ts`, `src/app/api/files/[id]/route.ts`, `next.config.ts`): hanya menerima JPG/PNG dari magic bytes (`detectRasterImageMime`, menolak SVG/PDF/HTML/DOCX), mengonversi ke WebP dan menghapus seluruh metadata EXIF via `sharp`, menyimpan `StoredFile` dengan `visibility: "PUBLIC"`, melayani gambar `PUBLIC` dengan `Cache-Control: public, max-age=31536000, immutable` & `X-Content-Type-Options: nosniff`, tanpa melonggarkan jalur `PRIVATE` (`Cache-Control: private, no-store`, tamu `401`, klien lain `404`).
+- Keamanan konten & audit: `contentHtml` dirender di server dari `contentJson` Tiptap yang divalidasi (`src/lib/article-content.ts`) dan disaring ulang lewat allowlist `sanitize-html` (menolak `javascript:`/`data:`, node tak dikenal, dan melakukan escape teks mentah); setiap halaman, action, dan service memeriksa `requireRole(["ADMIN", "SUPER_ADMIN"])` + 2FA, memvalidasi ID (`isValidRecordId`), dan mencatat `file.upload_public`, `article.*`, serta `article_category.*` di `ActivityLog` beserta labelnya di `/admin/aktivitas`.
+- Dependensi baru: `sharp`, `sanitize-html` (`@types/sanitize-html`), `@tiptap/react`, `@tiptap/starter-kit`, `@tiptap/extension-link`, `@tiptap/extension-image`, `@tiptap/pm`.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (33/33 lulus, termasuk uji sanitasi XSS Tiptap, validasi skema artikel, dan filter magic bytes gambar publik), `npm run build` lulus; verifikasi node/sharp EXIF removal (`exifBeforePresent: true` → `exifAfterPresent: false`, WebP); uji browser di `http://localhost:3100` (tamu `401` dan klien lain `404` pada file `PRIVATE`, admin 2FA buat kategori & artikel dengan gambar sampul JPG + gambar inline PNG + penolakan `malicious.svg`, payload XSS `<script>alert("xss")</script>` tidak dieksekusi & ter-escape aman, terbitkan artikel, gambar `PUBLIC` WebP dapat diakses tanpa sesi dengan `Cache-Control: public`, `STAFF` & `CLIENT` ditolak dari `/admin/konten`, log aktivitas lengkap, serta tampilan 390px tanpa overflow horizontal).
+- Branch: `feat/t4.1-cms-artikel` siap review; lanjut bertumpuk ke `feat/t4.2-blog`.
+
 
 <!-- Entri terbaru di atas. Template:
 ### 2026-12-14 · Serah terima Tahap 4 (4.1–4.6) · claude-code → antigravity
