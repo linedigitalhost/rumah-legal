@@ -18,6 +18,7 @@ import {
   propertyTypeLabels,
 } from "@/lib/labels";
 import { formatRupiah } from "@/lib/money";
+import { stripMarkdown } from "@/lib/plain-text";
 import { pageMetadata } from "@/lib/seo";
 import { breadcrumbLd, propertyLd } from "@/lib/structured-data";
 import { cn } from "@/lib/utils";
@@ -74,7 +75,7 @@ async function PropertyDetailContent({ params }: Pick<Props, "params">) {
           breadcrumbLd(breadcrumbs, path),
           propertyLd({
             title: property.title,
-            description: property.description.slice(0, 300),
+            description: stripMarkdown(property.description).slice(0, 300),
             path,
             imageUrl: cover ? `/api/files/${cover.fileId}` : null,
             price: property.price,

@@ -1,6 +1,7 @@
 import { ArrowRight, BookOpen } from "lucide-react";
 import Link from "next/link";
 
+import { publicImageUrl } from "@/lib/files";
 const dateFormat = new Intl.DateTimeFormat("id-ID", {
   day: "numeric",
   month: "long",
@@ -29,7 +30,7 @@ export function ArticleCard({ article }: { article: PublicArticleCardItem }) {
         {article.coverImageId ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={`/api/files/${article.coverImageId}`}
+            src={publicImageUrl(article.coverImageId, "thumb")}
             alt={article.title}
             loading="lazy"
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"

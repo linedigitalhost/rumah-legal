@@ -14,6 +14,7 @@ export const ARTICLE_LIMITS = {
   excerptMax: 350,
   seoTitleMax: 70,
   seoDescriptionMax: 160,
+  contentJsonMax: 300_000,
   categoryNameMax: 80,
 } as const;
 
@@ -77,7 +78,10 @@ export const articleSchema = z
       .trim()
       .transform((v) => (v === "" ? null : v))
       .refine((v) => v === null || isValidRecordId(v), "ID gambar sampul tidak valid."),
-    contentJson: z.string().min(2, "Isi artikel tidak boleh kosong."),
+    contentJson: z
+      .string()
+      .min(2, "Isi artikel tidak boleh kosong.")
+      .max(ARTICLE_LIMITS.contentJsonMax, "Isi artikel terlalu panjang."),
     seoTitle: optionalTrimmed(ARTICLE_LIMITS.seoTitleMax, "Judul SEO"),
     seoDescription: optionalTrimmed(ARTICLE_LIMITS.seoDescriptionMax, "Deskripsi SEO"),
   })

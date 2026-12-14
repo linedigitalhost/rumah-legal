@@ -82,6 +82,8 @@ export function TiptapEditor({
 
   const editor = useEditor({
     immediatelyRender: false,
+    // Tiptap 3 tidak merender ulang saat kursor berpindah; tanpa ini status tombol basi.
+    shouldRerenderOnTransaction: true,
     extensions: [
       StarterKit.configure({
         heading: { levels: [2, 3, 4] },

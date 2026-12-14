@@ -100,6 +100,7 @@ describe("sanitasi isi artikel Tiptap", () => {
     assert.equal(sanitizeLinkHref("javascript:void(0)"), null);
     assert.equal(sanitizeImageSrc("/api/files/abc_12345"), "/api/files/abc_12345");
     assert.equal(sanitizeImageSrc("http://insecure.example/a.png"), null);
+    assert.equal(sanitizeImageSrc("https://lain.example/a.png"), null);
     assert.equal(sanitizeImageSrc("data:image/png;base64,AAAA"), null);
   });
 });

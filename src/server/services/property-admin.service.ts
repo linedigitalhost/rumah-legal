@@ -13,7 +13,10 @@ import {
 } from "@/lib/validation/property";
 import { requireRole } from "@/server/auth/session";
 import { db } from "@/server/db";
-import { ensurePublicImageExists } from "@/server/services/public-file.service";
+import {
+  deleteUnusedPublicImages,
+  ensurePublicImageExists,
+} from "@/server/services/public-file.service";
 
 // Pengelolaan properti & galeri untuk admin (ADMIN & SUPER_ADMIN).
 // Tidak menghapus permanen properti yang sudah dibuat (tarik dari publik lewat isPublished: false).
@@ -478,7 +481,7 @@ export async function removePropertyImage(
 
   const existing = await db.propertyImage.findFirst({
     where: { id: imageId, propertyId },
-    select: { id: true },
+    select: { id: true, fileId: true },
   });
   if (!existing) {
     throw new PropertyServiceError("NOT_FOUND", "Foto galeri tidak ditemukan.");
@@ -498,4 +501,5 @@ export async function removePropertyImage(
       },
     });
   });
+  await deleteUnusedPublicImages([existing.fileId]);
 }

@@ -23,7 +23,11 @@ import {
   updateProperty,
   updatePropertyImage,
 } from "@/server/services/property-admin.service";
-import { PublicFileError, uploadPublicImage } from "@/server/services/public-file.service";
+import {
+  deleteUnusedPublicImages,
+  PublicFileError,
+  uploadPublicImage,
+} from "@/server/services/public-file.service";
 
 function str(formData: FormData, key: string): string {
   return String(formData.get(key) ?? "");
@@ -191,6 +195,7 @@ export async function uploadAndAddPropertyImageAction(
     return invalid({ file: "Pilih gambar JPG atau PNG terlebih dahulu." }, { alt: altText });
   }
 
+  let uploadedId: string | null = null;
   try {
     const ip = clientIp(await headers());
     const uploaded = await uploadPublicImage({
@@ -199,16 +204,21 @@ export async function uploadAndAddPropertyImageAction(
       ipAddress: ip,
     });
 
+    uploadedId = uploaded.id;
+
     const parsed = propertyImageCreateSchema.safeParse({
       fileId: uploaded.id,
       alt: altText,
     });
     if (!parsed.success) {
+      await deleteUnusedPublicImages([uploadedId]);
       return invalid(serviceFieldErrors(parsed.error), { alt: altText });
     }
 
     await addPropertyImage(propertyId, parsed.data, ip);
   } catch (error) {
+    // Galeri penuh atau properti tidak ada: jangan tinggalkan gambar publik tanpa pemilik.
+    await deleteUnusedPublicImages([uploadedId]);
     if (error instanceof PublicFileError) {
       return invalid({ file: error.message }, { alt: altText });
     }

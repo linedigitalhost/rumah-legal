@@ -1,6 +1,7 @@
 import { ArrowRight, Building2, MapPin, Star } from "lucide-react";
 import Link from "next/link";
 
+import { publicImageUrl } from "@/lib/files";
 import type { PropertyListingType, PropertyStatus, PropertyType } from "@/generated/prisma/client";
 import {
   propertyListingTypeLabels,
@@ -46,7 +47,7 @@ export function PropertyCard({ property }: { property: PublicPropertyCardItem })
         {cover ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={`/api/files/${cover.fileId}`}
+            src={publicImageUrl(cover.fileId, "thumb")}
             alt={cover.alt ?? property.title}
             loading="lazy"
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"

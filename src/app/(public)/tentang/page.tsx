@@ -13,6 +13,7 @@ import {
   Target,
 } from "lucide-react";
 
+import { publicImageUrl } from "@/lib/files";
 import { ConsultCta } from "@/components/public/consult-cta";
 import { PageHero } from "@/components/public/page-hero";
 import { SectionHeading } from "@/components/public/section-heading";
@@ -275,7 +276,8 @@ async function Team() {
               {m.photoId ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={`/api/files/${m.photoId}`}
+                  src={publicImageUrl(m.photoId, "thumb")}
+                  loading="lazy"
                   alt={m.name}
                   className="size-16 rounded-full border border-gold-300 object-cover"
                 />

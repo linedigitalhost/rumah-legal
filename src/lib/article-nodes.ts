@@ -60,25 +60,19 @@ export function sanitizeLinkHref(raw: unknown): string | null {
   return null;
 }
 
-/** Validasi URL gambar: utamakan `/api/files/<id>` atau `https://...` yang aman. */
+/**
+ * Gambar isi hanya boleh dari unggahan sendiri (`/api/files/<id>`). Gambar situs lain
+ * diblokir CSP (`img-src 'self'`) dan membocorkan alamat pengunjung.
+ */
 export function sanitizeImageSrc(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   const trimmed = raw.trim();
-  if (!trimmed || trimmed.length > 500 || !isControlFree(trimmed)) return null;
+  return /^\/api\/files\/[a-zA-Z0-9_-]{4,64}$/.test(trimmed) ? trimmed : null;
+}
 
-  if (/^\/api\/files\/[a-zA-Z0-9_-]{4,64}$/.test(trimmed)) {
-    return trimmed;
-  }
-
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol === "https:") {
-      return parsed.toString();
-    }
-  } catch {
-    return null;
-  }
-  return null;
+/** Penanda draf yang belum diperiksa; artikel yang masih memuatnya tidak boleh terbit. */
+export function hasUnverifiedMarker(text: string): boolean {
+  return /\[\s*perlu verifikasi/i.test(text);
 }
 
 function applyMarks(escapedText: string, marks: TiptapMark[] | undefined): string {
@@ -150,7 +144,7 @@ export function renderTiptapNodesHtml(node: TiptapNode): string {
       const title =
         typeof node.attrs?.title === "string" ? node.attrs.title.trim().slice(0, 200) : "";
       const titleAttr = title ? ` title="${escapeHtml(title)}"` : "";
-      return `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}"${titleAttr} />`;
+      return `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}"${titleAttr} loading="lazy" decoding="async" />`;
     }
     default:
       return "";

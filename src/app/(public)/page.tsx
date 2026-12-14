@@ -16,6 +16,7 @@ import {
   Star,
 } from "lucide-react";
 
+import { publicImageUrl } from "@/lib/files";
 import { ConsultCta } from "@/components/public/consult-cta";
 import { SectionHeading } from "@/components/public/section-heading";
 import { CardGridSkeleton, CategoryCard, PackageCard } from "@/components/public/service-cards";
@@ -336,7 +337,8 @@ async function Testimonials() {
                 {t.photoId && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={`/api/files/${t.photoId}`}
+                    src={publicImageUrl(t.photoId, "thumb")}
+                    loading="lazy"
                     alt={t.clientName}
                     className="size-11 shrink-0 rounded-full border border-gold-300 object-cover"
                   />

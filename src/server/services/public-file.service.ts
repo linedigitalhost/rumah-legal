@@ -4,7 +4,13 @@ import { createHash, randomUUID } from "node:crypto";
 
 import sharp from "sharp";
 
-import { detectRasterImageMime, safeWebpFileName, uploadLimitBytes } from "@/lib/files";
+import {
+  detectRasterImageMime,
+  safeWebpFileName,
+  THUMBNAIL_WIDTH,
+  thumbnailKey,
+  uploadLimitBytes,
+} from "@/lib/files";
 import type { AppRole } from "@/lib/roles";
 import { isValidRecordId } from "@/lib/validation/id";
 import { requireRole } from "@/server/auth/session";
@@ -94,9 +100,15 @@ export async function uploadPublicImage(input: {
   const cleanName = safeWebpFileName(input.fileName);
 
   const storage = getStorage();
+  const thumbnail = await sharp(webpData)
+    .resize({ width: THUMBNAIL_WIDTH, withoutEnlargement: true })
+    .webp({ quality: 78 })
+    .toBuffer();
   await storage.put(storageKey, webpData);
 
   try {
+    await storage.put(thumbnailKey(storageKey), new Uint8Array(thumbnail));
+
     const file = await db.$transaction(async (tx) => {
       const created = await tx.storedFile.create({
         data: {
@@ -135,6 +147,7 @@ export async function uploadPublicImage(input: {
     };
   } catch (error) {
     await storage.delete(storageKey).catch(() => undefined);
+    await storage.delete(thumbnailKey(storageKey)).catch(() => undefined);
     throw error;
   }
 }
@@ -166,4 +179,41 @@ export async function ensurePublicImageExists(fileId: string): Promise<boolean> 
     where: { id: fileId, visibility: "PUBLIC" },
   });
   return count > 0;
+}
+
+/**
+ * Menghapus gambar publik yang sudah tidak dipakai di mana pun. Gambar publik bisa dibuka
+ * siapa saja yang punya tautannya, jadi foto yang dihapus tidak boleh tertinggal (UU PDP).
+ * Panggil hanya untuk gambar yang baru saja dilepas, setelah perubahan tersimpan.
+ */
+export async function deleteUnusedPublicImages(fileIds: (string | null)[]): Promise<void> {
+  for (const id of new Set(fileIds)) {
+    if (!id || !isValidRecordId(id)) continue;
+    try {
+      const uses = await Promise.all([
+        db.propertyImage.count({ where: { fileId: id } }),
+        db.testimonial.count({ where: { photoId: id } }),
+        db.teamMember.count({ where: { photoId: id } }),
+        db.article.count({
+          where: {
+            OR: [{ coverImageId: id }, { contentHtml: { contains: `/api/files/${id}"` } }],
+          },
+        }),
+      ]);
+      if (uses.some((n) => n > 0)) continue;
+
+      const file = await db.storedFile.findFirst({
+        where: { id, visibility: "PUBLIC" },
+        select: { storageKey: true },
+      });
+      if (!file) continue;
+
+      await db.storedFile.delete({ where: { id } });
+      await getStorage().delete(file.storageKey);
+      await getStorage().delete(thumbnailKey(file.storageKey));
+    } catch (error) {
+      // Perubahan utama sudah tersimpan; kegagalan bersih-bersih cukup dicatat.
+      console.error("[file] gagal menghapus gambar tak terpakai:", id, error);
+    }
+  }
 }

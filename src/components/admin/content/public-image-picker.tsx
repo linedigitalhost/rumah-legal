@@ -63,7 +63,7 @@ export function PublicImagePicker({
             className="h-8 text-xs text-danger hover:bg-danger-soft hover:text-danger"
           >
             <Trash2 aria-hidden className="size-3.5" />
-            Hapus Sampul
+            Hapus Gambar
           </Button>
         )}
       </div>
@@ -73,11 +73,11 @@ export function PublicImagePicker({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={`/api/files/${imageId}`}
-            alt="Pratinjau gambar sampul"
+            alt="Pratinjau gambar"
             className="max-h-64 w-full object-cover"
           />
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-white px-4 py-2.5 text-xs text-slate">
-            <span>Tersimpan sebagai WebP publik tanpa EXIF ({imageId})</span>
+            <span>Gambar tersimpan. Perubahan berlaku setelah formulir disimpan.</span>
             <label className="cursor-pointer font-medium text-navy-700 hover:underline">
               Ganti Gambar
               <FileSizeInput

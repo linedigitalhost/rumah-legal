@@ -9,6 +9,7 @@ import { SafeMarkdown } from "@/components/shared/safe-markdown";
 import { listFaqs } from "@/server/services/content";
 import { JsonLd } from "@/components/shared/json-ld";
 import { pageMetadata } from "@/lib/seo";
+import { stripMarkdown } from "@/lib/plain-text";
 import { faqLd } from "@/lib/structured-data";
 
 export const metadata: Metadata = pageMetadata({
@@ -52,7 +53,7 @@ async function FaqList() {
   // <details> bawaan browser: bisa dibuka dengan keyboard dan tetap berfungsi tanpa JavaScript.
   return (
     <>
-      <JsonLd data={faqLd(faqs)} />
+      <JsonLd data={faqLd(faqs.map((f) => ({ ...f, answer: stripMarkdown(f.answer) })))} />
       <div className="divide-y divide-line rounded-lg border border-line bg-white">
         {faqs.map((f) => (
           <details key={f.id} className="group p-6 [&_summary::-webkit-details-marker]:hidden">

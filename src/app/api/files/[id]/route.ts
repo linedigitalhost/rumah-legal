@@ -3,7 +3,12 @@ import { Readable } from "node:stream";
 import { headers } from "next/headers";
 import { connection } from "next/server";
 
-import { attachmentDisposition, inlineImageDisposition } from "@/lib/files";
+import {
+  attachmentDisposition,
+  inlineImageDisposition,
+  THUMBNAIL_WIDTH,
+  thumbnailKey,
+} from "@/lib/files";
 import { isStaffRole } from "@/lib/roles";
 import { getCurrentUser } from "@/server/auth/session";
 import { clientIp } from "@/server/rate-limit";
@@ -20,18 +25,25 @@ const deny = (status: number, message: string) =>
   new Response(message, { status, headers: PRIVATE });
 
 // Unduh dokumen order (PRIVATE, berautentikasi) dan gambar konten publik (PUBLIC WebP, ADR 0004).
-export async function GET(_request: Request, context: RouteContext<"/api/files/[id]">) {
+export async function GET(request: Request, context: RouteContext<"/api/files/[id]">) {
   await connection();
   const { id } = await context.params;
 
   const publicFile = await getPublicFile(id);
   if (publicFile) {
-    const stream = await getStorage().getStream(publicFile.storageKey);
+    const storage = getStorage();
+    // Hanya satu ukuran kecil yang tersedia; nilai `w` lain memberi gambar asli.
+    const wantsThumbnail = new URL(request.url).searchParams.get("w") === String(THUMBNAIL_WIDTH);
+    const small = thumbnailKey(publicFile.storageKey);
+    const useThumbnail = wantsThumbnail && (await storage.exists(small));
+    const key = useThumbnail ? small : publicFile.storageKey;
+    if (!useThumbnail && !(await storage.exists(key))) return deny(404, "File tidak ditemukan.");
+    const stream = await storage.getStream(key);
     return new Response(Readable.toWeb(stream) as ReadableStream, {
       headers: {
         ...PUBLIC_IMAGE_HEADERS,
         "Content-Type": publicFile.mimeType,
-        "Content-Length": String(publicFile.sizeBytes),
+        ...(useThumbnail ? {} : { "Content-Length": String(publicFile.sizeBytes) }),
         "Content-Disposition": inlineImageDisposition(publicFile.originalName),
       },
     });

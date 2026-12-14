@@ -3,6 +3,7 @@
 import { Building2 } from "lucide-react";
 import { useState } from "react";
 
+import { publicImageUrl } from "@/lib/files";
 import { cn } from "@/lib/utils";
 
 export type PropertyGallerySlide = {
@@ -66,7 +67,12 @@ export function PropertyGalleryViewer({
                 )}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/api/files/${img.fileId}`} alt="" className="h-16 w-24 object-cover" />
+                <img
+                  src={publicImageUrl(img.fileId, "thumb")}
+                  loading="lazy"
+                  alt=""
+                  className="h-16 w-24 object-cover"
+                />
               </button>
             );
           })}

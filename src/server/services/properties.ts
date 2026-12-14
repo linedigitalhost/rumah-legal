@@ -45,7 +45,7 @@ export async function listPublishedProperties(
 
   const where: Prisma.PropertyWhereInput = {
     isPublished: true,
-    ...(query.kota ? { city: { contains: query.kota, mode: "insensitive" } } : {}),
+    ...(query.kota ? { city: { equals: query.kota, mode: "insensitive" } } : {}),
     ...(query.jenis ? { listingType: query.jenis } : {}),
     ...(query.tipe ? { propertyType: query.tipe } : {}),
     ...(Object.keys(priceFilter).length > 0 ? { price: priceFilter } : {}),

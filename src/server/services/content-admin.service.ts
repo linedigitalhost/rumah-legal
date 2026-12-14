@@ -5,7 +5,10 @@ import type { FaqInput, TeamMemberInput, TestimonialInput } from "@/lib/validati
 import { isValidRecordId } from "@/lib/validation/id";
 import { requireRole } from "@/server/auth/session";
 import { db } from "@/server/db";
-import { ensurePublicImageExists } from "@/server/services/public-file.service";
+import {
+  deleteUnusedPublicImages,
+  ensurePublicImageExists,
+} from "@/server/services/public-file.service";
 
 // Pengelolaan Testimoni, Tim, dan FAQ untuk admin (ADMIN & SUPER_ADMIN).
 // Setiap fungsi memeriksa requireRole() di server dan mencatat perubahan ke ActivityLog.
@@ -105,11 +108,14 @@ export async function updateTestimonial(
   const actor = await requireContentManager();
   assertValidIdOrThrow(id);
 
-  const existing = await db.testimonial.findUnique({ where: { id }, select: { id: true } });
+  const existing = await db.testimonial.findUnique({
+    where: { id },
+    select: { id: true, photoId: true },
+  });
   if (!existing) throw new ContentAdminError("NOT_FOUND", "Testimoni tidak ditemukan.");
   await assertPhotoValid(data.photoId);
 
-  return db.$transaction(async (tx) => {
+  const saved = await db.$transaction(async (tx) => {
     const updated = await tx.testimonial.update({
       where: { id },
       data,
@@ -129,13 +135,18 @@ export async function updateTestimonial(
 
     return updated;
   });
+  await deleteUnusedPublicImages([existing.photoId]);
+  return saved;
 }
 
 export async function deleteTestimonial(id: string, ipAddress: string | null = null) {
   const actor = await requireContentManager();
   assertValidIdOrThrow(id);
 
-  const existing = await db.testimonial.findUnique({ where: { id }, select: { id: true } });
+  const existing = await db.testimonial.findUnique({
+    where: { id },
+    select: { id: true, photoId: true },
+  });
   if (!existing) throw new ContentAdminError("NOT_FOUND", "Testimoni tidak ditemukan.");
 
   await db.$transaction(async (tx) => {
@@ -150,6 +161,7 @@ export async function deleteTestimonial(id: string, ipAddress: string | null = n
       },
     });
   });
+  await deleteUnusedPublicImages([existing.photoId]);
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -206,11 +218,14 @@ export async function updateTeamMember(
   const actor = await requireContentManager();
   assertValidIdOrThrow(id);
 
-  const existing = await db.teamMember.findUnique({ where: { id }, select: { id: true } });
+  const existing = await db.teamMember.findUnique({
+    where: { id },
+    select: { id: true, photoId: true },
+  });
   if (!existing) throw new ContentAdminError("NOT_FOUND", "Anggota tim tidak ditemukan.");
   await assertPhotoValid(data.photoId);
 
-  return db.$transaction(async (tx) => {
+  const saved = await db.$transaction(async (tx) => {
     const updated = await tx.teamMember.update({
       where: { id },
       data,
@@ -230,13 +245,18 @@ export async function updateTeamMember(
 
     return updated;
   });
+  await deleteUnusedPublicImages([existing.photoId]);
+  return saved;
 }
 
 export async function deleteTeamMember(id: string, ipAddress: string | null = null) {
   const actor = await requireContentManager();
   assertValidIdOrThrow(id);
 
-  const existing = await db.teamMember.findUnique({ where: { id }, select: { id: true } });
+  const existing = await db.teamMember.findUnique({
+    where: { id },
+    select: { id: true, photoId: true },
+  });
   if (!existing) throw new ContentAdminError("NOT_FOUND", "Anggota tim tidak ditemukan.");
 
   await db.$transaction(async (tx) => {
@@ -251,6 +271,7 @@ export async function deleteTeamMember(id: string, ipAddress: string | null = nu
       },
     });
   });
+  await deleteUnusedPublicImages([existing.photoId]);
 }
 
 // ─────────────────────────────────────────────────────────────

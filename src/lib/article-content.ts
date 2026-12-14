@@ -10,6 +10,7 @@ import {
 export {
   EMPTY_TIPTAP_DOC,
   extractArticlePlainText,
+  hasUnverifiedMarker,
   sanitizeImageSrc,
   sanitizeLinkHref,
   type TiptapDoc,
@@ -117,12 +118,9 @@ export function renderArticleHtml(doc: TiptapDoc): string {
     allowedTags: ALLOWED_TAGS,
     allowedAttributes: {
       a: ["href", "target", "rel"],
-      img: ["src", "alt", "title"],
+      img: ["src", "alt", "title", "loading", "decoding"],
     },
     allowedSchemes: ["http", "https", "mailto"],
-    allowedSchemesByTag: {
-      img: ["https"],
-    },
     allowProtocolRelative: false,
     disallowedTagsMode: "discard",
   });

@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { parseRupiahInput } from "@/lib/money";
 import { clampPage } from "@/lib/pagination";
 import { isValidRecordId } from "@/lib/validation/id";
 
@@ -117,12 +118,11 @@ export const propertySchema = z
       .string()
       .trim()
       .transform((raw, ctx) => {
-        const digits = raw.replace(/[.\s,]/g, "");
-        if (!/^\d+$/.test(digits)) {
+        const amount = parseRupiahInput(raw);
+        if (amount === null) {
           ctx.addIssue({ code: "custom", message: "Harga harus berupa angka bulat Rupiah." });
           return z.NEVER;
         }
-        const amount = BigInt(digits);
         if (amount <= BigInt(0) || amount > PROPERTY_LIMITS.priceMax) {
           ctx.addIssue({ code: "custom", message: "Harga harus lebih dari 0 dan wajar." });
           return z.NEVER;
@@ -186,10 +186,8 @@ const optionalPriceParam = z
   .string()
   .trim()
   .transform((raw) => {
-    const digits = raw.replace(/[.\s,]/g, "");
-    if (!/^\d+$/.test(digits)) return null;
-    const val = BigInt(digits);
-    if (val < BigInt(0) || val > PROPERTY_LIMITS.priceMax) return null;
+    const val = parseRupiahInput(raw);
+    if (val === null || val > PROPERTY_LIMITS.priceMax) return null;
     return val;
   })
   .catch(null);

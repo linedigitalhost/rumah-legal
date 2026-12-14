@@ -88,3 +88,14 @@ export function inlineImageDisposition(name: string): string {
   );
   return `inline; filename="${ascii}"; filename*=UTF-8''${encoded}`;
 }
+
+export const THUMBNAIL_WIDTH = 640;
+
+/** Kunci versi kecil, disimpan di samping gambar aslinya. */
+export function thumbnailKey(storageKey: string): string {
+  return storageKey.replace(/\.webp$/, `-w${THUMBNAIL_WIDTH}.webp`);
+}
+
+export function publicImageUrl(fileId: string, size: "full" | "thumb" = "full"): string {
+  return size === "thumb" ? `/api/files/${fileId}?w=${THUMBNAIL_WIDTH}` : `/api/files/${fileId}`;
+}

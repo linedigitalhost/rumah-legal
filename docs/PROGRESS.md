@@ -44,6 +44,13 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 
 ## Log Serah Terima
 
+### 2026-12-14 · Audit Tahap 4 · claude-code (Sonnet)
+- Branch `fix/t4.7-audit-tahap4` (di atas `feat/t4.6-artikel-awal`, sehingga memuat seluruh 4.1–4.6). Hasil Antigravity lulus lint, typecheck, format, test, dan build sebelum diperbaiki.
+- Diperbaiki: harga "1.500.000,00" tersimpan 100 kali lipat; filter kota "Banjar" ikut menampilkan Banjarmasin/Banjarbaru; foto/sampul yang dihapus atau diganti tetap bisa dibuka lewat tautannya (kini dihapus bila tak dipakai lagi, termasuk unggahan galeri yang gagal); artikel bercatatan `[Perlu verifikasi ...]` bisa diterbitkan (kini ditolak); tombol editor tidak mengikuti posisi kursor; isi artikel tanpa batas ukuran; gambar isi dari situs lain diterima tetapi diblokir CSP; penanda markdown ikut ke JSON-LD.
+- Optimasi: versi 640px dibuat saat unggah dan dipakai di kartu, avatar, dan galeri (`/api/files/<id>?w=640`); gambar dimuat malas (lazy).
+- Diverifikasi: lint, typecheck, format, build, build:seed, unit test; image Docker produksi dibangun dan diuji di browser (CMS artikel, properti, tim, akses staf/tamu, 390px) serta uji ulang alur order dan dokumen privat. Stack yang berjalan di server tidak disentuh.
+- Belum: gambar yang diunggah lalu formulirnya tidak disimpan masih tertinggal di penyimpanan; `npm audit` 3 temuan high dari Prisma CLI.
+
 ### 2026-12-14 · T4.6 · antigravity (Gemini 4 Hydrogen High)
 - Selesai: 7 artikel awal berbahasa Indonesia formal sesuai `docs/COPYWRITING.md` di `prisma/seed/articles.ts` lengkap dengan kategori (`Perizinan Usaha`, `Hukum Bisnis`, `Perpajakan`, `Properti`), `contentJson` Tiptap, `contentHtml` aman, `seoTitle`, dan `seoDescription`, dijalankan idempoten di `prisma/seed.ts` (selalu dibuat sebagai draf `isPublished: false`, tidak menimpa artikel yang sudah ada kecuali `SEED_FORCE_UPDATE=true`, serta dilewati bila belum ada user `SUPER_ADMIN`).
 - Kompatibilitas bundel produksi (`dist/seed.mjs`): memisahkan utilitas node Tiptap murni (`renderTiptapNodesHtml`, `extractArticlePlainText`, validasi URL) ke `src/lib/article-nodes.ts` (tanpa impor CJS `sanitize-html`/`postcss`), sehingga `npm run build:seed` menghasilkan `dist/seed.mjs` yang langsung dapat dijalankan dengan `node --env-file=.env dist/seed.mjs` tanpa error dynamic `require("path")`. `src/lib/article-content.ts` tetap menjalankan `sanitize-html` penuh untuk semua input CMS di runtime aplikasi.

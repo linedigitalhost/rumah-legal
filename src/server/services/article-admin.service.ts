@@ -1,13 +1,17 @@
 import "server-only";
 
 import { Prisma } from "@/generated/prisma/client";
+import { extractArticlePlainText, hasUnverifiedMarker, type TiptapDoc } from "@/lib/article-nodes";
 import { clampPage } from "@/lib/pagination";
 import type { AppRole } from "@/lib/roles";
 import type { ArticleCategoryInput, ArticleInput } from "@/lib/validation/article";
 import { isValidRecordId } from "@/lib/validation/id";
 import { requireRole } from "@/server/auth/session";
 import { db } from "@/server/db";
-import { ensurePublicImageExists } from "@/server/services/public-file.service";
+import {
+  deleteUnusedPublicImages,
+  ensurePublicImageExists,
+} from "@/server/services/public-file.service";
 
 // Pengelolaan artikel & kategori artikel untuk admin (ADMIN & SUPER_ADMIN).
 // Setiap fungsi memeriksa requireRole() sendiri di server dan mencatat ke ActivityLog.
@@ -242,6 +246,25 @@ export async function getAdminArticle(articleId: string) {
   });
 }
 
+function assertPublishable(text: { title: string; excerpt: string; contentJson: unknown }) {
+  const body = extractArticlePlainText(text.contentJson as TiptapDoc);
+  if (hasUnverifiedMarker(`${text.title} ${text.excerpt} ${body}`)) {
+    throw new ArticleServiceError(
+      "INVALID_INPUT",
+      "Masih ada catatan [Perlu verifikasi ...] di artikel. Periksa lalu hapus sebelum menerbitkan.",
+      "contentJson",
+    );
+  }
+}
+
+/** ID gambar publik yang dipakai artikel: sampul dan gambar di dalam isi. */
+function articleImageIds(coverImageId: string | null, contentHtml: string) {
+  const inline = [...contentHtml.matchAll(/\/api\/files\/([a-zA-Z0-9_-]{4,64})/g)].map(
+    (m) => m[1]!,
+  );
+  return [...(coverImageId ? [coverImageId] : []), ...inline];
+}
+
 async function assertReferencesValid(categoryId: string | null, coverImageId: string | null) {
   if (categoryId) {
     const cat = await db.articleCategory.findUnique({
@@ -275,6 +298,7 @@ export async function createArticle(
 ) {
   const actor = await requireArticleManager();
   await assertReferencesValid(data.categoryId, data.coverImageId);
+  if (publishNow) assertPublishable(data);
 
   try {
     return await db.$transaction(async (tx) => {
@@ -328,7 +352,13 @@ export async function updateArticle(
 
   const existing = await db.article.findUnique({
     where: { id: articleId },
-    select: { id: true, isPublished: true, publishedAt: true },
+    select: {
+      id: true,
+      isPublished: true,
+      publishedAt: true,
+      coverImageId: true,
+      contentHtml: true,
+    },
   });
   if (!existing) {
     throw new ArticleServiceError("NOT_FOUND", "Artikel tidak ditemukan.");
@@ -339,9 +369,10 @@ export async function updateArticle(
   const nextPublished =
     publishIntent === "keep" ? existing.isPublished : publishIntent === "publish";
   const nextPublishedAt = nextPublished ? (existing.publishedAt ?? new Date()) : null;
+  if (nextPublished) assertPublishable(data);
 
   try {
-    return await db.$transaction(async (tx) => {
+    const saved = await db.$transaction(async (tx) => {
       const updated = await tx.article.update({
         where: { id: articleId },
         data: {
@@ -380,6 +411,8 @@ export async function updateArticle(
 
       return updated;
     });
+    await deleteUnusedPublicImages(articleImageIds(existing.coverImageId, existing.contentHtml));
+    return saved;
   } catch (error) {
     if (isUniqueConstraintError(error)) {
       throw new ArticleServiceError("CONFLICT", "Slug artikel sudah digunakan.", "slug");
@@ -398,11 +431,20 @@ export async function setArticlePublished(
 
   const existing = await db.article.findUnique({
     where: { id: articleId },
-    select: { id: true, slug: true, isPublished: true, publishedAt: true },
+    select: {
+      id: true,
+      slug: true,
+      title: true,
+      excerpt: true,
+      contentJson: true,
+      isPublished: true,
+      publishedAt: true,
+    },
   });
   if (!existing) {
     throw new ArticleServiceError("NOT_FOUND", "Artikel tidak ditemukan.");
   }
+  if (publish) assertPublishable(existing);
 
   return db.$transaction(async (tx) => {
     const updated = await tx.article.update({

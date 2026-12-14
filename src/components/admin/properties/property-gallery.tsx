@@ -14,6 +14,7 @@ import {
   SaveButton,
   ServiceNotice,
 } from "@/components/admin/services/service-fields";
+import { publicImageUrl } from "@/lib/files";
 import { usePreservedActionState } from "@/components/admin/use-preserved-action";
 import { FileSizeInput } from "@/components/shared/file-size-input";
 import { Button } from "@/components/ui/button";
@@ -145,7 +146,8 @@ function GalleryImageRow({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={`/api/files/${image.fileId}`}
+          src={publicImageUrl(image.fileId, "thumb")}
+          loading="lazy"
           alt={image.alt ?? "Foto properti"}
           className="h-28 w-full shrink-0 rounded-md border border-line object-cover sm:w-40"
         />
