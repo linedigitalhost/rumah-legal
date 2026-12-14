@@ -30,7 +30,13 @@ function getTransport(): Transport | null {
   return transport;
 }
 
-export type MailMessage = { to: string; subject: string; text: string; replyTo?: string };
+export type MailMessage = {
+  to: string;
+  subject: string;
+  text: string;
+  html?: string;
+  replyTo?: string;
+};
 
 /** true bila terkirim; false bila SMTP belum diatur atau gagal (tidak melempar error). */
 export async function sendMail(message: MailMessage): Promise<boolean> {
@@ -46,7 +52,11 @@ export async function sendMail(message: MailMessage): Promise<boolean> {
     });
     return true;
   } catch (error) {
-    console.error(`[email] gagal mengirim "${message.subject}":`, error);
+    // Objek galat SMTP memuat alamat penerima, jadi hanya kodenya yang dicatat.
+    const { code, responseCode } = error as { code?: string; responseCode?: number };
+    console.error(
+      `[email] gagal mengirim "${message.subject}": ${code ?? "UNKNOWN"} ${responseCode ?? ""}`,
+    );
     return false;
   }
 }

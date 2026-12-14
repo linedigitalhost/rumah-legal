@@ -7,7 +7,10 @@ export const metadata: Metadata = { title: "Daftar Akun" };
 
 export default function SignUpPage() {
   return (
-    <AuthCard title="Daftar akun klien" intro="Akun digunakan untuk memantau layanan Anda.">
+    <AuthCard
+      title="Daftar akun klien"
+      intro="Akun digunakan untuk memantau layanan Anda. Kata sandi disetel lewat tautan yang kami kirim ke email."
+    >
       <SignUpForm />
     </AuthCard>
   );

@@ -147,6 +147,14 @@ async function PackageContent({ params }: { params: Props["params"] }) {
               </dl>
               <div className="mt-7 flex flex-col gap-3">
                 <Button asChild size="cta">
+                  <Link
+                    prefetch={false}
+                    href={`/akun/order/baru?paket=${encodeURIComponent(pkg.slug)}`}
+                  >
+                    Ajukan Order
+                  </Link>
+                </Button>
+                <Button asChild size="cta" variant="outline-navy">
                   <Link href={`/kontak?layanan=${encodeURIComponent(pkg.slug)}`}>
                     Konsultasikan Layanan Ini
                   </Link>

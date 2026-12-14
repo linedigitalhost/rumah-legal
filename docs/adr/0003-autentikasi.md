@@ -9,7 +9,7 @@ Harus self-hosted — tidak bergantung pada layanan auth pihak ketiga.
 ## Keputusan
 Gunakan **Better Auth** dengan adapter Prisma.
 
-- Metode: **email + kata sandi** dengan verifikasi email; reset sandi via email.
+- Metode: **email + kata sandi**; reset sandi via email. Pendaftaran tidak meminta sandi: sandi pertama disetel lewat tautan di email (sekaligus verifikasi email). Lewat HTTP hanya tautan setel sandi yang dibuka; aksi lain lewat server action.
 - Opsional nanti: login Google untuk klien.
 - Sesi disimpan di database (tabel `Session`), cookie `httpOnly`.
 - Peran disimpan di kolom `User.role` (enum `Role`). Pendaftaran publik **selalu** menghasilkan `CLIENT`; peran staf hanya diberikan oleh `SUPER_ADMIN`.

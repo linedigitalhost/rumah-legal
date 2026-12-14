@@ -30,8 +30,8 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 2.1 Auth · [x] 2.2 Layout admin · [x] 2.3 CRUD layanan · [x] 2.4 Lead · [x] 2.5 User · [x] 2.6 Review keamanan
 
 ### Tahap 3 — Portal Klien & Order
-- [ ] 3.1 State machine · [ ] 3.2 Upload aman · [ ] 3.3 Form order · [ ] 3.4 Dashboard klien
-- [ ] 3.5 Admin order · [ ] 3.6 Email · [ ] 3.7 Cek status · [ ] 3.8 Template email · [ ] 3.9 Audit akses
+- [x] 3.1 State machine · [x] 3.2 Upload aman · [x] 3.3 Form order · [x] 3.4 Dashboard klien
+- [x] 3.5 Admin order · [x] 3.6 Email · [x] 3.7 Cek status · [x] 3.8 Template email · [x] 3.9 Audit akses
 
 ### Tahap 4 — Konten & Properti
 - [ ] 4.1 CMS artikel · [ ] 4.2 Blog · [ ] 4.3 CRUD properti · [ ] 4.4 Listing · [ ] 4.5 CMS lain · [ ] 4.6 Artikel awal
@@ -45,6 +45,14 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 ## Log Serah Terima
 
 <!-- Entri terbaru di atas. Template:
+### 2026-12-14 · Audit T3.4–T3.9 · claude-code (Sonnet)
+- Branch `fix/t3.9-audit-tahap3` (di atas `feat/t3.9-audit-akses`). Ditinjau: kode 3.3–3.9. Hak akses order, dokumen, dan catatan internal: tidak ditemukan kebocoran.
+- Diperbaiki (terbukti di browser pada build asli): unggahan di atas 11 MB membuat halaman galat; pesan sukses hilang setelah status menjadi Perlu Perbaikan/Selesai; draf yang dibatalkan tampil sebagai "pengajuan berhasil" dan muncul di cek status publik; nomor halaman raksasa membuat halaman admin galat.
+- Diperbaiki (dari pembacaan kode): batas 10 draf bisa dilewati lewat permintaan bersamaan; id dari server action tidak diperiksa tipenya; baris baru (CRLF) dihitung dua karakter; log galat SMTP memuat alamat email penerima.
+- Diverifikasi: lint, typecheck, format, build, 25 unit test; uji browser alur order dari daftar sampai unduh hasil (admin, staf, direksi, dua klien, tamu) dan uji integrasi batas draf.
+- Tidak diubah: `npm audit` 3 temuan high dari Prisma CLI (perbaikan otomatisnya turun ke Prisma 6).
+- Keputusan pemilik: kode order kini `RLI-YYMM-XXXXXXXX` (8 karakter acak), menggantikan nomor urut yang bisa ditebak di `/cek-status` (ADR 0005 diubah). Kode lama berformat angka tidak diterima lagi di cek status; data uji lama perlu dibuat ulang.
+
 ### YYYY-MM-DD · T<x.y> · <agent> (<model>)
 - Selesai:
 - Belum:
@@ -52,6 +60,102 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · T3.9 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: audit keamanan & akses data klien Tahap 3 secara menyeluruh, disertai 3 penguatan:
+  1. **Header `Cache-Control: private, no-store` (`next.config.ts`)**: diterapkan pada `/api/files/:path*`, `/akun/:path*`, dan `/admin/:path*` agar respons berdata klien/dokumen/catatan internal tidak tersimpan di cache proxy atau browser.
+  2. **Pelestarian rute tujuan di detail order klien (`src/app/(client)/akun/order/[kode]/page.tsx`)**: memanggil `requireUser("/akun/order/<kode>")` agar tautan email langsung mengarahkan klien kembali ke order bersangkutan setelah login.
+  3. **Halaman Log Aktivitas Sistem (`/admin/aktivitas`, PRD A-08)**: `listActivityLogs()` di `src/server/services/audit.ts` dijaga `requireRole(["SUPER_ADMIN", "ADMIN", "DIRECTOR"])` dengan filter entitas, pencarian, paginasi (30/halaman), kartu mobile + tabel desktop, serta label aksi Bahasa Indonesia tanpa menampilkan data pribadi (`ActivityLog` bebas `formData`, nama file, isi catatan internal, dan PII klien). Menu `"Log Aktivitas"` diaktifkan untuk `ADMIN`, `DIRECTOR`, dan `SUPER_ADMIN` di `nav-config.ts`.
+- File disentuh: `next.config.ts`, `src/app/(client)/akun/order/[kode]/page.tsx`, `src/server/services/audit.ts`, `src/app/(admin)/admin/aktivitas/page.tsx`, `src/components/admin/nav-config.ts`, `docs/PROGRESS.md`.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (24/24 lulus), `npm run build` (41 rute), dan `npm run build:seed` semuanya lulus tanpa `.env`. Uji HTTP (`curl`) & browser (`prisma dev` + `next start`): tamu ke `/api/files/x` (`401`), `/akun/order/RLI-2612-0001` & `/admin/aktivitas` redirect dengan `Cache-Control: private, no-store`; `DIRECTOR` melihat mode lihat pada `/admin/order/[id]` tanpa form mutasi, tidak bisa membuka portal `/akun/order/*`, melihat `/admin/aktivitas?entitas=Order` bebas PII pada desktop maupun `390x844` mobile; `CLIENT` ditolak dari `/admin/order` & `/admin/aktivitas`; nol error konsol.
+- Status Rilis 2: seluruh task Tahap 3 (`3.1`–`3.9`) selesai dan terverifikasi pada rangkaian branch bertumpuk `fix/t2.6-pendaftaran-akun` → … → `feat/t3.9-audit-akses` (siap di-review & di-merge berurutan ke `main`).
+
+### 2026-12-14 · T3.7 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: halaman publik `/cek-status` (pencarian status order via kode `RLI-YYMM-NNNN`), penambahan tautan `"Cek Status Order"` di footer (`site-footer.tsx`), serta penambahan `/cek-status` di `sitemap.ts`. Pencarian memakai server action (`checkPublicOrderStatusAction`) dengan validasi zod (`orderStatusLookupSchema`) dan `usePreservedActionState` agar kode tetap tertahan di input.
+- Keamanan & privasi (UU PDP): rate limit per-IP (20/15 menit), order berstatus `DRAFT` dianggap tidak ada, dan hasil publik hanya menampilkan kode, nama paket, status terkini, waktu pengajuan/pembaruan WITA, serta tahapan status (`toStatus` + waktu) tanpa nama/email/telepon klien, data formulir, catatan tim (`OrderNote`/`statusHistory.note`), atau tautan berkas; rincian lengkap diarahkan ke `/masuk?next=/akun/order/[kode]`.
+- File disentuh: `src/lib/validation/order-status-lookup.ts`, `src/lib/validation/order-status-lookup.test.ts`, `src/server/services/public-status.service.ts`, `src/app/(public)/cek-status/actions.ts`, `src/app/(public)/cek-status/page.tsx`, `src/components/public/status-lookup-form.tsx`, `src/components/public/site-footer.tsx`, `src/app/sitemap.ts`, `docs/PROGRESS.md`.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (24/24 lulus), dan `npm run build` (40 rute) lulus. Cek `/sitemap.xml` berisi `/cek-status`; uji browser lokal (`prisma dev` + `next start`): tautan footer ke `/cek-status`, tolak kode invalid `"BAD-123"`, tolak kode tidak ditemukan `"RLI-9999-9999"`, pencarian `"rli-2612-0001"` (`Selesai`) & `"RLI-2612-0004"` (`Perlu Perbaikan`) menampilkan milestone tanpa PII/catatan internal/catatan revisi/tautan `/api/files/`, tautan portal klien ke `/masuk?next=%2Fakun%2Forder%2F...`, tampilan mobile `390x844` tanpa overflow horizontal, serta 0 error konsol.
+
+### 2026-12-14 · T3.6 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: pengiriman notifikasi email otomatis pada perubahan status order (`src/server/services/order-notify.ts`) yang dipanggil oleh `orderService.transition()` (`src/server/services/order.service.ts`) tepat setelah transaksi database berhasil berkomit. Menggunakan template T3.8 (`buildOrderStatusNotification` untuk email klien berisi status terbaru, catatan publik opsional/revisi, dan tautan `/akun/order/[kode]`, serta `buildAdminOrderSubmittedNotification` ke `LEAD_NOTIFY_EMAIL` saat order baru berstatus `SUBMITTED` tanpa PII). Kegagalan SMTP/lookup tidak pernah membatalkan perubahan status yang sudah tersimpan.
+- File disentuh: `src/server/services/order-notify.ts`, `src/server/services/order.service.ts`, `docs/PROGRESS.md`.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (22/22 lulus), dan `npm run build` lulus. Uji langsung di browser + Mailpit (`127.0.0.1:8025`): transisi `RLI-2612-0004` oleh admin dari `Diajukan → Verifikasi` dan `Verifikasi → Perlu Perbaikan` (dengan catatan `"Mohon unggah ulang KTP pendiri yang jelas."`) mengirimkan kedua email (HTML + teks polos) ke `klien1@rumahlegal.test` dengan tautan `/akun/order/RLI-2612-0004` yang benar; nol error konsol.
+
+### 2026-12-14 · T3.8 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: template email dan teks notifikasi Bahasa Indonesia formal untuk seluruh status order di `src/lib/order-notifications.ts` (`buildOrderStatusNotification` menghasilkan subjek, teks polos, HTML responsif berpalet navy/emas dengan escape HTML ketat, serta `shortText` untuk saluran pesan singkat; ditambah `buildAdminOrderSubmittedNotification` bebas PII) serta dukungan `html?: string` pada `MailMessage` di `src/server/email/mailer.ts`.
+- File disentuh: `src/lib/order-notifications.ts`, `src/lib/order-notifications.test.ts`, `src/server/email/mailer.ts`, `docs/PROGRESS.md`.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (22/22 lulus, termasuk 3 uji baru untuk semua 8 status, proteksi XSS/HTML escaping, dan notifikasi admin bebas PII), serta `npm run build` lulus.
+
+### 2026-12-14 · T3.5 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: manajemen order admin (`/admin/order`, `/admin/order/[id]`) + aktivasi menu `Order` (`ready: true`) di `src/components/admin/nav-config.ts`. Mendukung daftar order dengan tab status + jumlah, pencarian kode/klien/layanan, filter penanggung jawab, paginasi (20/halaman), kartu mobile + tabel desktop, penugasan staf (`ADMIN`/`SUPER_ADMIN`), transisi status berbasis `availableTransitions(actor, order)` via `orderService.transition()`, unggah/arsip dokumen hasil (`documentService`, `kind: "RESULT"` khusus saat `IN_PROGRESS`), catatan internal tim (`OrderNote`), ringkasan formulir & unduh berkas persyaratan klien, serta riwayat status.
+- Keamanan & integritas: semua halaman, server action, dan service di `order-admin.service.ts` memanggil `requireRole()` dan `orderScope(actor)` (`STAFF` hanya mengakses order yang ditugaskan padanya; `DIRECTOR` mode lihat tanpa mutasi; penugasan dibatasi `ADMIN`/`SUPER_ADMIN` dengan kunci baris `FOR UPDATE`); catatan internal `OrderNote` ditandai jelas tidak tampil ke klien dan tidak dicatat ke `ActivityLog`; form penugasan & status memakai `usePreservedActionState` agar `<select>` tidak ter-reset.
+- File disentuh: `src/lib/validation/order.ts`, `src/server/services/order-admin.service.ts`, `src/app/(admin)/admin/order/actions.ts`, `src/app/(admin)/admin/order/page.tsx`, `src/app/(admin)/admin/order/[id]/page.tsx`, `src/components/admin/orders/order-admin-forms.tsx`, `src/components/admin/nav-config.ts`, `docs/PROGRESS.md`.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (19/19 lulus), dan `npm run build` (39 rute) lulus. Uji browser lokal (`prisma dev` + `next start`): `SUPER_ADMIN` cek daftar `/admin/order`, tugaskan `RLI-2612-0002` ke `Staf Satu` (retensi `<select>`), tambah catatan internal `"Catatan internal T3.5"`, ubah status `Verifikasi → Diproses`, penolakan selesai tanpa file hasil (`"Unggah dokumen hasil sebelum menyelesaikan order."`), unggah `hasil-cv.pdf`, ubah ke `Selesai` dengan catatan publik; tampilan mobile `390x844` tanpa overflow horizontal; `STAFF` hanya melihat order yang ditugaskan (`RLI-2612-0002`) dan ditolak (`"Order tidak ditemukan"`) pada order tidak ditugaskan (`RLI-2612-0004`); `klien1` melihat `hasil-cv.pdf` dan catatan publik tanpa melihat catatan internal; nol error konsol.
+
+### 2026-12-14 · T3.4 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: dashboard portal klien (`/akun` ringkasan status & 5 order terbaru, header navigasi akun di `akun/layout.tsx`, daftar order `/akun/order` dengan filter status & pencarian kode/layanan, serta detail order `/akun/order/[kode]`). Detail menampilkan riwayat progres (`OrderStatusHistory`), ringkasan formulir, unduh berkas persyaratan, unduh dokumen hasil (`COMPLETED` saja, lewat `/api/files/[id]`), alur perbaikan inline saat `NEEDS_REVISION` (edit formulir + unggah syarat + `"Kirim Perbaikan ke Verifikasi"` lewat `orderService.transition({ to: "VERIFYING" })`), dan pembatalan dua langkah saat `DRAFT`/`SUBMITTED`.
+- Keamanan & integritas: seluruh query di `client-order.service.ts` memakai `requireOrderActor()` + `orderScope(actor)` dan membatasi peran `CLIENT`; `OrderNote` (catatan internal staf) tidak pernah dipilih atau ditampilkan ke klien; dokumen `RESULT` disembunyikan sebelum status `COMPLETED`; badge status diseragamkan di `src/lib/labels.ts` (`orderStatusBadgeClasses`).
+- File disentuh: `src/lib/labels.ts`, `src/server/services/client-order.service.ts`, `src/app/(client)/akun/layout.tsx`, `src/app/(client)/akun/page.tsx`, `src/app/(client)/akun/order/page.tsx`, `src/app/(client)/akun/order/[kode]/page.tsx`, `src/app/(client)/akun/order/actions.ts`, `src/app/(client)/akun/order/baru/actions.ts`, `src/app/(client)/akun/order/baru/page.tsx`, `src/components/client/order/dynamic-order-form.tsx`, `src/components/client/order/requirement-uploader.tsx`, `src/components/client/order/order-detail-actions.tsx`, `docs/PROGRESS.md`.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (19/19 lulus), dan `npm run build` (37 rute) lulus. Uji browser lokal (`prisma dev` + `next start`): ringkasan & filter `/akun/order`; `RLI-2612-0001` (`COMPLETED`) timeline + catatan publik + unduh PDF hasil (`200`, `attachment`), catatan internal tidak muncul; `RLI-2612-0002` (`NEEDS_REVISION`) edit formulir + unggah `dokumen-revisi.pdf` + kirim perbaikan → `Verifikasi`; `RLI-2612-0003` (`SUBMITTED`) tampilan `390x844` tanpa overflow horizontal + pembatalan → `Dibatalkan`; `klien2` tidak dapat membuka order maupun `/api/files/[id]` milik `klien1` (`404`); nol error konsol.
+
+### 2026-12-14 · T3.3 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: alur pengajuan order klien end-to-end (`pilih paket → isi formulir → unggah dokumen → ringkasan & ajukan`) + tombol `"Ajukan Order"` pada `/layanan/[kategori]/[paket]` (`prefetch={false}` serta `src/proxy.ts` mempertahankan parameter `?paket=...` saat tamu dialihkan ke `/masuk?next=...`, dan membuang `_rsc`). Halaman `/akun/order/baru` mendukung pemilihan paket, daftar draf tersimpan untuk dilanjutkan nanti, konfirmasi paket dari `?paket=...`, formulir dinamis dari `ServicePackage.formSchema` (`text`, `textarea`, `number`, `select`, `date`) dengan `usePreservedActionState` agar `<select>` tidak ter-reset saat simpan draf, unggah & arsip dokumen per `PackageRequirement` via `documentService` + tautan unduh `/api/files/[id]`, dan pengajuan final lewat `orderService.transition({ to: "SUBMITTED" })`. Tautan `"Ajukan Order Baru"` ditambahkan di `/akun`.
+- Keamanan & integritas: definisi `FormFieldDef` + parser & builder zod dinamis dipusatkan di `src/lib/validation/order-form.ts` (diimpor oleh `prisma/seed/data.ts`, membuang field di luar skema); `order-form.service.ts` memakai `requireOrderActor()`, `orderScope(actor)`, batasan khusus `CLIENT`, rate limit + batas 10 draf aktif per klien pada pembuatan draf, kunci baris `Order` (`SELECT ... FOR UPDATE`) saat menyimpan `Order.formData` (status `DRAFT`/`NEEDS_REVISION`), serta validasi kelengkapan formulir dan dokumen sebelum `SUBMITTED`. Data formulir tidak dicatat ke `ActivityLog` (`order.update_form` hanya `entityId`), log konsol, maupun URL.
+- File disentuh: `src/lib/validation/order-form.ts`, `src/lib/validation/order-form.test.ts`, `prisma/seed/data.ts`, `src/server/services/order-form.service.ts`, `src/app/(client)/akun/order/baru/actions.ts`, `src/app/(client)/akun/order/baru/page.tsx`, `src/app/(client)/akun/page.tsx`, `src/app/(client)/akun/layout.tsx`, `src/app/(public)/layanan/[kategori]/[paket]/page.tsx`, `src/components/client/order/{order-stepper,dynamic-order-form,requirement-uploader,order-summary}.tsx`, `src/components/admin/use-preserved-action.ts`, `src/proxy.ts`, `docs/PROGRESS.md`.
+- Untuk 3.4: daftar order aktif dan timeline ada di `/akun/order` & `/akun/order/[kode]`; order `DRAFT` bisa ditautkan ke `/akun/order/baru?draf=<orderId>`, sedangkan perbaikan `NEEDS_REVISION` dapat memakai ulang `saveOrderForm`, `DynamicOrderForm`, dan `RequirementUploaderList`.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (19 uji lulus, termasuk 7 uji baru `order-form.test.ts`), `npm run build`, dan `npm run build:seed` lulus. Uji browser lokal (`prisma dev` PostgreSQL + Mailpit + `next start`): tamu klik `"Ajukan Order"` di `/layanan/legal-perizinan/pendirian-pt` → `/masuk?next=%2Fakun%2Forder%2Fbaru%3Fpaket%3Dpendirian-pt`; daftar klien (`klien1` via Mailpit) → buat draf `RLI-2612-0001` → validasi wajib form → simpan draf → muat ulang dari daftar draf tersimpan; uji `<select>` pada draf `pengecekan-legalitas-properti` (`RLI-2612-0002`); unggah file palsu ditolak; unggah PDF ~9,5 MB (`ktp-besar.pdf`, `9,5 MB`) via server action berhasil + unduh `/api/files/[id]` HTTP 200; ajukan order saat `Bukti alamat usaha` kosong ditolak (`"Dokumen wajib belum lengkap: Bukti alamat usaha."`); hapus & unggah ulang `bukti-domisili.pdf`; `klien2` gagal membuka draf `klien1` (`"Draf Order Tidak Ditemukan"`); viewport `390x844` tanpa overflow horizontal; ajukan final → status `Diajukan` (`terkirim=1`), nol error konsol, dan `ActivityLog` bebas data formulir/nama file.
+
+### 2026-12-14 · Serah terima T3.3 · claude-code → antigravity
+**Model:** Gemini 4 Hydrogen High.
+
+**Mulai dari sini (bukan dari `main`, karena 3.1 dan 3.2 belum di-merge):**
+`git fetch && git switch -c feat/t3.3-form-order origin/feat/t3.2-upload-dokumen`
+
+**Lingkup (PRD C-02): pilih paket → isi formulir → unggah dokumen → ajukan.**
+- Tombol "Ajukan order" di `/layanan/[kategori]/[paket]` (tamu → `/masuk?next=...`; tombol konsultasi tetap ada).
+- `/akun/order/baru` atau sejenisnya: buat draf, formulir dinamis dari `ServicePackage.formSchema` (bentuk `FormFieldDef` di `prisma/seed/data.ts`: text, textarea, number, select, date), unggah per syarat dokumen, ringkasan, lalu ajukan.
+- Draf bisa dilanjutkan nanti. Daftar order dan timeline lengkap adalah 3.4, jangan dikerjakan di sini.
+- Skema zod formulir di `src/lib/validation/order-form.ts`, dibangun dari `formSchema`; simpan ke `Order.formData` lewat service baru, hanya saat status DRAFT atau NEEDS_REVISION dan hanya oleh pemiliknya (kunci baris order seperti di `document-core.ts`).
+
+**Sudah tersedia, pakai dan jangan buat tandingannya:**
+- `orderService.createDraft(packageId)` dan `orderService.transition({ orderId, to: "SUBMITTED" })`.
+- `documentService.upload/archive`; unduh lewat `/api/files/<fileId>`.
+- `orderScope(actor)` wajib di setiap query order; `OrderError.message` sudah berbahasa Indonesia.
+- Hanya peran `CLIENT` yang bisa membuat order.
+
+**Aturan:**
+- Server action → zod → service. `requireOrderActor()` atau `requireUser` di setiap halaman dan action.
+- Status hanya lewat `orderService.transition()`.
+- Jangan ubah `schema.prisma`, `src/server/auth`, aturan transisi, atau aturan dokumen. Bila terasa perlu, catat di Pertanyaan Terbuka.
+- Batasi jumlah draf per klien atau pakai `rateLimit` pada pembuatan draf.
+- Data formulir bisa berisi data pribadi: jangan masuk log, ActivityLog, atau URL.
+- Jangan membuka endpoint `/api/auth` tambahan.
+
+**Selesai bila:** lint, typecheck, format:check, `npm test`, build lulus; diuji di browser sampai order berstatus Diajukan, termasuk unggah file mendekati 10 MB lewat formulir (belum pernah diuji), dokumen wajib kurang ditolak, klien lain tidak bisa membuka draf, dan tampilan 390px. Perbarui PROGRESS, push, jangan merge. Trailer `Agent: antigravity`, `Model: <model>`.
+
+### 2026-12-14 · T3.2 · claude-code (Sonnet)
+- Selesai: `StorageDriver` lokal (`src/server/storage`), pemeriksaan file dari isi (`src/lib/files.ts`: PDF/JPG/PNG/DOCX tanpa makro, maks. 10 MB), `documentService.upload/archive`, unduhan `GET /api/files/[id]` (cek sesi + hak akses, selalu `attachment`), batas body 11 MB di `next.config.ts`. Belum ada halaman unggah (3.3–3.5).
+- Aturan: klien mengubah persyaratan hanya saat DRAFT/NEEDS_REVISION; staf yang ditugaskan/admin mengunggah hasil hanya saat IN_PROGRESS; dokumen tidak dihapus, hanya diarsipkan; unggah, arsip, dan unduh dicatat di ActivityLog tanpa nama file.
+- Untuk 3.3–3.5: panggil `documentService` dari server action (`file.arrayBuffer()` → `Uint8Array`); tautan unduh `/api/files/<fileId>`; tangkap `OrderError` untuk pesan.
+- Belum: file publik (properti/artikel, konversi WebP) menyusul di Tahap 4; bukti bayar di 5.2; tidak ada pemindaian virus dan metadata EXIF foto tidak dibuang.
+- Diverifikasi: lint, typecheck, format:check, build, `npm test` (12 uji) lulus; uji integrasi sementara dengan PostgreSQL + aplikasi hasil build (hak akses service dan HTTP). Unggah lewat server action belum diuji karena belum ada formulirnya.
+- Branch `feat/t3.2-upload-dokumen` bertumpuk di atas `feat/t3.1-status-order`.
+
+### 2026-12-14 · T3.1 · claude-code (Sonnet)
+- Selesai: aturan transisi murni (`src/lib/order-status.ts`), kode order `RLI-YYMM-NNNN` (`src/lib/order-code.ts`), label status, skema zod, dan `orderService` (`createDraft`, `transition`, `orderScope`). Belum ada halaman atau server action.
+- Cara pakai (3.2–3.7): ubah status HANYA lewat `orderService.transition()`; semua query order/dokumen memakai `orderScope(actor)`; `order-core.ts` hanya untuk service dan uji, jangan dipanggil dari UI.
+- Untuk 3.2: unggah/arsip dokumen harus mengunci baris `Order` (`SELECT ... FOR UPDATE`) dan memeriksa status, agar tidak balapan dengan pengajuan.
+- Untuk 3.6: notifikasi email dipasang di `orderService.transition` setelah transaksi (hasilnya berisi `from`, `to`, `code`).
+- Catatan: syarat dokumen dibaca langsung dari paket, jadi syarat wajib yang ditambahkan admin setelah order diajukan ikut diperiksa saat klien mengirim perbaikan.
+- Diverifikasi: lint, typecheck, format:check, build, `npm test` (7 uji, baru) lulus; uji integrasi sementara dengan PostgreSQL (hak akses, dokumen wajib, penomoran bersamaan, perubahan bersamaan).
+- Branch `feat/t3.1-status-order` bertumpuk di atas `fix/t2.6-pendaftaran-akun`; merge perbaikan itu lebih dulu.
+
+### 2026-12-14 · T2.6 (perbaikan) · claude-code (Sonnet)
+- Temuan tinjauan ulang (terbukti lewat uji): pendaftaran ulang menghapus akun belum terverifikasi, sehingga pihak lain bisa mengganti sandi akun yang sedang menunggu verifikasi (bila korban lalu mengeklik tautan terbaru, sandi penyerang yang aktif) dan menghidupkan lagi akun belum terverifikasi yang dinonaktifkan. Endpoint `/api/auth/*` juga melewati validasi, persetujuan, dan ActivityLog aplikasi.
+- Selesai: pendaftaran hanya meminta nama, email, dan persetujuan; sandi disetel lewat tautan di email (sekaligus verifikasi). Akun yang sudah ada tidak diubah. `disableSignUp: true`. Lewat HTTP hanya `GET /api/auth/reset-password/:token` yang dibuka. Menggantikan butir 3 pada entri T2.6 di bawah.
+- File disentuh: `src/app/(auth)/{actions.ts,daftar/page.tsx,masuk/page.tsx}`, `src/app/api/auth/[...all]/route.ts`, `src/components/auth/forms.tsx`, `src/lib/validation/auth.ts`, `src/server/auth/index.ts`, `docs/adr/0003-autentikasi.md`, `docs/DEPLOY.md`.
+- Diverifikasi: lint, typecheck, format:check, build lulus (salinan bersih); uji browser + Mailpit: alur Super Admin/2FA, pendaftaran klien, skenario pengambilalihan, akun nonaktif, endpoint tertutup, rate limit.
+- Catatan: rencana QA 2.6/6.3 masih perlu tinjauan penuh. Akun uji lama yang belum terverifikasi tetapi sudah bersandi (hanya ada bila database pernah dipakai dengan versi sebelumnya) sebaiknya dihapus sebelum produksi.
 
 ### 2026-12-14 · Audit Tahap 0–2 & Perbaikan UI · antigravity (Gemini 4 Hydrogen High)
 - Selesai: audit menyeluruh Tahap 0–2 di atas database bersih (`prisma dev`, `prisma migrate deploy`, seed idempoten 2x + `dist/seed.mjs`) dan server produksi lokal + Mailpit, disertai perbaikan 2 temuan bug navigasi/form:
@@ -239,3 +343,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 8. Data tim (nama, jabatan, bio, foto) untuk /tentang — bagian Tim tersembunyi sampai diisi
 9. Nomor NIB setelah terbit — isi `company.legal.nib` di src/lib/site.ts
 10. **Kebijakan Privasi & Syarat Ketentuan masih RANCANGAN** — wajib ditinjau tim hukum sebelum peluncuran. Terutama: masa simpan lead 2 tahun, batas tanggung jawab (maks. biaya jasa), forum sengketa PN Banjarmasin, dan ketentuan uang muka/pengembalian dana.
+- Status order (T3.1): menurut ARCHITECTURE.md §5, order berstatus `NEEDS_REVISION` tidak bisa dibatalkan klien maupun admin. Apakah memang begitu?
+- Dokumen hasil (T3.2): klien baru bisa mengunduhnya setelah order berstatus Selesai. Bila klien perlu melihat hasil lebih awal (mis. draf akta), mohon dikonfirmasi.
+- Kuota unggahan: batasnya per order (200 file × 10 MB), belum ada total per klien. Perlu dibatasi sesuai kapasitas disk CasaOS?
+- Saat klien mengirim perbaikan, tim tidak menerima email (hanya klien). Perlu ditambahkan?

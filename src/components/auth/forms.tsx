@@ -69,14 +69,6 @@ export function SignUpForm() {
         autoComplete="email"
         required
       />
-      <TextField
-        state={state}
-        name="password"
-        label={`Kata sandi (minimal ${PASSWORD_MIN} karakter)`}
-        type="password"
-        autoComplete="new-password"
-        required
-      />
       <div>
         <label className="flex gap-3 text-sm leading-relaxed text-charcoal">
           <input

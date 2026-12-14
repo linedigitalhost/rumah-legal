@@ -20,14 +20,8 @@ export default function SignInPage({ searchParams }: Props) {
 }
 
 async function SignInContent({ searchParams }: Pick<Props, "searchParams">) {
-  const { next, terverifikasi, sandi, error } = await searchParams;
-  const notice = error
-    ? "Tautan verifikasi tidak berlaku atau sudah kedaluwarsa. Coba masuk untuk menerima tautan baru."
-    : terverifikasi
-      ? "Email terverifikasi. Silakan masuk."
-      : sandi
-        ? "Kata sandi diperbarui. Silakan masuk."
-        : null;
+  const { next, sandi } = await searchParams;
+  const notice = sandi ? "Kata sandi tersimpan. Silakan masuk." : null;
   return (
     <>
       {notice && (
