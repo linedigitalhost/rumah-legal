@@ -100,7 +100,7 @@ export function SiteFooter() {
       <div className="border-t border-navy-700">
         <div className="container-page flex flex-col gap-4 py-6 text-xs text-navy-300 md:flex-row md:items-center md:justify-between">
           <p>
-            {company.name} · Badan hukum terdaftar, SK Kemenkum {company.legal.skAhu}
+            {company.name} · Disahkan Kementerian Hukum, SK {company.legal.skAhu}
           </p>
           <ul className="flex gap-6">
             {legalNav.map((item) => (
