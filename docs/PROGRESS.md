@@ -6,7 +6,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 
 | Task | Agent | Model | Branch | Mulai |
 |------|-------|-------|--------|-------|
-| 4.1–4.6 (berurutan) | antigravity | Gemini 4 Hydrogen High | `feat/t4.1-cms-artikel` → … | 2026-12-14 |
+| — (Tahap 4 selesai 4.1–4.6) | antigravity | Gemini 4 Hydrogen High | `feat/t4.1-cms-artikel` → `feat/t4.6-artikel-awal` | 2026-12-14 |
 
 > **Tahap 0 selesai (14-12-2026).** Branch bertumpuk `feat/t0.1-arsitektur` → … → `feat/t0.8-seed`, merge berurutan. Tahap 1 boleh dikerjakan paralel sesuai PLANNING.md setelah t0.1–t0.8 masuk `main`.
 
@@ -34,7 +34,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 3.5 Admin order · [x] 3.6 Email · [x] 3.7 Cek status · [x] 3.8 Template email · [x] 3.9 Audit akses
 
 ### Tahap 4 — Konten & Properti
-- [x] 4.1 CMS artikel · [x] 4.2 Blog · [x] 4.3 CRUD properti · [x] 4.4 Listing · [x] 4.5 CMS lain · [~] 4.6 Artikel awal (seluruhnya antigravity)
+- [x] 4.1 CMS artikel · [x] 4.2 Blog · [x] 4.3 CRUD properti · [x] 4.4 Listing · [x] 4.5 CMS lain · [x] 4.6 Artikel awal (seluruhnya antigravity)
 
 ### Tahap 5 — Pembayaran & Laporan
 - [ ] 5.1 Invoice · [ ] 5.2 Transfer manual · [ ] 5.3 Payment gateway · [ ] 5.4 Statistik · [ ] 5.5 Booking
@@ -43,6 +43,15 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [ ] 6.1 E2E · [ ] 6.2 Unit test · [ ] 6.3 Security review · [ ] 6.4 Performa · [ ] 6.5 Produksi CasaOS · [ ] 6.6 Panduan
 
 ## Log Serah Terima
+
+### 2026-12-14 · T4.6 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: 7 artikel awal berbahasa Indonesia formal sesuai `docs/COPYWRITING.md` di `prisma/seed/articles.ts` lengkap dengan kategori (`Perizinan Usaha`, `Hukum Bisnis`, `Perpajakan`, `Properti`), `contentJson` Tiptap, `contentHtml` aman, `seoTitle`, dan `seoDescription`, dijalankan idempoten di `prisma/seed.ts` (selalu dibuat sebagai draf `isPublished: false`, tidak menimpa artikel yang sudah ada kecuali `SEED_FORCE_UPDATE=true`, serta dilewati bila belum ada user `SUPER_ADMIN`).
+- Kompatibilitas bundel produksi (`dist/seed.mjs`): memisahkan utilitas node Tiptap murni (`renderTiptapNodesHtml`, `extractArticlePlainText`, validasi URL) ke `src/lib/article-nodes.ts` (tanpa impor CJS `sanitize-html`/`postcss`), sehingga `npm run build:seed` menghasilkan `dist/seed.mjs` yang langsung dapat dijalankan dengan `node --env-file=.env dist/seed.mjs` tanpa error dynamic `require("path")`. `src/lib/article-content.ts` tetap menjalankan `sanitize-html` penuh untuk semua input CMS di runtime aplikasi.
+- Kepatuhan copywriting: tidak mengarang angka pasal, tarif pajak/PNBP, atau tenggat hari pasti; bagian yang perlu konfirmasi sebelum penayangan ditandai eksplisit dengan blok `[Perlu verifikasi sebelum terbit: ...]`.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (41/41 lulus, termasuk uji validasi & copywriting `article-seed.test.ts`), `npm run build:seed`, `npm run db:seed` (2x) + `node --env-file=.env dist/seed.mjs` (idempoten: `created: 0, updated: 0, skipped: 7`), `npm run build` lulus; uji browser di `http://localhost:3100` memastikan ke-7 draf tampil di `/admin/konten?status=draf` milik penulis `Super Admin` lengkap di editor Tiptap & SEO, tetap terisolasi dari `/artikel`, `/artikel/[slug]` (404), dan `/sitemap.xml`, serta tampilan mobile 390px rapi tanpa horizontal overflow.
+- Rangkaian branch Tahap 4 (bertumpuk, siap review & merge berurutan ke `main`):
+  `feat/t4.1-cms-artikel` → `feat/t4.2-blog` → `feat/t4.3-crud-properti` → `feat/t4.4-listing-properti` → `feat/t4.5-cms-konten` → `feat/t4.6-artikel-awal`.
+
 
 ### 2026-12-14 · T4.5 · antigravity (Gemini 4 Hydrogen High)
 - Selesai: CMS Testimoni (`/admin/konten/testimoni`), Tim (`/admin/konten/tim`), dan FAQ (`/admin/konten/faq`), mengaktifkan seluruh tab navigasi di `src/components/admin/content/content-nav.tsx` (`ready: true`), skema validasi `src/lib/validation/content.ts`, layanan server `src/server/services/content-admin.service.ts`, serta dukungan foto WebP untuk testimoni di `/` dan tim di `/tentang`.
@@ -427,3 +436,5 @@ Pemilik meminta seluruh Tahap 4 dikerjakan dalam satu perintah, **tetap beruruta
 - Dokumen hasil (T3.2): klien baru bisa mengunduhnya setelah order berstatus Selesai. Bila klien perlu melihat hasil lebih awal (mis. draf akta), mohon dikonfirmasi.
 - Kuota unggahan: batasnya per order (200 file × 10 MB), belum ada total per klien. Perlu dibatasi sesuai kapasitas disk CasaOS?
 - Saat klien mengirim perbaikan, tim tidak menerima email (hanya klien). Perlu ditambahkan?
+- Properti publik (T4.4): alamat lengkap dan koordinat tepat disembunyikan total dari publik hingga ada persetujuan pemilik; bila kelak dibutuhkan, apakah perlu kolom boolean `showExactLocation` pada `Property`?
+- Artikel awal (T4.6): seluruh 7 artikel seed disiapkan sebagai draf dengan tanda `[Perlu verifikasi sebelum terbit: ...]`; mohon pemilik meninjau dan menerbitkan lewat `/admin/konten`.
