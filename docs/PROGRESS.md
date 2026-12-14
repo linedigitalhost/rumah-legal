@@ -27,7 +27,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 1.5 FAQ/Privasi/S&K · [x] 1.6 Copywriting · [x] 1.7 SEO · [ ] 1.8 Review visual
 
 ### Tahap 2 — Auth & Admin
-- [x] 2.1 Auth · [x] 2.2 Layout admin · [ ] 2.3 CRUD layanan · [ ] 2.4 Lead · [ ] 2.5 User · [ ] 2.6 Review keamanan
+- [x] 2.1 Auth · [x] 2.2 Layout admin · [~] 2.3 CRUD layanan (antigravity) · [ ] 2.4 Lead · [ ] 2.5 User · [ ] 2.6 Review keamanan
 
 ### Tahap 3 — Portal Klien & Order
 - [ ] 3.1 State machine · [ ] 3.2 Upload aman · [ ] 3.3 Form order · [ ] 3.4 Dashboard klien
@@ -52,6 +52,29 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · Serah terima T2.3 · claude-code → antigravity
+**Model:** Gemini Pro (High) — 2.3 membentuk pola akses + cache untuk 2.4 & 2.5; keduanya boleh Gemini Pro (Low).
+
+**Mulai dari** `feat/t2.2-admin-layout`, BUKAN `main` (PR Tahap 1–2 belum di-merge; ini pengecualian dari AGENTS.md §2):
+`git fetch && git switch -c feat/t2.3-crud-layanan origin/feat/t2.2-admin-layout`
+
+**Lingkup (PRD A-03):** `/admin/layanan` — daftar kategori & paket; tambah/ubah/nonaktifkan paket (nama, slug, ringkasan, deskripsi, harga mulai, catatan harga, estimasi, unggulan, urutan); ubah kategori; kelola syarat dokumen per paket. Lalu set `ready: true` untuk Layanan di `src/components/admin/nav-config.ts`.
+
+**Wajib:**
+- `requireRole(["ADMIN","SUPER_ADMIN"])` di setiap halaman, server action, dan service (layout tidak cukup).
+- Alur action → zod (`src/lib/validation/`) → service → Prisma. Harga = integer rupiah (`src/lib/money.ts`).
+- Setelah mengubah data panggil `updateTag(CATALOG_TAG)` agar halaman publik ikut berubah.
+- Catat `ActivityLog` (mis. `package.update_price`).
+- Tidak ada hapus permanen paket/kategori: pakai `isActive`. Syarat dokumen yang sudah dipakai `OrderDocument` jangan dihapus.
+- Jangan ubah `prisma/schema.prisma`, `formSchema` (Tahap 3), atau kode auth. Mengubah slug mematikan URL lama — tampilkan peringatan.
+- Next.js 16 dengan Cache Components: baca `node_modules/next/dist/docs/` dulu. Data dinamis di dalam `<Suspense>`. Di server action panggil `await headers()`/sesi sebelum menyentuh DB (lihat `session.ts`).
+
+**Contoh pola:** `src/app/(admin)/admin/page.tsx`, `dashboard.service.ts`, `src/app/(public)/kontak/actions.ts`, `src/components/auth/fields.tsx`.
+
+**Selesai bila:** `npm run lint && npm run typecheck && npm run format:check && npm run build` lulus (Node 24); diuji sebagai ADMIN (bisa) dan STAFF (ditolak); perubahan harga tampil di `/layanan`; catat di log ini, push, jangan merge. Trailer: `Agent: antigravity`, `Model: <model>`.
+
+**Uji lokal:** Postgres 17 + Mailpit (penangkap email). Isi `.env` dari `.env.example`, `npx prisma migrate deploy`, `npm run db:seed` dengan `SEED_SUPER_ADMIN_EMAIL`, lalu `/lupa-sandi` → masuk → aktifkan 2FA.
 
 ### 2026-12-14 · T2.2 · claude-code (Sonnet)
 - Selesai: layout `/admin` (sidebar, header, laci menu mobile, tautan lewati ke konten, halaman error) dan Ringkasan dari data asli: lead baru, order aktif, klien, paket aktif, 5 lead terbaru (tanpa telepon/email).
