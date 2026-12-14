@@ -24,7 +24,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 
 ### Tahap 1 — Company Profile
 - [x] 1.1 Beranda · [x] 1.2 Tentang Kami · [x] 1.3 Layanan · [x] 1.4 Kontak
-- [ ] 1.5 FAQ/Privasi/S&K · [ ] 1.6 Copywriting · [ ] 1.7 SEO · [ ] 1.8 Review visual
+- [x] 1.5 FAQ/Privasi/S&K · [ ] 1.6 Copywriting · [ ] 1.7 SEO · [ ] 1.8 Review visual
 
 ### Tahap 2 — Auth & Admin
 - [ ] 2.1 Auth · [ ] 2.2 Layout admin · [ ] 2.3 CRUD layanan · [ ] 2.4 Lead · [ ] 2.5 User · [ ] 2.6 Review keamanan
@@ -52,6 +52,12 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · T1.5 · claude-code (Opus)
+- Selesai: `/faq` (dari tabel Faq, akordeon `<details>` yang jalan tanpa JavaScript), `/kebijakan-privasi` (8 bagian mengikuti UU PDP: pengendali, data, tujuan & dasar, pihak penerima, penyimpanan & masa simpan, hak subjek data, insiden, perubahan), `/syarat-ketentuan` (10 bagian). Komponen `LegalDocument` (daftar isi lengket + bagian bernomor), utilitas `legal-prose`, `listFaqs()`. Link FAQ di footer.
+- Diverifikasi: lint, typecheck, build lulus (privasi & S&K statis ○, FAQ ◐); tangkapan layar desktop & mobile dengan seed.
+- Keputusan: isi kebijakan privasi disesuaikan dengan perilaku aplikasi (server sendiri di Indonesia, tanpa cookie pelacak, peta baru dimuat setelah diklik). Pasal UU PDP tidak dikutip per nomor agar tidak salah rujuk. Kedua dokumen ditandai RANCANGAN di kode dan Pertanyaan Terbuka #10.
+- Untuk T1.6: jawaban FAQ seed "datang ke kantor" dan "memantau progres" menyebut akun klien & cek status yang baru ada di Tahap 3 — tinjau ulang. Bagian privasi tentang akun/dokumen menggambarkan Tahap 3; pastikan tetap benar saat fitur itu dibuat (tautan sementara, log akses).
 
 ### 2026-12-14 · T1.4 · claude-code (Opus)
 - Selesai: `/kontak` — form lead (nama, telepon/WA, email opsional, layanan diminati, pesan, persetujuan UU PDP), kontak langsung, peta Google yang baru dimuat setelah diklik. Alur: server action → honeypot → rate limit (5/15 menit per IP, `cf-connecting-ip`) → zod (`src/lib/validation/lead.ts`) → `lead.service.ts` (simpan + `consentAt`) → email notifikasi teks polos (`src/server/email/mailer.ts`, nodemailer). `?layanan=<slug>` memilih paket otomatis.
@@ -132,3 +138,4 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 7. Visi & misi di /tentang masih **rancangan** — mohon dikonfirmasi atau diganti (src/app/(public)/tentang/page.tsx)
 8. Data tim (nama, jabatan, bio, foto) untuk /tentang — bagian Tim tersembunyi sampai diisi
 9. Nomor NIB setelah terbit — isi `company.legal.nib` di src/lib/site.ts
+10. **Kebijakan Privasi & Syarat Ketentuan masih RANCANGAN** — wajib ditinjau tim hukum sebelum peluncuran. Terutama: masa simpan lead 2 tahun, batas tanggung jawab (maks. biaya jasa), forum sengketa PN Banjarmasin, dan ketentuan uang muka/pengembalian dana.
