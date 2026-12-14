@@ -23,7 +23,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 0.8 Seed data
 
 ### Tahap 1 — Company Profile
-- [ ] 1.1 Beranda · [ ] 1.2 Tentang Kami · [ ] 1.3 Layanan · [ ] 1.4 Kontak
+- [ ] 1.1 Beranda · [ ] 1.2 Tentang Kami · [x] 1.3 Layanan · [ ] 1.4 Kontak
 - [ ] 1.5 FAQ/Privasi/S&K · [ ] 1.6 Copywriting · [ ] 1.7 SEO · [ ] 1.8 Review visual
 
 ### Tahap 2 — Auth & Admin
@@ -52,6 +52,12 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · T1.3 · claude-code (Opus)
+- Selesai: `/layanan` (grid kategori), `/layanan/[kategori]` (deskripsi + kartu paket), `/layanan/[kategori]/[paket]` (syarat dokumen, biaya/"Hubungi kami", perkiraan waktu, CTA ke `/kontak?layanan=<slug>` dan WhatsApp). `src/server/services/catalog.ts` (`"use cache"` + tag `catalog`, cacheLife hours). Komponen pakai-ulang: `PageHero` + `Breadcrumbs`, `CategoryCard`, `PackageCard`, `ServiceIcon`, `ConsultCta`, `Paragraphs`. 404 khusus grup `(public)` (header tidak dobel) dan `error.tsx` bermerek.
+- Diverifikasi: build tanpa database lulus (rute ◐ Partial Prerender); dengan Postgres + seed semua halaman tampil (tangkapan layar desktop & mobile); paket dengan kategori salah → 404; database mati → halaman "Gangguan sementara" tanpa detail teknis.
+- Keputusan: data katalog dibaca saat request (`await connection()` di dalam `<Suspense>`) karena tidak ada database saat build di CI/Docker; datanya tetap di-cache. Konsekuensinya, slug yang tidak ada mengembalikan HTTP 200 + `noindex` (soft 404), bukan 404 — kerangka halaman sudah terkirim sebelum database dicek. Rute yang benar-benar tidak ada tetap 404.
+- Untuk task lain: T1.4 membaca `?layanan=<slug>` untuk mengisi form. Tahap 2 (CRUD layanan) wajib memanggil `updateTag(CATALOG_TAG)` setelah menyimpan.
 
 ### 2026-12-14 · T0.8 · claude-code (Opus)
 - Selesai: `prisma/seed.ts` + `prisma/seed/data.ts` — 4 kategori sesuai KBLI akta (Legal & Perizinan 69102, Konsultasi Pajak 69202, Konsultasi Bisnis 70209, Properti 68111/68210), 16 paket dengan definisi formulir & 32 syarat dokumen, 5 FAQ, 4 kategori artikel, 3 pengaturan, akun SUPER_ADMIN opsional. Seed dibundel (`npm run build:seed`) ke image sebagai `/app/seed.mjs`. `src/lib/money.ts` (format Rupiah, harga 0 = "Hubungi kami").
