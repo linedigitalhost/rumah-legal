@@ -23,7 +23,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 0.8 Seed data
 
 ### Tahap 1 — Company Profile
-- [ ] 1.1 Beranda · [ ] 1.2 Tentang Kami · [x] 1.3 Layanan · [ ] 1.4 Kontak
+- [x] 1.1 Beranda · [ ] 1.2 Tentang Kami · [x] 1.3 Layanan · [ ] 1.4 Kontak
 - [ ] 1.5 FAQ/Privasi/S&K · [ ] 1.6 Copywriting · [ ] 1.7 SEO · [ ] 1.8 Review visual
 
 ### Tahap 2 — Auth & Admin
@@ -52,6 +52,12 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · T1.1 · claude-code (Opus)
+- Selesai: Beranda — hero navy + kartu legalitas (SK AHU, kedudukan), 4 bidang layanan dari database, "Mengapa Kami" (4 poin), alur kerja 4 langkah, layanan populer (`isFeatured`), testimoni, pita CTA. `src/server/services/content.ts` (`listTestimonials`, tag `content`), komponen `SectionHeading`.
+- Diverifikasi: lint, typecheck, build lulus (/ = ◐); tangkapan layar desktop & mobile dengan data seed; bagian testimoni diuji dengan data uji lalu dihapus.
+- Keputusan: tidak ada testimoni atau angka statistik karangan. Bagian testimoni tersembunyi sampai admin menambahkan testimoni asli (Tahap 4.5). Klaim di "Mengapa Kami" hanya hal yang benar sekarang (pantau progres daring belum disebut karena baru ada di Tahap 3).
+- Untuk task lain: Tahap 2/4 yang mengubah testimoni wajib memanggil `updateTag(CONTENT_TAG)`.
 
 ### 2026-12-14 · T1.3 · claude-code (Opus)
 - Selesai: `/layanan` (grid kategori), `/layanan/[kategori]` (deskripsi + kartu paket), `/layanan/[kategori]/[paket]` (syarat dokumen, biaya/"Hubungi kami", perkiraan waktu, CTA ke `/kontak?layanan=<slug>` dan WhatsApp). `src/server/services/catalog.ts` (`"use cache"` + tag `catalog`, cacheLife hours). Komponen pakai-ulang: `PageHero` + `Breadcrumbs`, `CategoryCard`, `PackageCard`, `ServiceIcon`, `ConsultCta`, `Paragraphs`. 404 khusus grup `(public)` (header tidak dobel) dan `error.tsx` bermerek.
