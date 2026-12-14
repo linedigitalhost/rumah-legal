@@ -203,7 +203,8 @@
   font-weight: 600;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--color-gold-700);
+  /* gold-800: 5,6:1 di atas sand (gold-700 hanya 4,4:1 di sana) */
+  color: var(--color-gold-800);
 }
 
 @utility gold-rule {

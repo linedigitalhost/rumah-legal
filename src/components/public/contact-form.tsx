@@ -14,7 +14,7 @@ export type ServiceOption = { category: string; packages: { slug: string; name: 
 const initialState: ContactFormState = { status: "idle" };
 
 const inputClass =
-  "mt-2 block w-full rounded-md border border-line bg-white px-4 py-3 text-charcoal placeholder:text-slate/70 transition-colors focus:border-gold-500 focus:ring-3 focus:ring-gold-500/25 focus:outline-none aria-invalid:border-danger";
+  "mt-2 block w-full rounded-md border border-line bg-white px-4 py-3 text-charcoal placeholder:text-slate transition-colors focus:border-gold-500 focus:ring-3 focus:ring-gold-500/25 focus:outline-none aria-invalid:border-danger";
 
 export function ContactForm({
   services,

@@ -63,8 +63,6 @@ export type NavItem = { href: string; label: string };
 export const mainNav: NavItem[] = [
   { href: "/", label: "Beranda" },
   { href: "/layanan", label: "Layanan" },
-  { href: "/properti", label: "Properti" },
-  { href: "/artikel", label: "Artikel" },
   { href: "/tentang", label: "Tentang Kami" },
   { href: "/kontak", label: "Kontak" },
 ];

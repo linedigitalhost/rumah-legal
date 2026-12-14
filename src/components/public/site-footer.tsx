@@ -58,9 +58,6 @@ export function SiteFooter() {
             <li>
               <FooterLink href="/faq">FAQ</FooterLink>
             </li>
-            <li>
-              <FooterLink href="/cek-status">Cek Status Order</FooterLink>
-            </li>
           </ul>
         </nav>
 
