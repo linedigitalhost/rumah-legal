@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState } from "react";
 
 import { type TwoFactorSetup, twoFactorSetupAction } from "@/app/(client)/akun/actions";
@@ -14,6 +13,7 @@ export function TwoFactorSetupPanel({ isStaff, enabled }: { isStaff: boolean; en
   });
 
   if (setup.step === "done") {
+    const destination = isStaff ? "/admin" : "/akun";
     return (
       <div className="space-y-4">
         <p role="status" className="rounded-md border border-success/30 bg-success/5 p-4 text-sm">
@@ -21,7 +21,8 @@ export function TwoFactorSetupPanel({ isStaff, enabled }: { isStaff: boolean; en
         </p>
         <BackupCodes codes={setup.backupCodes} />
         <Button asChild size="cta">
-          <Link href={isStaff ? "/admin" : "/akun"}>Lanjutkan</Link>
+          {/* Navigasi dokumen penuh agar router cache tidak memutar ulang pengalihan sebelum cookie 2FA baru terbaca. */}
+          <a href={destination}>Lanjutkan</a>
         </Button>
       </div>
     );

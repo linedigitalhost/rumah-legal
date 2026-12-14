@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useState } from "react";
 
 import { updateCategoryAction } from "@/app/(admin)/admin/layanan/actions";
 import {
@@ -11,6 +11,7 @@ import {
   ServiceNotice,
   SlugWarning,
 } from "@/components/admin/services/service-fields";
+import { usePreservedActionState } from "@/components/admin/use-preserved-action";
 import { Button } from "@/components/ui/button";
 import {
   CATEGORY_ICONS,
@@ -32,7 +33,7 @@ export type CategoryFormInitial = {
 };
 
 export function CategoryForm({ category }: { category: CategoryFormInitial }) {
-  const [state, action, pending] = useActionState(
+  const [state, action, onSubmit, pending] = usePreservedActionState(
     updateCategoryAction.bind(null, category.id),
     idleServiceForm,
   );
@@ -45,10 +46,12 @@ export function CategoryForm({ category }: { category: CategoryFormInitial }) {
     (CATEGORY_ICONS.includes(category.icon as (typeof CATEGORY_ICONS)[number])
       ? category.icon!
       : "scale");
+  const [iconValue, setIconValue] = useState(selectedIcon);
 
   return (
     <form
       action={action}
+      onSubmit={onSubmit}
       noValidate
       className="space-y-6 rounded-lg border border-line bg-white p-6 md:p-8"
     >
@@ -116,7 +119,8 @@ export function CategoryForm({ category }: { category: CategoryFormInitial }) {
           <select
             id="cat-icon"
             name="icon"
-            defaultValue={selectedIcon}
+            value={iconValue}
+            onChange={(e) => setIconValue(e.target.value)}
             aria-invalid={err.icon ? true : undefined}
             aria-describedby={err.icon ? "cat-icon-error" : undefined}
             className={fieldInputClass}

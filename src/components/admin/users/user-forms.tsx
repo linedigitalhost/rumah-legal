@@ -10,6 +10,7 @@ import {
   sendPasswordResetAction,
   updateUserAction,
 } from "@/app/(admin)/admin/pengguna/actions";
+import { usePreservedActionState } from "@/components/admin/use-preserved-action";
 import { Button } from "@/components/ui/button";
 import type { Role } from "@/generated/prisma/enums";
 import { roleLabels } from "@/lib/roles";
@@ -164,7 +165,7 @@ export function UpdateUserForm({
   isSelf: boolean;
   isLastActiveSuperAdmin: boolean;
 }) {
-  const [state, action, pending] = useActionState(
+  const [state, action, onSubmit, pending] = usePreservedActionState(
     updateUserAction.bind(null, user.id),
     idleUserAdminForm,
   );
@@ -195,6 +196,7 @@ export function UpdateUserForm({
       <form
         key={`${user.name}|${user.phone ?? ""}|${user.role}|${String(user.isActive)}`}
         action={action}
+        onSubmit={onSubmit}
         noValidate
         className="space-y-6"
       >
