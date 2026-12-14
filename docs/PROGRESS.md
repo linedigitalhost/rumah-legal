@@ -27,7 +27,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 1.5 FAQ/Privasi/S&K · [x] 1.6 Copywriting · [x] 1.7 SEO · [ ] 1.8 Review visual
 
 ### Tahap 2 — Auth & Admin
-- [x] 2.1 Auth · [x] 2.2 Layout admin · [x] 2.3 CRUD layanan · [ ] 2.4 Lead · [ ] 2.5 User · [ ] 2.6 Review keamanan
+- [x] 2.1 Auth · [x] 2.2 Layout admin · [x] 2.3 CRUD layanan · [x] 2.4 Lead · [ ] 2.5 User · [ ] 2.6 Review keamanan
 
 ### Tahap 3 — Portal Klien & Order
 - [ ] 3.1 State machine · [ ] 3.2 Upload aman · [ ] 3.3 Form order · [ ] 3.4 Dashboard klien
@@ -52,6 +52,12 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · T2.4 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: manajemen lead (`/admin/lead`, `/admin/lead/[id]`, `/admin/lead/baru`) + aktivasi menu `Lead` (`ready: true`) di `src/components/admin/nav-config.ts`. Mendukung daftar lead dengan tab status + jumlah, pencarian nama/telepon/email/pesan, filter penanggung jawab, paginasi (20/halaman), tampilan kartu responsif mobile + tabel desktop, detail lead (tautan WhatsApp/telepon/email, waktu persetujuan UU PDP, riwayat perubahan), ubah status & penugasan staf, serta pencatatan lead manual (WhatsApp/telepon/kantor/rujukan).
+- Keamanan & peran: baca (`/admin/lead`, `/admin/lead/[id]`) memakai `requireRole(STAFF_ROLES)` (`STAFF`, `ADMIN`, `DIRECTOR`, `SUPER_ADMIN`); mutasi (`updateLead`, `createManualLead`, `/admin/lead/baru`) dibatasi `requireRole(["STAFF", "ADMIN", "SUPER_ADMIN"])` sehingga `DIRECTOR` hanya memiliki akses lihat (sesuai ARCHITECTURE.md §4). Semua fungsi service di `lead-admin.service.ts` memanggil `requireRole()` sendiri, memvalidasi penanggung jawab aktif non-klien, dan mencatat `ActivityLog` (`lead.update_status`, `lead.assign`, `lead.update`, `lead.create_manual`) tanpa PII.
+- File disentuh: `src/lib/admin-labels.ts`, `src/lib/validation/lead.ts`, `src/server/services/lead-admin.service.ts`, `src/app/(admin)/admin/lead/actions.ts`, `src/app/(admin)/admin/lead/page.tsx`, `src/app/(admin)/admin/lead/[id]/page.tsx`, `src/app/(admin)/admin/lead/baru/page.tsx`, `src/components/admin/leads/lead-forms.tsx`, `src/components/admin/nav-config.ts`, `docs/PROGRESS.md`.
+- Diverifikasi: `npm run lint`, `npm run typecheck`, `npm run format:check`, dan `npm run build` lulus (Node 24). Uji browser lokal (`prisma dev` PostgreSQL + Mailpit + `next start`): kirim form `/kontak` → muncul di `/admin/lead`, uji `STAFF` (filter/cari, mobile `390x844` tanpa overflow, ubah status & penugasan, riwayat tindak lanjut, buat lead manual di `/admin/lead/baru`), uji `DIRECTOR` (mode lihat, tanpa tombol tambah/simpan, akses `/admin/lead/baru` dialihkan ke `/admin`), uji `CLIENT` (dialihkan ke `/akun`) & tamu (dialihkan ke `/masuk?next=%2Fadmin%2Flead`), serta cek `ActivityLog` tanpa PII.
 
 ### 2026-12-14 · T2.3 · antigravity (Gemini 4 Hydrogen High)
 - Selesai: pengelolaan layanan & paket (`/admin/layanan`, `/admin/layanan/kategori/[id]`, `/admin/layanan/paket/baru`, `/admin/layanan/paket/[id]`) + aktivasi menu `Layanan` (`ready: true`) di `src/components/admin/nav-config.ts`. Mendukung daftar kategori & paket (kartu responsif di mobile + tabel di desktop), tambah/ubah/aktifkan-nonaktifkan paket (`isActive`, tanpa hapus permanen), ubah kategori, peringatan perubahan slug, pratinjau harga rupiah (`packagePriceLabel`), serta tambah/ubah/hapus syarat dokumen (`PackageRequirement`).
