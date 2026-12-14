@@ -1,0 +1,521 @@
+// Skema database — PT Rumah Legal Indonesia
+// Aturan: docs/adr/0005-konvensi-data.md · Peran & alur: docs/ARCHITECTURE.md
+// File ini hanya diubah oleh task skema (tier A). Agent lain: usulkan perubahan di PR/issue.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─────────────────────────────────────────────────────────────
+// ENUM
+// ─────────────────────────────────────────────────────────────
+
+enum Role {
+  CLIENT
+  STAFF
+  ADMIN
+  DIRECTOR
+  SUPER_ADMIN
+}
+
+enum OrderStatus {
+  DRAFT
+  SUBMITTED
+  VERIFYING
+  NEEDS_REVISION
+  IN_PROGRESS
+  COMPLETED
+  REJECTED
+  CANCELLED
+}
+
+enum DocumentKind {
+  REQUIREMENT // diunggah klien sebagai persyaratan
+  RESULT // diunggah staf sebagai hasil pekerjaan
+  PAYMENT_PROOF // bukti transfer
+}
+
+enum FileVisibility {
+  PRIVATE
+  PUBLIC
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PAID
+  VOID
+}
+
+enum PaymentMethod {
+  BANK_TRANSFER
+  PAYMENT_GATEWAY
+  CASH
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  CONVERTED
+  LOST
+}
+
+enum PropertyListingType {
+  SALE
+  RENT
+}
+
+enum PropertyType {
+  HOUSE
+  LAND
+  SHOP_HOUSE // ruko
+  APARTMENT
+  WAREHOUSE
+  OFFICE
+  OTHER
+}
+
+enum PropertyStatus {
+  AVAILABLE
+  RESERVED
+  SOLD
+  RENTED
+}
+
+// ─────────────────────────────────────────────────────────────
+// AUTENTIKASI (format Better Auth — lihat ADR 0003)
+// ─────────────────────────────────────────────────────────────
+
+model User {
+  id               String   @id @default(cuid())
+  name             String
+  email            String   @unique
+  emailVerified    Boolean  @default(false)
+  image            String?
+  phone            String?
+  role             Role     @default(CLIENT)
+  isActive         Boolean  @default(true)
+  twoFactorEnabled Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  sessions   Session[]
+  accounts   Account[]
+  twoFactors TwoFactor[]
+
+  ordersAsClient Order[]              @relation("OrderClient")
+  ordersAssigned Order[]              @relation("OrderAssignee")
+  statusChanges  OrderStatusHistory[]
+  orderNotes     OrderNote[]
+  uploadedFiles  StoredFile[]
+  leadsAssigned  Lead[]
+  articles       Article[]
+  activityLogs   ActivityLog[]
+
+  @@index([role])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String? // hash, dikelola Better Auth
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+model TwoFactor {
+  id          String @id @default(cuid())
+  secret      String
+  backupCodes String
+  userId      String
+  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ─────────────────────────────────────────────────────────────
+// LAYANAN
+// ─────────────────────────────────────────────────────────────
+
+model ServiceCategory {
+  id          String           @id @default(cuid())
+  slug        String           @unique
+  name        String
+  kbli        String? // mis. "69102"
+  summary     String
+  description String? // markdown
+  icon        String? // nama ikon lucide
+  sortOrder   Int              @default(0)
+  isActive    Boolean          @default(true)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  packages    ServicePackage[]
+}
+
+model ServicePackage {
+  id            String          @id @default(cuid())
+  categoryId    String
+  category      ServiceCategory @relation(fields: [categoryId], references: [id])
+  slug          String          @unique
+  name          String
+  summary       String
+  description   String? // markdown
+  priceFrom     Int // rupiah
+  priceNote     String? // mis. "belum termasuk PNBP"
+  estimatedDays String? // mis. "7–14 hari kerja"
+  // Definisi field formulir dinamis (divalidasi zod di src/lib/validation/order-form.ts)
+  formSchema    Json            @default("[]")
+  isFeatured    Boolean         @default(false)
+  isActive      Boolean         @default(true)
+  sortOrder     Int             @default(0)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  requirements PackageRequirement[]
+  orders       Order[]
+
+  @@index([categoryId, isActive])
+}
+
+model PackageRequirement {
+  id           String         @id @default(cuid())
+  packageId    String
+  package      ServicePackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  label        String // mis. "KTP seluruh pendiri"
+  description  String?
+  isRequired   Boolean        @default(true)
+  acceptedMime String[]       @default(["application/pdf", "image/jpeg", "image/png"])
+  maxFiles     Int            @default(1)
+  sortOrder    Int            @default(0)
+
+  documents OrderDocument[]
+
+  @@index([packageId])
+}
+
+// ─────────────────────────────────────────────────────────────
+// ORDER
+// ─────────────────────────────────────────────────────────────
+
+model Order {
+  id         String         @id @default(cuid())
+  code       String         @unique // RLI-YYMM-NNNN
+  clientId   String
+  client     User           @relation("OrderClient", fields: [clientId], references: [id])
+  packageId  String
+  package    ServicePackage @relation(fields: [packageId], references: [id])
+  assigneeId String?
+  assignee   User?          @relation("OrderAssignee", fields: [assigneeId], references: [id])
+  status     OrderStatus    @default(DRAFT)
+
+  // Snapshot saat order dibuat (ADR 0005)
+  packageNameSnapshot String
+  priceSnapshot       Int
+  formData            Json   @default("{}")
+
+  submittedAt DateTime?
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  statusHistory OrderStatusHistory[]
+  documents     OrderDocument[]
+  notes         OrderNote[]
+  invoices      Invoice[]
+
+  @@index([clientId, status])
+  @@index([assigneeId, status])
+  @@index([status, createdAt])
+}
+
+model OrderStatusHistory {
+  id          String       @id @default(cuid())
+  orderId     String
+  order       Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fromStatus  OrderStatus?
+  toStatus    OrderStatus
+  note        String? // tampil ke klien
+  changedById String
+  changedBy   User         @relation(fields: [changedById], references: [id])
+  createdAt   DateTime     @default(now())
+
+  @@index([orderId, createdAt])
+}
+
+model OrderNote {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id])
+  body      String // catatan INTERNAL, tidak pernah tampil ke klien
+  createdAt DateTime @default(now())
+
+  @@index([orderId])
+}
+
+model OrderDocument {
+  id            String              @id @default(cuid())
+  orderId       String
+  order         Order               @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  kind          DocumentKind
+  requirementId String?
+  requirement   PackageRequirement? @relation(fields: [requirementId], references: [id])
+  fileId        String              @unique
+  file          StoredFile          @relation(fields: [fileId], references: [id])
+  isArchived    Boolean             @default(false)
+  createdAt     DateTime            @default(now())
+
+  @@index([orderId, kind])
+}
+
+// Metadata semua file (lokasi fisik dikelola StorageDriver — ADR 0004)
+model StoredFile {
+  id           String         @id @default(cuid())
+  storageKey   String         @unique // mis. private/2026/12/<cuid>.pdf
+  visibility   FileVisibility
+  originalName String
+  mimeType     String
+  sizeBytes    Int
+  checksum     String? // sha256
+  uploadedById String?
+  uploadedBy   User?          @relation(fields: [uploadedById], references: [id])
+  createdAt    DateTime       @default(now())
+
+  orderDocument  OrderDocument?
+  propertyImages PropertyImage[]
+  invoiceProofs  Invoice[]       @relation("InvoiceProof")
+}
+
+// ─────────────────────────────────────────────────────────────
+// TAGIHAN
+// ─────────────────────────────────────────────────────────────
+
+model Invoice {
+  id          String         @id @default(cuid())
+  number      String         @unique // INV/RLI/YYYY/MM/NNNN
+  orderId     String
+  order       Order          @relation(fields: [orderId], references: [id])
+  amount      Int // rupiah
+  description String?
+  status      InvoiceStatus  @default(DRAFT)
+  method      PaymentMethod?
+  dueDate     DateTime?
+  issuedAt    DateTime?
+  paidAt      DateTime?
+  gatewayRef  String?        @unique // id transaksi Midtrans/Xendit
+  proofFileId String?
+  proofFile   StoredFile?    @relation("InvoiceProof", fields: [proofFileId], references: [id])
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([orderId])
+  @@index([status])
+}
+
+// Penghitung nomor urut (kode order, nomor invoice) — ADR 0005
+model Counter {
+  key   String @id // mis. "order:2612", "invoice:2026-12"
+  value Int    @default(0)
+}
+
+// ─────────────────────────────────────────────────────────────
+// LEAD (form kontak)
+// ─────────────────────────────────────────────────────────────
+
+model Lead {
+  id              String     @id @default(cuid())
+  name            String
+  email           String?
+  phone           String
+  serviceInterest String? // slug kategori/paket
+  message         String
+  source          String     @default("contact_form") // contact_form, whatsapp, referral, ...
+  status          LeadStatus @default(NEW)
+  assigneeId      String?
+  assignee        User?      @relation(fields: [assigneeId], references: [id])
+  consentAt       DateTime // persetujuan pemrosesan data (UU PDP)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  @@index([status, createdAt])
+}
+
+// ─────────────────────────────────────────────────────────────
+// KONTEN
+// ─────────────────────────────────────────────────────────────
+
+model ArticleCategory {
+  id       String    @id @default(cuid())
+  slug     String    @unique
+  name     String
+  articles Article[]
+}
+
+model Article {
+  id             String           @id @default(cuid())
+  slug           String           @unique
+  title          String
+  excerpt        String
+  contentJson    Json // dokumen Tiptap
+  contentHtml    String // HTML tersanitasi untuk render
+  coverImageId   String?
+  categoryId     String?
+  category       ArticleCategory? @relation(fields: [categoryId], references: [id])
+  authorId       String
+  author         User             @relation(fields: [authorId], references: [id])
+  seoTitle       String?
+  seoDescription String?
+  isPublished    Boolean          @default(false)
+  publishedAt    DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@index([isPublished, publishedAt])
+}
+
+model Faq {
+  id         String  @id @default(cuid())
+  question   String
+  answer     String // markdown
+  categoryId String? // opsional: ServiceCategory.id
+  sortOrder  Int     @default(0)
+  isActive   Boolean @default(true)
+}
+
+model Testimonial {
+  id         String   @id @default(cuid())
+  clientName String
+  clientRole String? // mis. "Pemilik CV Maju Jaya"
+  quote      String
+  rating     Int? // 1–5
+  photoId    String?
+  isActive   Boolean  @default(true)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+}
+
+model TeamMember {
+  id        String  @id @default(cuid())
+  name      String
+  position  String
+  bio       String?
+  photoId   String?
+  sortOrder Int     @default(0)
+  isActive  Boolean @default(true)
+}
+
+// ─────────────────────────────────────────────────────────────
+// PROPERTI
+// ─────────────────────────────────────────────────────────────
+
+model Property {
+  id             String              @id @default(cuid())
+  slug           String              @unique
+  title          String
+  description    String // markdown
+  listingType    PropertyListingType
+  propertyType   PropertyType
+  status         PropertyStatus      @default(AVAILABLE)
+  price          BigInt // rupiah (ADR 0005)
+  pricePeriod    String? // untuk sewa: "bulan", "tahun"
+  city           String
+  district       String?
+  address        String? // jangan tampilkan alamat lengkap bila pemilik tidak setuju
+  landAreaM2     Int?
+  buildingAreaM2 Int?
+  bedrooms       Int?
+  bathrooms      Int?
+  certificate    String? // SHM, HGB, dsb.
+  latitude       Float?
+  longitude      Float?
+  isPublished    Boolean             @default(false)
+  isFeatured     Boolean             @default(false)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  images PropertyImage[]
+
+  @@index([isPublished, listingType, propertyType, city])
+  @@index([price])
+}
+
+model PropertyImage {
+  id         String     @id @default(cuid())
+  propertyId String
+  property   Property   @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  fileId     String
+  file       StoredFile @relation(fields: [fileId], references: [id])
+  alt        String?
+  sortOrder  Int        @default(0)
+
+  @@index([propertyId, sortOrder])
+}
+
+// ─────────────────────────────────────────────────────────────
+// SISTEM
+// ─────────────────────────────────────────────────────────────
+
+model ActivityLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id])
+  action     String // mis. "order.transition", "package.update_price", "user.change_role"
+  entityType String // mis. "Order"
+  entityId   String
+  metadata   Json? // detail perubahan — JANGAN simpan NIK/isi dokumen
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([actorId, createdAt])
+}
+
+// Pengaturan situs yang bisa diubah admin (nomor WA, jam operasional, dsb.)
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
