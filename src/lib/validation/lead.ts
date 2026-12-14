@@ -44,3 +44,53 @@ export const leadSchema = z.object({
 
 export type LeadInput = z.output<typeof leadSchema>;
 export type LeadField = keyof z.input<typeof leadSchema>;
+
+export const LEAD_STATUS_VALUES = ["NEW", "CONTACTED", "QUALIFIED", "CONVERTED", "LOST"] as const;
+
+export const MANUAL_LEAD_SOURCES = ["whatsapp", "phone", "walk_in", "referral", "other"] as const;
+
+const optionalAssignee = z
+  .string()
+  .trim()
+  .max(64)
+  .transform((v) => (v === "" ? null : v));
+
+export const leadUpdateSchema = z.object({
+  status: z.enum(LEAD_STATUS_VALUES, { error: "Pilih status lead yang valid." }),
+  assigneeId: optionalAssignee,
+});
+
+export const manualLeadSchema = z.object({
+  name: leadSchema.shape.name,
+  phone: leadSchema.shape.phone,
+  email: leadSchema.shape.email,
+  serviceInterest: leadSchema.shape.serviceInterest,
+  source: z.enum(MANUAL_LEAD_SOURCES, { error: "Pilih sumber lead yang valid." }),
+  status: z.enum(LEAD_STATUS_VALUES, { error: "Pilih status lead yang valid." }),
+  assigneeId: optionalAssignee,
+  message: leadSchema.shape.message,
+  consent: z.literal("on", {
+    error: "Konfirmasi persetujuan pemrosesan data diperlukan sesuai UU PDP.",
+  }),
+});
+
+export type LeadUpdateInput = z.output<typeof leadUpdateSchema>;
+export type ManualLeadInput = z.output<typeof manualLeadSchema>;
+
+export type LeadAdminFormState = {
+  status: "idle" | "success" | "error";
+  message?: string;
+  errors?: Record<string, string>;
+  values?: Record<string, string>;
+};
+
+export const idleLeadAdminForm: LeadAdminFormState = { status: "idle" };
+
+export function leadFieldErrors(error: z.ZodError): Record<string, string> {
+  const errors: Record<string, string> = {};
+  for (const issue of error.issues) {
+    const key = String(issue.path[0] ?? "");
+    if (key) errors[key] ??= issue.message;
+  }
+  return errors;
+}
