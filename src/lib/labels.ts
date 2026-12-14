@@ -1,5 +1,10 @@
 // Label Bahasa Indonesia untuk nilai enum (ADR 0005).
-import type { OrderStatus } from "@/generated/prisma/client";
+import type {
+  OrderStatus,
+  PropertyListingType,
+  PropertyStatus,
+  PropertyType,
+} from "@/generated/prisma/client";
 
 export const orderStatusLabels: Record<OrderStatus, string> = {
   DRAFT: "Draf",
@@ -21,4 +26,33 @@ export const orderStatusBadgeClasses: Record<OrderStatus, string> = {
   COMPLETED: "bg-success-soft text-success-text",
   REJECTED: "bg-danger-soft text-danger",
   CANCELLED: "bg-sand text-slate",
+};
+
+export const propertyListingTypeLabels: Record<PropertyListingType, string> = {
+  SALE: "Dijual",
+  RENT: "Disewakan",
+};
+
+export const propertyTypeLabels: Record<PropertyType, string> = {
+  HOUSE: "Rumah",
+  LAND: "Tanah",
+  SHOP_HOUSE: "Ruko",
+  APARTMENT: "Apartemen",
+  WAREHOUSE: "Gudang",
+  OFFICE: "Kantor",
+  OTHER: "Lainnya",
+};
+
+export const propertyStatusLabels: Record<PropertyStatus, string> = {
+  AVAILABLE: "Tersedia",
+  RESERVED: "Dipesan",
+  SOLD: "Terjual",
+  RENTED: "Tersewa",
+};
+
+export const propertyStatusBadgeClasses: Record<PropertyStatus, string> = {
+  AVAILABLE: "bg-success-soft text-success-text",
+  RESERVED: "bg-warning-soft text-warning-text",
+  SOLD: "bg-navy-100 text-navy-800",
+  RENTED: "bg-navy-100 text-navy-800",
 };

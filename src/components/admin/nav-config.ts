@@ -31,7 +31,7 @@ export const adminNav: readonly AdminNavItem[] = [
   { href: "/admin/lead", label: "Lead", icon: Inbox, roles: STAFF_ROLES, ready: true },
   { href: "/admin/layanan", label: "Layanan", icon: Package, roles: MANAGERS, ready: true },
   { href: "/admin/konten", label: "Konten", icon: FileText, roles: MANAGERS, ready: true },
-  { href: "/admin/properti", label: "Properti", icon: Building2, roles: MANAGERS, ready: false },
+  { href: "/admin/properti", label: "Properti", icon: Building2, roles: MANAGERS, ready: true },
   { href: "/admin/pengguna", label: "Pengguna", icon: Users, roles: ["SUPER_ADMIN"], ready: true },
   { href: "/admin/aktivitas", label: "Log Aktivitas", icon: History, roles: AUDITORS, ready: true },
 ];

@@ -63,6 +63,13 @@ const ACTION_LABELS: Record<string, string> = {
   "article.unpublish": "Mengembalikan artikel ke draf",
   "article_category.create": "Menambah kategori artikel",
   "article_category.update": "Memperbarui kategori artikel",
+  "property.create": "Menambah listing properti",
+  "property.update": "Memperbarui listing properti",
+  "property.publish": "Menerbitkan listing properti",
+  "property.unpublish": "Menarik listing properti ke draf",
+  "property_image.add": "Menambah foto galeri properti",
+  "property_image.update": "Memperbarui info foto properti",
+  "property_image.remove": "Menghapus foto galeri properti",
 };
 
 function formatActionLabel(action: string): string {

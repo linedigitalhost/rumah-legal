@@ -34,7 +34,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 3.5 Admin order · [x] 3.6 Email · [x] 3.7 Cek status · [x] 3.8 Template email · [x] 3.9 Audit akses
 
 ### Tahap 4 — Konten & Properti
-- [x] 4.1 CMS artikel · [x] 4.2 Blog · [~] 4.3 CRUD properti · [~] 4.4 Listing · [~] 4.5 CMS lain · [~] 4.6 Artikel awal (seluruhnya antigravity)
+- [x] 4.1 CMS artikel · [x] 4.2 Blog · [x] 4.3 CRUD properti · [~] 4.4 Listing · [~] 4.5 CMS lain · [~] 4.6 Artikel awal (seluruhnya antigravity)
 
 ### Tahap 5 — Pembayaran & Laporan
 - [ ] 5.1 Invoice · [ ] 5.2 Transfer manual · [ ] 5.3 Payment gateway · [ ] 5.4 Statistik · [ ] 5.5 Booking
@@ -43,6 +43,13 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [ ] 6.1 E2E · [ ] 6.2 Unit test · [ ] 6.3 Security review · [ ] 6.4 Performa · [ ] 6.5 Produksi CasaOS · [ ] 6.6 Panduan
 
 ## Log Serah Terima
+
+### 2026-12-14 · T4.3 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: CRUD properti & galeri admin (`/admin/properti`, `/admin/properti/baru`, `/admin/properti/[id]`), aktivasi menu `Properti` (`ready: true` di `src/components/admin/nav-config.ts`), label enum properti (`src/lib/labels.ts`), validasi `zod` (`src/lib/validation/property.ts`), serta layanan admin properti (`src/server/services/property-admin.service.ts`).
+- Keamanan & integritas data: setiap halaman, action, dan service mewajibkan `requireRole(["ADMIN", "SUPER_ADMIN"])` + 2FA, memvalidasi ID (`isValidRecordId`), mengubah `Property.price` bertipe `BigInt` menjadi string sebelum dikirim ke client component (`bigintToString`), menonaktifkan listing publik lewat `isPublished: false` (bukan hapus permanen, ADR 0005), mencatat `property.*` dan `property_image.*` di `ActivityLog` beserta labelnya di `/admin/aktivitas` (tanpa alamat lengkap), dan menolak SVG/file non-JPG/PNG pada galeri foto WebP (`uploadPublicImage`). Alamat lengkap dan koordinat ditandai khusus sebagai catatan internal.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (36/36 lulus, termasuk uji harga `BigInt` properti), `npm run build` lulus; uji browser di `http://localhost:3100` (admin 2FA buat properti `Rp 4.500.000.000`, penolakan `malicious.svg`, unggah & ubah urutan/alt + hapus foto galeri WebP, `<select>` tidak ter-reset saat simpan via `usePreservedActionState`, terbit/tarik ke draf, log aktivitas lengkap tanpa alamat lengkap, `STAFF` ditolak dari `/admin/properti`, dan tampilan mobile 390px tanpa horizontal overflow).
+- Branch: `feat/t4.3-crud-properti` bertumpuk di atas `feat/t4.2-blog`; lanjut ke `feat/t4.4-listing-properti`.
+
 
 ### 2026-12-14 · T4.2 · antigravity (Gemini 4 Hydrogen High)
 - Selesai: halaman blog publik `/artikel` (daftar artikel terbit, filter kategori, paginasi dengan `clampPage`, validasi query URL via `zod`) dan `/artikel/[slug]` (detail artikel dengan sampul WebP, konten HTML tersanitasi dari server, artikel terkait, CTA konsultasi), tautan `Artikel` pada navigasi utama (`src/lib/site.ts`, otomatis ikut di `MobileNav` & `SiteFooter`), serta entri artikel terbit di `/sitemap.xml`.
