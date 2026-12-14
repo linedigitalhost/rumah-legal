@@ -33,7 +33,7 @@ export function MobileNav() {
       <SheetContent side="right" className="w-[85%] bg-ivory p-0 sm:max-w-sm">
         <SheetHeader className="border-b border-line px-6 py-5">
           <SheetTitle asChild>
-            <div>
+            <div onClick={() => setOpen(false)}>
               <Logo />
             </div>
           </SheetTitle>

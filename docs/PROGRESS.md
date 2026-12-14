@@ -24,7 +24,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 
 ### Tahap 1 — Company Profile
 - [x] 1.1 Beranda · [x] 1.2 Tentang Kami · [x] 1.3 Layanan · [x] 1.4 Kontak
-- [x] 1.5 FAQ/Privasi/S&K · [x] 1.6 Copywriting · [x] 1.7 SEO · [ ] 1.8 Review visual
+- [x] 1.5 FAQ/Privasi/S&K · [x] 1.6 Copywriting · [x] 1.7 SEO · [x] 1.8 Review visual
 
 ### Tahap 2 — Auth & Admin
 - [x] 2.1 Auth · [x] 2.2 Layout admin · [x] 2.3 CRUD layanan · [x] 2.4 Lead · [x] 2.5 User · [x] 2.6 Review keamanan
@@ -52,6 +52,11 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · T1.8 (lanjutan polish & audit keyboard) · antigravity (Gemini 4 Hydrogen High)
+- Selesai: menuntaskan audit visual, aksesibilitas keyboard, pembaca layar, dan kontras seluruh halaman publik (`/` hingga `/syarat-ketentuan` + 404). Perbaikan: menutup laci menu mobile saat logo diklik (`mobile-nav.tsx`), menandai label tooltip tombol WhatsApp sebagai `aria-hidden` agar tidak dibaca ganda dan memunculkannya saat `focus-visible` (`whatsapp-button.tsx`), menormalkan link `tel:` serta memperbesar area ketuk tautan hukum di footer (`site-footer.tsx`), dan menambahkan `tabIndex={-1}` pada `<main id="konten">` untuk skip link (`(public)/layout.tsx`).
+- File disentuh: `src/app/(public)/layout.tsx`, `src/components/public/mobile-nav.tsx`, `src/components/public/whatsapp-button.tsx`, `src/components/public/site-footer.tsx`, `docs/PROGRESS.md`.
+- Diverifikasi: `npm run lint`, `npm run typecheck`, `npm run format:check`, dan `npm run build` lulus (Node 24); cek kontras token `theme.css` (semua pasangan teks ≥ 4,83:1); uji browser lokal seluruh 10 rute publik pada desktop `1280x800` & mobile `390x844` (tepat 1 `h1`/halaman, landmark lengkap, nol overflow horizontal, nol error konsol), navigasi keyboard skip-link + header + akordeon FAQ + `Escape`/logo di drawer mobile, serta validasi `aria-invalid`/`role="alert"` pada `/kontak`.
 
 ### 2026-12-14 · T2.6 · antigravity (Gemini 4 Hydrogen High)
 - Selesai: review keamanan & penguatan auth/admin (menutup 3 catatan T2.1 + temuan header keamanan di ARCHITECTURE.md §6):
