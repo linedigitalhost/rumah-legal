@@ -6,7 +6,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 
 | Task | Agent | Model | Branch | Mulai |
 |------|-------|-------|--------|-------|
-| 4.1 CMS artikel | antigravity | Gemini 4 Hydrogen High | `feat/t4.1-cms-artikel` | 2026-12-14 |
+| 4.1–4.6 (berurutan) | antigravity | Gemini 4 Hydrogen High | `feat/t4.1-cms-artikel` → … | 2026-12-14 |
 
 > **Tahap 0 selesai (14-12-2026).** Branch bertumpuk `feat/t0.1-arsitektur` → … → `feat/t0.8-seed`, merge berurutan. Tahap 1 boleh dikerjakan paralel sesuai PLANNING.md setelah t0.1–t0.8 masuk `main`.
 
@@ -34,7 +34,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 3.5 Admin order · [x] 3.6 Email · [x] 3.7 Cek status · [x] 3.8 Template email · [x] 3.9 Audit akses
 
 ### Tahap 4 — Konten & Properti
-- [~] 4.1 CMS artikel (antigravity) · [ ] 4.2 Blog · [ ] 4.3 CRUD properti · [ ] 4.4 Listing · [ ] 4.5 CMS lain · [ ] 4.6 Artikel awal
+- [~] 4.1 CMS artikel · [~] 4.2 Blog · [~] 4.3 CRUD properti · [~] 4.4 Listing · [~] 4.5 CMS lain · [~] 4.6 Artikel awal (seluruhnya antigravity)
 
 ### Tahap 5 — Pembayaran & Laporan
 - [ ] 5.1 Invoice · [ ] 5.2 Transfer manual · [ ] 5.3 Payment gateway · [ ] 5.4 Statistik · [ ] 5.5 Booking
@@ -45,6 +45,25 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 ## Log Serah Terima
 
 <!-- Entri terbaru di atas. Template:
+### 2026-12-14 · Serah terima Tahap 4 (4.1–4.6) · claude-code → antigravity
+Pemilik meminta seluruh Tahap 4 dikerjakan dalam satu perintah, **tetap berurutan**: 4.1 → 4.2 → 4.3 → 4.4 → 4.5 → 4.6.
+
+**Aturan urutan:**
+- Satu branch per task, bertumpuk: `feat/t4.1-cms-artikel` (sudah ada) → `feat/t4.2-blog` → `feat/t4.3-crud-properti` → `feat/t4.4-listing-properti` → `feat/t4.5-cms-konten` → `feat/t4.6-artikel-awal`.
+- Lanjut ke task berikutnya hanya setelah pemeriksaan task ini lulus, diuji di browser, `docs/PROGRESS.md` dicentang dengan entri log, commit, dan push. Bila ada yang tidak bisa diluluskan, **berhenti** dan catat di log.
+- Jangan berhenti untuk bertanya soal hal yang tidak menghalangi: pilih yang paling aman, catat di Pertanyaan Terbuka.
+- Syarat keamanan dan "Selesai bila" pada entri T4.1 di bawah berlaku untuk semua task.
+
+**4.2 Blog (PRD P-06):** `/artikel` (daftar, filter kategori, pagination) dan `/artikel/[slug]`. Hanya artikel terbit; draf = 404 untuk tamu. Metadata SEO, Open Graph, JSON-LD, masuk sitemap. Ikuti pola `catalog.ts` (`await connection()` + `"use cache"` + tag) karena build tidak punya database; terbit/tarik harus langsung memperbarui tag. Tautkan di menu dan footer.
+
+**4.3 Properti admin (PRD A-06):** `/admin/properti` CRUD dan galeri (urutan, teks alt), memakai jalur gambar publik dari 4.1. `price` bertipe BigInt: ubah ke string sebelum dikirim ke client. Menu `ready: true`. Hapus dari publik lewat `isPublished`, bukan hapus permanen (ADR 0005).
+
+**4.4 Listing publik (PRD P-07):** `/properti` dengan pencarian dan filter (lokasi, tipe, harga, jual/sewa) serta halaman detail dan galeri. Validasi parameter URL dengan zod dan batasi nomor halaman (`clampPage`). Jangan tampilkan `address` lengkap atau koordinat persis: tidak ada tanda persetujuan pemilik di skema, jadi tampilkan kota dan kecamatan saja.
+
+**4.5 CMS testimoni, tim, FAQ (PRD A-05):** di bawah `/admin/konten`, hanya `ADMIN`/`SUPER_ADMIN`. Setelah menyimpan panggil `updateTag(CONTENT_TAG)`. FAQ berupa markdown: jangan render HTML mentah. **Jangan mengarang** testimoni, nama tim, atau foto.
+
+**4.6 Artikel awal:** 5–10 artikel Bahasa Indonesia formal sesuai `docs/COPYWRITING.md`, lengkap dengan meta SEO, ditambahkan lewat seed **sebagai draf** (`isPublished: false`) untuk ditinjau pemilik. Seed tidak boleh menimpa artikel yang ada, dan dilewati bila belum ada Super Admin (penulis). Jangan mengarang nomor pasal, tarif, atau tenggat; tandai bagian yang perlu diverifikasi.
+
 ### 2026-12-14 · Serah terima T4.1 · claude-code → antigravity
 **Model:** Gemini 4 Hydrogen High.
 
@@ -65,7 +84,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 
 **Sudah tersedia, pakai ulang:** `getStorage()` (`src/server/storage`), `FileSizeInput` (`src/components/shared`, cegah galat file besar; batas body 11 MB), `clampPage` (`src/lib/pagination.ts`), `usePreservedActionState`, pola CRUD di `catalog-admin.service.ts` (termasuk `updateTag` setelah menyimpan).
 
-**Jangan sentuh** stack yang sedang berjalan (`/DATA/AppData/rumah-legal`, kontainer `rumah-legal-*`) dan database-nya.
+**Jangan sentuh** (berlaku untuk seluruh Tahap 4) stack yang sedang berjalan (`/DATA/AppData/rumah-legal`, kontainer `rumah-legal-*`) dan database-nya.
 
 **Selesai bila:** `npm run lint && npm run typecheck && npm run format:check && npm test && npm run build` lulus; uji browser: buat artikel bergambar, terbitkan, tarik, muatan XSS tidak jalan, `STAFF` dan klien ditolak, tampilan 390px; `docs/PROGRESS.md` diperbarui. Commit dengan trailer `Agent: antigravity`, push, **jangan merge**.
 
