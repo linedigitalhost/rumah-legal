@@ -1,7 +1,7 @@
 import "server-only";
 
 import { isStaffRole } from "@/lib/roles";
-import type { CurrentUser } from "@/server/auth/session";
+import { requireRole } from "@/server/auth/session";
 import { db } from "@/server/db";
 
 // Ringkasan dashboard. Setiap angka dibatasi menurut peran (ARCHITECTURE.md §4);
@@ -11,7 +11,8 @@ const ACTIVE_ORDER = ["SUBMITTED", "VERIFYING", "NEEDS_REVISION", "IN_PROGRESS"]
 
 export type DashboardStat = { label: string; value: number };
 
-export async function getDashboard(actor: CurrentUser) {
+export async function getDashboard() {
+  const actor = await requireRole();
   if (!isStaffRole(actor.role)) throw new Error("Tidak berhak mengakses dashboard.");
 
   const manages = actor.role === "ADMIN" || actor.role === "SUPER_ADMIN";

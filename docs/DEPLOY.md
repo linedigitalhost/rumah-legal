@@ -69,6 +69,7 @@ Pantau di tab **Actions** repo. Setelah hijau, update CasaOS (lihat bagian *Upda
    curl http://127.0.0.1:3000/api/health
    ```
 5. Di Cloudflare Tunnel, pastikan Public Hostname `rumahlegal.com` → `http://app:3000`.
+   - **Keamanan rate limit:** Jangan membuka port `app` langsung ke internet; trafik publik wajib lewat `cloudflared` agar header `cf-connecting-ip` yang dipakai untuk pembatasan percobaan login/form tidak dapat dipalsukan oleh klien.
 
 > Bisa juga lewat dashboard CasaOS: **App Store → Custom Install → Import** `docker-compose.yml`, lalu isi variabel yang sama.
 

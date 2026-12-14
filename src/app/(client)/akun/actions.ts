@@ -2,12 +2,15 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+
 import QRCode from "qrcode";
 
 import { totpSchema } from "@/lib/validation/auth";
 import { getAuth } from "@/server/auth";
 import { allowAttempt, authErrorCode, GENERIC_ERROR, TOO_MANY } from "@/server/auth/action-utils";
-import { requireUser } from "@/server/auth/session";
+import { getCurrentUser, requireUser } from "@/server/auth/session";
+import { clientIp } from "@/server/rate-limit";
+import { recordActivity } from "@/server/services/audit";
 
 export type TwoFactorSetup =
   | { step: "password"; error?: string }
@@ -19,6 +22,9 @@ export async function twoFactorSetupAction(
   formData: FormData,
 ): Promise<TwoFactorSetup> {
   const user = await requireUser("/akun/keamanan");
+  const reqHeaders = await headers();
+  const ip = clientIp(reqHeaders);
+
   if (!(await allowAttempt("2fa-setup", { perIp: 15, minutes: 15 }))) {
     return { ...(prev.step === "verify" ? prev : { step: "password" }), error: TOO_MANY };
   }
@@ -29,9 +35,24 @@ export async function twoFactorSetupAction(
     try {
       await getAuth().api.verifyTOTP({
         body: { code: parsed.data.code },
-        headers: await headers(),
+        headers: reqHeaders,
+      });
+      await recordActivity({
+        actorId: user.id,
+        action: "auth.2fa_enabled",
+        entityType: "User",
+        entityId: user.id,
+        ipAddress: ip,
       });
     } catch (error) {
+      await recordActivity({
+        actorId: user.id,
+        action: "auth.2fa_setup_failed",
+        entityType: "User",
+        entityId: user.id,
+        metadata: { code: authErrorCode(error) ?? "INTERNAL_ERROR" },
+        ipAddress: ip,
+      });
       if (authErrorCode(error)) return { ...prev, error: "Kode tidak cocok. Coba kode terbaru." };
       console.error("[auth] konfirmasi 2FA gagal:", error);
       return { ...prev, error: GENERIC_ERROR };
@@ -44,7 +65,7 @@ export async function twoFactorSetupAction(
   try {
     const result = await getAuth().api.enableTwoFactor({
       body: { password },
-      headers: await headers(),
+      headers: reqHeaders,
     });
     if (!("totpURI" in result)) return { step: "password", error: GENERIC_ERROR };
     return {
@@ -62,6 +83,17 @@ export async function twoFactorSetupAction(
 }
 
 export async function signOutAction() {
-  await getAuth().api.signOut({ headers: await headers() });
+  const reqHeaders = await headers();
+  const user = await getCurrentUser();
+  await getAuth().api.signOut({ headers: reqHeaders });
+  if (user) {
+    await recordActivity({
+      actorId: user.id,
+      action: "auth.signout",
+      entityType: "User",
+      entityId: user.id,
+      ipAddress: clientIp(reqHeaders),
+    });
+  }
   redirect("/masuk");
 }

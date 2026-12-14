@@ -27,7 +27,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 1.5 FAQ/Privasi/S&K · [x] 1.6 Copywriting · [x] 1.7 SEO · [ ] 1.8 Review visual
 
 ### Tahap 2 — Auth & Admin
-- [x] 2.1 Auth · [x] 2.2 Layout admin · [x] 2.3 CRUD layanan · [x] 2.4 Lead · [x] 2.5 User · [ ] 2.6 Review keamanan
+- [x] 2.1 Auth · [x] 2.2 Layout admin · [x] 2.3 CRUD layanan · [x] 2.4 Lead · [x] 2.5 User · [x] 2.6 Review keamanan
 
 ### Tahap 3 — Portal Klien & Order
 - [ ] 3.1 State machine · [ ] 3.2 Upload aman · [ ] 3.3 Form order · [ ] 3.4 Dashboard klien
@@ -52,6 +52,16 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · T2.6 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: review keamanan & penguatan auth/admin (menutup 3 catatan T2.1 + temuan header keamanan di ARCHITECTURE.md §6):
+  1. **Header keamanan & CSP (`next.config.ts`)**: `Content-Security-Policy` (tanpa `'unsafe-eval'` di produksi, `frame-src 'self' https://www.google.com` untuk peta `/kontak`, `img-src 'self' blob: data:` untuk QR 2FA, `frame-ancestors 'none'`, `upgrade-insecure-requests` aktif saat URL HTTPS), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Permissions-Policy`, serta `Cache-Control: no-store` pada `/api/auth/:path*`.
+  2. **Audit `ActivityLog` kejadian auth (`src/server/services/audit.ts`, `auth/index.ts`, `(auth)/actions.ts`, `(client)/akun/actions.ts`)**: mencatat `auth.signup`, `auth.email_verified`, `auth.signin_success`, `auth.signin_2fa_challenge`, `auth.signin_failed`, `auth.2fa_success`, `auth.2fa_failed`, `auth.2fa_enabled`, `auth.2fa_setup_failed`, `auth.password_reset_requested`, `auth.password_reset`, dan `auth.signout` tanpa menyimpan sandi, token, atau tebakan email.
+  3. **Mitigasi pre-registration squatting**: di `signUpAction`, akun `CLIENT` belum terverifikasi yang belum memiliki data bisnis (`ordersAsClient`, `leadsAssigned`, `orderNotes`, `statusChanges`, `uploadedFiles`, maupun log selain `auth.signup`) dibersihkan sebelum `signUpEmail` sehingga pemilik asli dapat merebut kembali emailnya dengan sandi sendiri; teks email verifikasi juga diperjelas agar penerima tidak mengeklik tautan bila tidak merasa mendaftar.
+  4. **Konsistensi penjaga server (`dashboard.service.ts`)**: `getDashboard()` memanggil `requireRole()` langsung di layer service seperti T2.3–T2.5.
+  5. **Asumsi IP rate limit (`docs/DEPLOY.md`)**: mendokumentasikan keharusan trafik publik masuk lewat `cloudflared` (port `app` tidak dibuka ke publik) agar `cf-connecting-ip` tidak dapat dipalsukan.
+- File disentuh: `next.config.ts`, `src/server/services/audit.ts`, `src/server/auth/index.ts`, `src/app/(auth)/actions.ts`, `src/app/(client)/akun/actions.ts`, `src/server/services/dashboard.service.ts`, `src/app/(admin)/admin/page.tsx`, `docs/DEPLOY.md`, `docs/PROGRESS.md`.
+- Diverifikasi: `npm run lint`, `npm run typecheck`, `npm run format:check`, dan `npm run build` lulus (Node 24). Cek header HTTP via `curl` pada `/` & `/api/auth/get-session`; uji browser lokal (`prisma dev` + Mailpit + `next start`): nol error CSP di `/`, `/kontak`, `/admin` (dengan 2FA `SUPER_ADMIN`); uji pre-registration squatting (`squat2@rumahlegal.test` daftar ulang → tautan terbaru memverifikasi sandi pemilik asli `VictimPassword123!` dan menolak `AttackerPassword123`); verifikasi `ActivityLog` mencatat seluruh kejadian auth.
 
 ### 2026-12-14 · T2.5 · antigravity (Gemini 4 Hydrogen High)
 - Selesai: manajemen pengguna & peran staf (`/admin/pengguna`, `/admin/pengguna/baru`, `/admin/pengguna/[id]`) + aktivasi menu `Pengguna` (`ready: true`) di `src/components/admin/nav-config.ts`. Mendukung daftar pengguna dengan tab peran + jumlah, pencarian nama/email/telepon, filter status aktif/nonaktif, paginasi (20/halaman), tampilan kartu mobile + tabel desktop, tambah/undang staf (mengirim tautan setel sandi Better Auth `/setel-sandi`), ubah profil/peran/status aktif, kirim ulang tautan setel sandi, cabut semua sesi aktif, dan riwayat perubahan akun.
