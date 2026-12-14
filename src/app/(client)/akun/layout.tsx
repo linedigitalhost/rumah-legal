@@ -11,7 +11,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
   return (
     <div className="min-h-dvh bg-ivory">
       <header className="border-b border-line bg-white">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-4">
+        <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 py-4">
           <Link href="/" className="font-serif font-semibold text-navy-900">
             Rumah Legal Indonesia
           </Link>
@@ -22,7 +22,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
           </form>
         </div>
       </header>
-      <main className="mx-auto max-w-3xl px-4 py-10">{children}</main>
+      <main className="mx-auto max-w-4xl px-4 py-8 sm:py-10">{children}</main>
     </div>
   );
 }

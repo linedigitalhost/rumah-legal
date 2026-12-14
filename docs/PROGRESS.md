@@ -30,7 +30,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 2.1 Auth · [x] 2.2 Layout admin · [x] 2.3 CRUD layanan · [x] 2.4 Lead · [x] 2.5 User · [x] 2.6 Review keamanan
 
 ### Tahap 3 — Portal Klien & Order
-- [x] 3.1 State machine · [x] 3.2 Upload aman · [~] 3.3 Form order (antigravity) · [ ] 3.4 Dashboard klien
+- [x] 3.1 State machine · [x] 3.2 Upload aman · [x] 3.3 Form order · [ ] 3.4 Dashboard klien
 - [ ] 3.5 Admin order · [ ] 3.6 Email · [ ] 3.7 Cek status · [ ] 3.8 Template email · [ ] 3.9 Audit akses
 
 ### Tahap 4 — Konten & Properti
@@ -52,6 +52,13 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · T3.3 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: alur pengajuan order klien end-to-end (`pilih paket → isi formulir → unggah dokumen → ringkasan & ajukan`) + tombol `"Ajukan Order"` pada `/layanan/[kategori]/[paket]` (`prefetch={false}` serta `src/proxy.ts` mempertahankan parameter `?paket=...` saat tamu dialihkan ke `/masuk?next=...`, dan membuang `_rsc`). Halaman `/akun/order/baru` mendukung pemilihan paket, daftar draf tersimpan untuk dilanjutkan nanti, konfirmasi paket dari `?paket=...`, formulir dinamis dari `ServicePackage.formSchema` (`text`, `textarea`, `number`, `select`, `date`) dengan `usePreservedActionState` agar `<select>` tidak ter-reset saat simpan draf, unggah & arsip dokumen per `PackageRequirement` via `documentService` + tautan unduh `/api/files/[id]`, dan pengajuan final lewat `orderService.transition({ to: "SUBMITTED" })`. Tautan `"Ajukan Order Baru"` ditambahkan di `/akun`.
+- Keamanan & integritas: definisi `FormFieldDef` + parser & builder zod dinamis dipusatkan di `src/lib/validation/order-form.ts` (diimpor oleh `prisma/seed/data.ts`, membuang field di luar skema); `order-form.service.ts` memakai `requireOrderActor()`, `orderScope(actor)`, batasan khusus `CLIENT`, rate limit + batas 10 draf aktif per klien pada pembuatan draf, kunci baris `Order` (`SELECT ... FOR UPDATE`) saat menyimpan `Order.formData` (status `DRAFT`/`NEEDS_REVISION`), serta validasi kelengkapan formulir dan dokumen sebelum `SUBMITTED`. Data formulir tidak dicatat ke `ActivityLog` (`order.update_form` hanya `entityId`), log konsol, maupun URL.
+- File disentuh: `src/lib/validation/order-form.ts`, `src/lib/validation/order-form.test.ts`, `prisma/seed/data.ts`, `src/server/services/order-form.service.ts`, `src/app/(client)/akun/order/baru/actions.ts`, `src/app/(client)/akun/order/baru/page.tsx`, `src/app/(client)/akun/page.tsx`, `src/app/(client)/akun/layout.tsx`, `src/app/(public)/layanan/[kategori]/[paket]/page.tsx`, `src/components/client/order/{order-stepper,dynamic-order-form,requirement-uploader,order-summary}.tsx`, `src/components/admin/use-preserved-action.ts`, `src/proxy.ts`, `docs/PROGRESS.md`.
+- Untuk 3.4: daftar order aktif dan timeline ada di `/akun/order` & `/akun/order/[kode]`; order `DRAFT` bisa ditautkan ke `/akun/order/baru?draf=<orderId>`, sedangkan perbaikan `NEEDS_REVISION` dapat memakai ulang `saveOrderForm`, `DynamicOrderForm`, dan `RequirementUploaderList`.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (19 uji lulus, termasuk 7 uji baru `order-form.test.ts`), `npm run build`, dan `npm run build:seed` lulus. Uji browser lokal (`prisma dev` PostgreSQL + Mailpit + `next start`): tamu klik `"Ajukan Order"` di `/layanan/legal-perizinan/pendirian-pt` → `/masuk?next=%2Fakun%2Forder%2Fbaru%3Fpaket%3Dpendirian-pt`; daftar klien (`klien1` via Mailpit) → buat draf `RLI-2612-0001` → validasi wajib form → simpan draf → muat ulang dari daftar draf tersimpan; uji `<select>` pada draf `pengecekan-legalitas-properti` (`RLI-2612-0002`); unggah file palsu ditolak; unggah PDF ~9,5 MB (`ktp-besar.pdf`, `9,5 MB`) via server action berhasil + unduh `/api/files/[id]` HTTP 200; ajukan order saat `Bukti alamat usaha` kosong ditolak (`"Dokumen wajib belum lengkap: Bukti alamat usaha."`); hapus & unggah ulang `bukti-domisili.pdf`; `klien2` gagal membuka draf `klien1` (`"Draf Order Tidak Ditemukan"`); viewport `390x844` tanpa overflow horizontal; ajukan final → status `Diajukan` (`terkirim=1`), nol error konsol, dan `ActivityLog` bebas data formulir/nama file.
 
 ### 2026-12-14 · Serah terima T3.3 · claude-code → antigravity
 **Model:** Gemini 4 Hydrogen High.

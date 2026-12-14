@@ -5,14 +5,9 @@
 // Harga resmi belum diberikan pemilik; ganti lewat dashboard admin (Tahap 2) atau ubah di sini.
 // Jangan mengisi harga karangan — data ini bisa tampil di website publik.
 
-export type FormFieldDef = {
-  name: string;
-  label: string;
-  type: "text" | "textarea" | "number" | "select" | "date";
-  required?: boolean;
-  options?: string[];
-  help?: string;
-};
+import type { FormFieldDef } from "../../src/lib/validation/order-form";
+
+export type { FormFieldDef };
 
 export type RequirementSeed = {
   label: string;

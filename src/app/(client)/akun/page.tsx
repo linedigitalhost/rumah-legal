@@ -25,9 +25,13 @@ async function AccountContent() {
         {user.email} · {roleLabels[user.role]}
       </p>
       <div className="flex flex-wrap gap-3">
-        {isStaffRole(user.role) && (
+        {isStaffRole(user.role) ? (
           <Button asChild size="cta">
             <Link href="/admin">Buka Dashboard</Link>
+          </Button>
+        ) : (
+          <Button asChild size="cta">
+            <Link href="/akun/order/baru">Ajukan Order Baru</Link>
           </Button>
         )}
         <Button asChild size="cta" variant="outline">
