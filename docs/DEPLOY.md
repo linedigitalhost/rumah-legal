@@ -15,6 +15,30 @@ CasaOS **hanya menjalankan** image jadi dari `ghcr.io/linedigitalhost/rumah-lega
 
 Volume: `pgdata` (database), `files` (dokumen & foto). Port `app` hanya di `127.0.0.1` server, untuk cek manual.
 
+## Membuat Rilis (Image untuk Produksi)
+
+Workflow `.github/workflows/publish.yml` membangun image **amd64 + arm64** dan mengirimnya ke ghcr.io:
+
+| Pemicu | Tag image | Dipakai untuk |
+|--------|-----------|---------------|
+| Merge ke `main` | `main`, `sha-<7 karakter>` | Uji / staging |
+| Tag git `vX.Y.Z` | `X.Y.Z`, `X.Y`, `latest` | **Produksi** (`APP_TAG=latest` atau versi tertentu) |
+| Manual (tab Actions → Publish image → Run workflow) | sesuai branch | Darurat |
+
+Membuat rilis:
+```bash
+git switch main && git pull
+git tag -a v0.1.0 -m "Rilis 0.1.0"
+git push origin v0.1.0
+```
+Pantau di tab **Actions** repo. Setelah hijau, update CasaOS (lihat bagian *Update Versi*).
+
+**Pertama kali saja:** package ghcr baru dibuat **privat**. Pilih salah satu:
+- Biarkan privat dan login di CasaOS (langkah 3 di bawah), atau
+- Jadikan publik: GitHub → profil/organisasi `linedigitalhost` → **Packages** → `rumah-legal` → **Package settings** → **Change visibility**. Kode tetap privat; hanya image yang bisa ditarik tanpa login.
+
+Opsional: atur variabel repo `NEXT_PUBLIC_SITE_URL` (Settings → Secrets and variables → Actions → Variables). Bila kosong, dipakai `https://rumahlegal.com`.
+
 ## Pemasangan Pertama
 
 1. Di server CasaOS, buat folder, mis. `/DATA/AppData/rumah-legal/`.
