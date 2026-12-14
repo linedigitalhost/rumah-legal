@@ -27,7 +27,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 1.5 FAQ/Privasi/S&K · [x] 1.6 Copywriting · [x] 1.7 SEO · [ ] 1.8 Review visual
 
 ### Tahap 2 — Auth & Admin
-- [x] 2.1 Auth · [ ] 2.2 Layout admin · [ ] 2.3 CRUD layanan · [ ] 2.4 Lead · [ ] 2.5 User · [ ] 2.6 Review keamanan
+- [x] 2.1 Auth · [x] 2.2 Layout admin · [ ] 2.3 CRUD layanan · [ ] 2.4 Lead · [ ] 2.5 User · [ ] 2.6 Review keamanan
 
 ### Tahap 3 — Portal Klien & Order
 - [ ] 3.1 State machine · [ ] 3.2 Upload aman · [ ] 3.3 Form order · [ ] 3.4 Dashboard klien
@@ -52,6 +52,12 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · T2.2 · claude-code (Sonnet)
+- Selesai: layout `/admin` (sidebar, header, laci menu mobile, tautan lewati ke konten, halaman error) dan Ringkasan dari data asli: lead baru, order aktif, klien, paket aktif, 5 lead terbaru (tanpa telepon/email).
+- Hak akses per peran ada di `dashboard.service.ts`; STAFF hanya menghitung order yang ditugaskan padanya.
+- Diverifikasi di Chrome headless untuk STAFF, ADMIN, DIRECTOR, SUPER_ADMIN (menu & angka), plus tampilan 390 px.
+- **Untuk 2.3–2.5:** setelah halaman dibuat, ubah `ready: true` di `src/components/admin/nav-config.ts`; halaman, action, dan service wajib `requireRole([...])` sendiri. Label status lead di `src/lib/admin-labels.ts`.
 
 ### 2026-12-14 · T2.1 · claude-code (Sonnet)
 - Selesai: Better Auth 1.7.30 (email + sandi, verifikasi email wajib, reset sandi, 2FA TOTP + kode cadangan, rate limit). Halaman `/masuk`, `/masuk/dua-langkah`, `/daftar`, `/lupa-sandi`, `/setel-sandi`, `/akun`, `/akun/keamanan`, `/admin` (kerangka sementara; layout = 2.2, portal klien = Tahap 3). Penjaga akses: `requireUser()` / `requireRole()` di `src/server/auth/session.ts`; `src/proxy.ts` hanya pengalihan cepat, bukan keamanan.
