@@ -53,6 +53,12 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Masalah diketahui:
 -->
 
+### 2026-12-14 · T1.8 · claude-haiku-5-5
+- Selesai: menu utama dan footer hanya memuat halaman yang sudah ada (Properti & Artikel dihapus dari menu utama, Cek Status dihapus dari footer; halaman bidang `/layanan/properti` tetap). Aksesibilitas: ikon dekoratif di tombol menu & tutup diberi `aria-hidden`; placeholder form dinaikkan ke warna teks biasa (3,1:1 → ≥4,5:1). Label `eyebrow` dipindah ke gold-800 karena gold-700 di atas sand hanya 4,4:1.
+- Diverifikasi: crawl 27 tautan internal dari beranda → semua 200; setiap halaman HTML punya tepat satu h1; lint, typecheck, format, build lulus; tangkapan layar beranda desktop.
+- Catatan: rasio kontras dihitung dari token di theme.css. Belum ada audit pembaca layar atau navigasi keyboard penuh — dianjurkan sebelum rilis.
+- Status Rilis 1: semua task Tahap 1 selesai. Sebelum deploy CasaOS: isi NEXT_PUBLIC_* (kontak) di GitHub Variables, SMTP & LEAD_NOTIFY_EMAIL di .env, dan pertanyaan terbuka #1–#10 (terutama tinjauan tim hukum atas Privasi & S&K).
+
 ### 2026-12-14 · T1.7 · claude-code (Opus)
 - Selesai: `pageMetadata()` di `src/lib/seo.ts` (judul, deskripsi, URL kanonis, Open Graph + Twitter dengan gambar) dipakai di semua halaman publik termasuk kategori & paket. `robots.txt` (blokir /admin, /akun, /api/, /masuk, /daftar), `sitemap.xml` (7 halaman statis + kategori & paket dari database, tetap jalan bila database gagal), gambar OG 1200×630, ikon SVG merek (favicon bawaan dihapus). JSON-LD: LegalService/ProfessionalService + WebSite di beranda, BreadcrumbList otomatis lewat `PageHero`, Service di halaman paket, FAQPage di /faq — diserialisasi aman (`<` di-escape).
 - Diverifikasi dengan seed: 8 halaman punya title, canonical, og:title, og:image; semua blok JSON-LD valid; sitemap 27 URL; build dengan `NEXT_PUBLIC_SITE_URL=https://rumahlegal.com` → URL absolut benar di sitemap, robots, og:image.

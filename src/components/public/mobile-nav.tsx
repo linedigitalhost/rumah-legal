@@ -27,7 +27,7 @@ export function MobileNav() {
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <Button variant="ghost" size="icon-lg" aria-label="Buka menu" className="lg:hidden">
-          <Menu className="size-6 text-navy-900" />
+          <Menu aria-hidden className="size-6 text-navy-900" />
         </Button>
       </SheetTrigger>
       <SheetContent side="right" className="w-[85%] bg-ivory p-0 sm:max-w-sm">
@@ -80,7 +80,7 @@ export function MobileNav() {
 export function MobileNavFallback() {
   return (
     <Button variant="ghost" size="icon-lg" aria-label="Buka menu" className="lg:hidden" disabled>
-      <Menu className="size-6 text-navy-900" />
+      <Menu aria-hidden className="size-6 text-navy-900" />
     </Button>
   );
 }
