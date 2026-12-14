@@ -18,6 +18,7 @@ const staticPages: {
   { path: "/tentang", priority: 0.7, changeFrequency: "monthly" },
   { path: "/kontak", priority: 0.8, changeFrequency: "monthly" },
   { path: "/faq", priority: 0.6, changeFrequency: "monthly" },
+  { path: "/cek-status", priority: 0.5, changeFrequency: "monthly" },
   { path: "/kebijakan-privasi", priority: 0.2, changeFrequency: "yearly" },
   { path: "/syarat-ketentuan", priority: 0.2, changeFrequency: "yearly" },
 ];

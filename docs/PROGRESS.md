@@ -31,7 +31,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 
 ### Tahap 3 — Portal Klien & Order
 - [x] 3.1 State machine · [x] 3.2 Upload aman · [x] 3.3 Form order · [x] 3.4 Dashboard klien
-- [x] 3.5 Admin order · [x] 3.6 Email · [ ] 3.7 Cek status · [x] 3.8 Template email · [ ] 3.9 Audit akses
+- [x] 3.5 Admin order · [x] 3.6 Email · [x] 3.7 Cek status · [x] 3.8 Template email · [ ] 3.9 Audit akses
 
 ### Tahap 4 — Konten & Properti
 - [ ] 4.1 CMS artikel · [ ] 4.2 Blog · [ ] 4.3 CRUD properti · [ ] 4.4 Listing · [ ] 4.5 CMS lain · [ ] 4.6 Artikel awal
@@ -52,6 +52,12 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · T3.7 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: halaman publik `/cek-status` (pencarian status order via kode `RLI-YYMM-NNNN`), penambahan tautan `"Cek Status Order"` di footer (`site-footer.tsx`), serta penambahan `/cek-status` di `sitemap.ts`. Pencarian memakai server action (`checkPublicOrderStatusAction`) dengan validasi zod (`orderStatusLookupSchema`) dan `usePreservedActionState` agar kode tetap tertahan di input.
+- Keamanan & privasi (UU PDP): rate limit per-IP (20/15 menit), order berstatus `DRAFT` dianggap tidak ada, dan hasil publik hanya menampilkan kode, nama paket, status terkini, waktu pengajuan/pembaruan WITA, serta tahapan status (`toStatus` + waktu) tanpa nama/email/telepon klien, data formulir, catatan tim (`OrderNote`/`statusHistory.note`), atau tautan berkas; rincian lengkap diarahkan ke `/masuk?next=/akun/order/[kode]`.
+- File disentuh: `src/lib/validation/order-status-lookup.ts`, `src/lib/validation/order-status-lookup.test.ts`, `src/server/services/public-status.service.ts`, `src/app/(public)/cek-status/actions.ts`, `src/app/(public)/cek-status/page.tsx`, `src/components/public/status-lookup-form.tsx`, `src/components/public/site-footer.tsx`, `src/app/sitemap.ts`, `docs/PROGRESS.md`.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (24/24 lulus), dan `npm run build` (40 rute) lulus. Cek `/sitemap.xml` berisi `/cek-status`; uji browser lokal (`prisma dev` + `next start`): tautan footer ke `/cek-status`, tolak kode invalid `"BAD-123"`, tolak kode tidak ditemukan `"RLI-9999-9999"`, pencarian `"rli-2612-0001"` (`Selesai`) & `"RLI-2612-0004"` (`Perlu Perbaikan`) menampilkan milestone tanpa PII/catatan internal/catatan revisi/tautan `/api/files/`, tautan portal klien ke `/masuk?next=%2Fakun%2Forder%2F...`, tampilan mobile `390x844` tanpa overflow horizontal, serta 0 error konsol.
 
 ### 2026-12-14 · T3.6 · antigravity (Gemini 4 Hydrogen High)
 - Selesai: pengiriman notifikasi email otomatis pada perubahan status order (`src/server/services/order-notify.ts`) yang dipanggil oleh `orderService.transition()` (`src/server/services/order.service.ts`) tepat setelah transaksi database berhasil berkomit. Menggunakan template T3.8 (`buildOrderStatusNotification` untuk email klien berisi status terbaru, catatan publik opsional/revisi, dan tautan `/akun/order/[kode]`, serta `buildAdminOrderSubmittedNotification` ke `LEAD_NOTIFY_EMAIL` saat order baru berstatus `SUBMITTED` tanpa PII). Kegagalan SMTP/lookup tidak pernah membatalkan perubahan status yang sudah tersimpan.
