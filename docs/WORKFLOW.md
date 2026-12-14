@@ -84,6 +84,7 @@ Kedua job harus hijau sebelum merge. Disarankan mengaktifkan *branch protection*
 
 ## 8. Deploy (CasaOS)
 
-- Merge ke `main` → Actions membangun image → `ghcr.io/<owner>/rumah-legal:latest`.
-- Tag `v1.0.0` → image `:v1.0.0` (untuk rilis resmi & rollback).
+- Merge ke `main` → Actions membangun image `ghcr.io/linedigitalhost/rumah-legal:main` (+ `sha-<7>`) untuk uji.
+- Tag git `v1.0.0` → image `:1.0.0`, `:1.0`, dan `:latest` (rilis resmi; dipakai produksi & rollback).
+- Detail: [DEPLOY.md](DEPLOY.md).
 - CasaOS menarik image (manual atau Watchtower). Tidak ada agent yang perlu akses ke server CasaOS.
