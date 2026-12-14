@@ -76,7 +76,10 @@ export function SiteFooter() {
             {contact.phone && (
               <p className="flex gap-3">
                 <Phone aria-hidden className="mt-0.5 size-4 shrink-0 text-gold-500" />
-                <a href={`tel:${contact.phone}`} className="hover:text-white">
+                <a
+                  href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`}
+                  className="hover:text-white"
+                >
                   {contact.phone}
                 </a>
               </p>
@@ -102,10 +105,15 @@ export function SiteFooter() {
           <p>
             {company.name} · Disahkan Kementerian Hukum, SK {company.legal.skAhu}
           </p>
-          <ul className="flex gap-6">
+          <ul className="flex flex-wrap gap-x-6 gap-y-1">
             {legalNav.map((item) => (
               <li key={item.href}>
-                <FooterLink href={item.href}>{item.label}</FooterLink>
+                <Link
+                  href={item.href}
+                  className="inline-block py-1.5 transition-colors duration-300 hover:text-white"
+                >
+                  {item.label}
+                </Link>
               </li>
             ))}
           </ul>

@@ -13,7 +13,7 @@ export default function PublicLayout({ children }: LayoutProps<"/">) {
         Lewati ke konten
       </a>
       <SiteHeader />
-      <main id="konten" className="flex flex-1 flex-col">
+      <main id="konten" tabIndex={-1} className="flex flex-1 flex-col focus:outline-none">
         {children}
       </main>
       <SiteFooter />
