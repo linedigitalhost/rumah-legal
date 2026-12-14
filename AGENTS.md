@@ -44,28 +44,30 @@ Model: <nama model yang dipakai>
 
 ## 5. Stack & Struktur (ditetapkan di Tahap 0)
 
-- Next.js (App Router) + TypeScript strict
-- Tailwind CSS + shadcn/ui
-- PostgreSQL + Prisma
-- Auth dengan role: `SUPER_ADMIN`, `ADMIN`, `STAFF`, `DIRECTOR`, `CLIENT`
+Keputusan lengkap: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) dan [docs/adr/](docs/adr/). **Baca ADR sebelum mengubah stack.**
+
+- Node.js 24 LTS · Next.js (App Router, `output: "standalone"`) + TypeScript strict
+- Tailwind CSS v4 + shadcn/ui · react-hook-form + zod
+- PostgreSQL 17 + Prisma
+- Auth: **Better Auth**, role `SUPER_ADMIN`, `ADMIN`, `STAFF`, `DIRECTOR`, `CLIENT`
+- File: volume lokal lewat `StorageDriver` (bukan MinIO)
 - Package manager: **npm** (jangan campur dengan yarn/pnpm/bun)
 
-Struktur folder target:
+Struktur folder (detail di ADR 0006):
 ```
 src/
-  app/
-    (public)/      # website publik
-    (client)/      # portal klien  -> /akun/...
-    (admin)/       # dashboard admin -> /admin/...
-    api/
-  components/
-    ui/            # komponen dasar (shadcn)
-    public/ client/ admin/
-  lib/             # util, db client, auth, validasi (zod)
+  app/                 # HANYA routing & UI
+    (public)/ (auth)/ (client)/akun/ (admin)/admin/ api/
+  components/  ui/ shared/ public/ client/ admin/
+  server/              # "server-only": auth/, db.ts, services/, storage/, email/
+  lib/                 # aman client+server: validation/, labels.ts, money.ts, dates.ts
   styles/
-prisma/
+prisma/  schema.prisma  migrations/  seed.ts
 docs/
 ```
+
+Aturan lapisan: **halaman/action → zod → service (cek hak akses) → Prisma**.
+Status order hanya diubah lewat `orderService.transition()`.
 
 ## 6. Aturan Kode
 
