@@ -7,6 +7,7 @@ import {
   toFormInputValues,
 } from "@/lib/validation/order-form";
 import { db } from "@/server/db";
+import { assertId } from "@/server/services/order-core";
 import {
   OrderError,
   orderScope,
@@ -252,6 +253,7 @@ export async function getClientOrderDetail(code: string) {
 }
 
 export async function resubmitClientOrder(orderId: string) {
+  assertId(orderId);
   const actor = await ensureClientActor();
   const order = await db.order.findFirst({
     where: { AND: [{ id: orderId }, orderScope(actor)] },
@@ -284,6 +286,7 @@ export async function resubmitClientOrder(orderId: string) {
 }
 
 export async function cancelClientOrder(orderId: string) {
+  assertId(orderId);
   await ensureClientActor();
   return orderService.transition({ orderId, to: "CANCELLED" });
 }

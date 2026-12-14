@@ -52,7 +52,11 @@ export async function sendMail(message: MailMessage): Promise<boolean> {
     });
     return true;
   } catch (error) {
-    console.error(`[email] gagal mengirim "${message.subject}":`, error);
+    // Objek galat SMTP memuat alamat penerima, jadi hanya kodenya yang dicatat.
+    const { code, responseCode } = error as { code?: string; responseCode?: number };
+    console.error(
+      `[email] gagal mengirim "${message.subject}": ${code ?? "UNKNOWN"} ${responseCode ?? ""}`,
+    );
     return false;
   }
 }

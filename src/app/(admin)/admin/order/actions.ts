@@ -80,7 +80,7 @@ export async function transitionAdminOrderAction(
   const parsed = transitionSchema.safeParse({
     orderId,
     to: String(formData.get("to") ?? ""),
-    note: String(formData.get("note") ?? ""),
+    note: String(formData.get("note") ?? "").replace(/\r\n/g, "\n"),
   });
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
@@ -109,7 +109,7 @@ export async function addInternalNoteAction(
   await requireRole(ORDER_NOTE_AUTHORS, `/admin/order/${orderId}`);
 
   const parsed = orderInternalNoteSchema.safeParse({
-    body: String(formData.get("body") ?? ""),
+    body: String(formData.get("body") ?? "").replace(/\r\n/g, "\n"),
   });
   if (!parsed.success) {
     return {

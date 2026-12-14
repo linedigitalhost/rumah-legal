@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, CheckCircle2, Clock, Download, FileText } from "lucide-react";
 
@@ -84,6 +85,10 @@ async function NewOrderContent({ searchParams }: Pick<Props, "searchParams">) {
     }
 
     if (order.status !== "DRAFT") {
+      // Ringkasan sukses hanya tepat sesaat setelah pengajuan; selain itu tampilkan detail.
+      if (terkirim !== "1" || order.status !== "SUBMITTED") {
+        redirect(`/akun/order/${encodeURIComponent(order.code)}`);
+      }
       const price = packagePriceLabel(order.priceSnapshot);
       return (
         <div className="space-y-6">
@@ -92,7 +97,7 @@ async function NewOrderContent({ searchParams }: Pick<Props, "searchParams">) {
               <CheckCircle2 aria-hidden className="mt-1 size-6 shrink-0 text-success" />
               <div className="space-y-1">
                 <h1 className="heading-section text-2xl text-navy-900 sm:text-3xl">
-                  {terkirim === "1" ? "Order Berhasil Diajukan" : "Ringkasan Order"}
+                  Order Berhasil Diajukan
                 </h1>
                 <p className="text-sm text-slate">
                   Tim kami akan memeriksa kelengkapan data dan dokumen Anda sebelum memproses

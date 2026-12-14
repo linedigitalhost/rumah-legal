@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { Prisma } from "@/generated/prisma/client";
+import { clampPage } from "@/lib/pagination";
 import type { AppRole } from "@/lib/roles";
 import { requireRole } from "@/server/auth/session";
 import { db } from "@/server/db";
@@ -52,7 +53,7 @@ export async function listActivityLogs({
 
   const cleanEntity = entityType.trim();
   const cleanQ = q.trim();
-  const safePage = Math.max(1, page);
+  const safePage = clampPage(page);
   const filters: Prisma.ActivityLogWhereInput[] = [];
 
   if (cleanEntity) {

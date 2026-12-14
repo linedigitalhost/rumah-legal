@@ -3,12 +3,14 @@ import "server-only";
 import { headers } from "next/headers";
 
 import type { OrderStatus, Prisma } from "@/generated/prisma/client";
+import { clampPage } from "@/lib/pagination";
 import { type AppRole, STAFF_ROLES } from "@/lib/roles";
 import { parseFormSchema, toFormInputValues } from "@/lib/validation/order-form";
 import { requireRole } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { clientIp } from "@/server/rate-limit";
 import { OrderError, orderScope } from "@/server/services/order.service";
+import { assertId } from "@/server/services/order-core";
 
 export const ORDER_VIEWERS: readonly AppRole[] = STAFF_ROLES;
 export const ORDER_ASSIGNERS: readonly AppRole[] = ["ADMIN", "SUPER_ADMIN"];
@@ -28,7 +30,7 @@ export async function listAdminOrders(filter: AdminOrderFilter = {}) {
   const scope = orderScope(actor);
 
   const q = filter.q?.trim() ?? "";
-  const page = Math.max(1, filter.page ?? 1);
+  const page = clampPage(filter.page);
   const filters: Prisma.OrderWhereInput[] = [scope];
 
   if (filter.status) {
@@ -214,6 +216,7 @@ export async function getAdminOrder(orderId: string) {
 
 export async function assignAdminOrder(orderId: string, rawAssigneeId: string | undefined) {
   const actor = await requireRole(ORDER_ASSIGNERS, `/admin/order/${orderId}`);
+  assertId(orderId);
   const assigneeId = rawAssigneeId?.trim() || null;
   const ipAddress = clientIp(await headers());
 
@@ -265,6 +268,7 @@ export async function assignAdminOrder(orderId: string, rawAssigneeId: string | 
 }
 
 export async function addInternalOrderNote(orderId: string, body: string) {
+  assertId(orderId);
   const actor = await requireRole(ORDER_NOTE_AUTHORS, `/admin/order/${orderId}`);
   const ipAddress = clientIp(await headers());
 

@@ -19,7 +19,7 @@ function extractStringEntries(formData: FormData): Record<string, string> {
   const values: Record<string, string> = {};
   for (const [key, val] of formData.entries()) {
     if (typeof val === "string" && key !== "intent" && !key.startsWith("$ACTION")) {
-      values[key] = val;
+      values[key] = val.replace(/\r\n/g, "\n");
     }
   }
   return values;

@@ -8,7 +8,7 @@ import type { DocumentKind, OrderStatus, Prisma } from "@/generated/prisma/clien
 import { detectDocumentMime, extensionFor, safeFileName, uploadLimitBytes } from "@/lib/files";
 import type { OrderActor } from "@/lib/order-status";
 import { db } from "@/server/db";
-import { OrderError, orderScope } from "@/server/services/order-core";
+import { assertId, OrderError, orderScope } from "@/server/services/order-core";
 import { getStorage } from "@/server/storage";
 
 /** Batas total dokumen per order (termasuk arsip) agar disk tidak bisa dipenuhi. */
@@ -66,6 +66,8 @@ export async function uploadDocument(
   { orderId, kind, requirementId, fileName, data }: UploadInput,
   ipAddress: string | null = null,
 ) {
+  assertId(orderId);
+  if (requirementId != null) assertId(requirementId);
   const limit = uploadLimitBytes(process.env.UPLOAD_MAX_MB);
   if (data.byteLength === 0) throw new OrderError("INVALID", "File kosong.");
   if (data.byteLength > limit) {
@@ -162,6 +164,7 @@ export async function archiveDocument(
   documentId: string,
   ipAddress: string | null = null,
 ) {
+  assertId(documentId);
   await db.$transaction(async (tx) => {
     const found = await tx.orderDocument.findFirst({
       where: { id: documentId, order: orderScope(actor) },

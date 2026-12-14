@@ -12,14 +12,13 @@ import {
 import { createOrderSchema } from "@/lib/validation/order";
 import { db } from "@/server/db";
 import { clientIp, rateLimit } from "@/server/rate-limit";
+import { assertId } from "@/server/services/order-core";
 import {
   OrderError,
   orderScope,
   orderService,
   requireOrderActor,
 } from "@/server/services/order.service";
-
-export const MAX_DRAFTS_PER_CLIENT = 10;
 
 async function ensureClientActor() {
   const actor = await requireOrderActor();
@@ -117,16 +116,6 @@ export async function createClientDraft(packageId: string) {
 
   if (!rateLimit(`draft-create:${actor.id}`, 10, 15 * 60_000)) {
     throw new OrderError("CONFLICT", "Terlalu banyak pembuatan draf. Coba beberapa saat lagi.");
-  }
-
-  const activeDrafts = await db.order.count({
-    where: { AND: [orderScope(actor), { status: "DRAFT" }] },
-  });
-  if (activeDrafts >= MAX_DRAFTS_PER_CLIENT) {
-    throw new OrderError(
-      "CONFLICT",
-      `Anda sudah memiliki maksimal ${MAX_DRAFTS_PER_CLIENT} draf order aktif. Lanjutkan atau selesaikan draf yang ada terlebih dahulu.`,
-    );
   }
 
   return orderService.createDraft(parsed.data.packageId);
@@ -268,6 +257,7 @@ export async function getClientOrderDraft(orderId: string): Promise<ClientOrderD
 }
 
 export async function saveOrderForm(orderId: string, rawValues: Record<string, string>) {
+  assertId(orderId);
   const actor = await ensureClientActor();
   const ipAddress = clientIp(await headers());
 
@@ -319,6 +309,7 @@ export async function saveOrderForm(orderId: string, rawValues: Record<string, s
 }
 
 export async function submitClientOrder(orderId: string) {
+  assertId(orderId);
   const actor = await ensureClientActor();
   const order = await db.order.findFirst({
     where: { AND: [{ id: orderId }, orderScope(actor)] },

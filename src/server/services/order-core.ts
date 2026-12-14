@@ -18,6 +18,15 @@ export class OrderError extends Error {
   }
 }
 
+export const MAX_DRAFTS_PER_CLIENT = 10;
+
+/** Argumen server action bisa dipalsukan (mis. objek filter Prisma), jadi tipe id diperiksa. */
+export function assertId(value: unknown): asserts value is string {
+  if (typeof value !== "string" || value.length === 0 || value.length > 40) {
+    throw new OrderError("NOT_FOUND", "Data tidak ditemukan.");
+  }
+}
+
 /**
  * Batas data per peran (ARCHITECTURE.md §4). Pakai di SETIAP query order dan dokumennya.
  * Peran yang tidak dikenal hanya mendapat order miliknya sendiri.
@@ -47,6 +56,15 @@ export async function createDraft(
 
   const period = orderPeriod(now);
   return db.$transaction(async (tx) => {
+    // Kunci baris pengguna agar permintaan bersamaan tidak melewati batas draf.
+    await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${actor.id} FOR NO KEY UPDATE`;
+    const drafts = await tx.order.count({ where: { clientId: actor.id, status: "DRAFT" } });
+    if (drafts >= MAX_DRAFTS_PER_CLIENT) {
+      throw new OrderError(
+        "CONFLICT",
+        `Anda sudah memiliki maksimal ${MAX_DRAFTS_PER_CLIENT} draf order aktif. Lanjutkan atau selesaikan draf yang ada terlebih dahulu.`,
+      );
+    }
     // Satu pernyataan: baris penghitung terkunci, jadi nomor tidak bisa dobel.
     const [counter] = await tx.$queryRaw<[{ value: number }]>`
       INSERT INTO "Counter" ("key", "value") VALUES (${`order:${period}`}, 1)
@@ -108,6 +126,7 @@ export async function transitionOrder(
   { orderId, to, note }: TransitionInput,
   ipAddress: string | null = null,
 ) {
+  assertId(orderId);
   const text = note?.trim() || null;
   if (text && text.length > NOTE_MAX) {
     throw new OrderError("INVALID", `Catatan maksimal ${NOTE_MAX} karakter.`);

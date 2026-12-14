@@ -5,14 +5,14 @@ import { db } from "@/server/db";
 
 /**
  * Mengambil status publik order dari kode tanpa data pribadi klien (UU PDP).
- * Order berstatus DRAFT dianggap belum ada untuk pencarian publik.
+ * Order yang belum pernah diajukan (termasuk draf yang dibatalkan) dianggap tidak ada.
  */
 export async function lookupPublicOrderStatus(
   code: string,
 ): Promise<PublicOrderStatusResult | null> {
   const normalized = code.trim().toUpperCase();
   const order = await db.order.findFirst({
-    where: { code: normalized, status: { not: "DRAFT" } },
+    where: { code: normalized, submittedAt: { not: null } },
     select: {
       code: true,
       packageNameSnapshot: true,

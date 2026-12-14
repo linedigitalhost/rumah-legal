@@ -20,6 +20,7 @@ import {
   uploadResultDocumentAction,
 } from "@/app/(admin)/admin/order/actions";
 import { usePreservedActionState } from "@/components/admin/use-preserved-action";
+import { FileSizeInput } from "@/components/shared/file-size-input";
 import { Button } from "@/components/ui/button";
 import { orderStatusLabels } from "@/lib/labels";
 import { NOTE_MAX, type TransitionRule } from "@/lib/order-status";
@@ -139,10 +140,14 @@ export function TransitionOrderForm({
   );
 
   if (transitions.length === 0) {
+    // Pesan hasil tetap tampil: setelah transisi, sering tidak ada lagi pilihan berikutnya.
     return (
-      <p className="text-xs text-slate">
-        Tidak ada perubahan status yang tersedia untuk peran atau status order saat ini.
-      </p>
+      <div className="space-y-4">
+        <ActionNotice state={state} />
+        <p className="text-xs text-slate">
+          Tidak ada perubahan status yang tersedia untuk peran atau status order saat ini.
+        </p>
+      </div>
     );
   }
 
@@ -276,10 +281,9 @@ export function ResultDocumentsManager({
               <label htmlFor="result-file-input" className="sr-only">
                 Pilih file dokumen hasil
               </label>
-              <input
+              <FileSizeInput
                 id="result-file-input"
                 name="file"
-                type="file"
                 accept=".pdf,.jpg,.jpeg,.png,.docx,application/pdf,image/jpeg,image/png,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                 required
                 className="block w-full rounded-md border border-line bg-white px-3 py-2 text-xs text-charcoal file:mr-3 file:rounded file:border-0 file:bg-ivory file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-navy-900 sm:text-sm"

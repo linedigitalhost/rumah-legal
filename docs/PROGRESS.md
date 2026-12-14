@@ -45,6 +45,13 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 ## Log Serah Terima
 
 <!-- Entri terbaru di atas. Template:
+### 2026-12-14 · Audit T3.4–T3.9 · claude-code (Sonnet)
+- Branch `fix/t3.9-audit-tahap3` (di atas `feat/t3.9-audit-akses`). Ditinjau: kode 3.3–3.9. Hak akses order, dokumen, dan catatan internal: tidak ditemukan kebocoran.
+- Diperbaiki (terbukti di browser pada build asli): unggahan di atas 11 MB membuat halaman galat; pesan sukses hilang setelah status menjadi Perlu Perbaikan/Selesai; draf yang dibatalkan tampil sebagai "pengajuan berhasil" dan muncul di cek status publik; nomor halaman raksasa membuat halaman admin galat.
+- Diperbaiki (dari pembacaan kode): batas 10 draf bisa dilewati lewat permintaan bersamaan; id dari server action tidak diperiksa tipenya; baris baru (CRLF) dihitung dua karakter; log galat SMTP memuat alamat email penerima.
+- Diverifikasi: lint, typecheck, format, build, 25 unit test; uji browser alur order dari daftar sampai unduh hasil (admin, staf, direksi, dua klien, tamu) dan uji integrasi batas draf.
+- Tidak diubah: `npm audit` 3 temuan high dari Prisma CLI (perbaikan otomatisnya turun ke Prisma 6).
+
 ### YYYY-MM-DD · T<x.y> · <agent> (<model>)
 - Selesai:
 - Belum:
@@ -337,3 +344,6 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 10. **Kebijakan Privasi & Syarat Ketentuan masih RANCANGAN** — wajib ditinjau tim hukum sebelum peluncuran. Terutama: masa simpan lead 2 tahun, batas tanggung jawab (maks. biaya jasa), forum sengketa PN Banjarmasin, dan ketentuan uang muka/pengembalian dana.
 - Status order (T3.1): menurut ARCHITECTURE.md §5, order berstatus `NEEDS_REVISION` tidak bisa dibatalkan klien maupun admin. Apakah memang begitu?
 - Dokumen hasil (T3.2): klien baru bisa mengunduhnya setelah order berstatus Selesai. Bila klien perlu melihat hasil lebih awal (mis. draf akta), mohon dikonfirmasi.
+- **Keamanan (T3.7):** kode order berurutan (`RLI-YYMM-NNNN`, ADR 0005), jadi siapa pun bisa menebak kode lain di `/cek-status` dan melihat nama paket, status, dan tanggal semua order (tanpa data pribadi). Pilihan: kode berakhiran acak (ubah ADR 0005, disarankan) atau cek status juga meminta email.
+- Kuota unggahan: batasnya per order (200 file × 10 MB), belum ada total per klien. Perlu dibatasi sesuai kapasitas disk CasaOS?
+- Saat klien mengirim perbaikan, tim tidak menerima email (hanya klien). Perlu ditambahkan?
