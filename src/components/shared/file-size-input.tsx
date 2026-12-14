@@ -12,7 +12,7 @@ const MESSAGE = `Ukuran file maksimal ${UPLOAD_HARD_LIMIT_MB} MB.`;
  * (next.config.ts), jadi tanpa ini file besar membuat halaman galat tanpa penjelasan.
  * Batas sebenarnya tetap diperiksa di server.
  */
-export function FileSizeInput(props: Omit<ComponentProps<"input">, "type" | "onChange">) {
+export function FileSizeInput({ onChange, ...props }: Omit<ComponentProps<"input">, "type">) {
   const [tooLarge, setTooLarge] = useState(false);
 
   return (
@@ -26,6 +26,9 @@ export function FileSizeInput(props: Omit<ComponentProps<"input">, "type" | "onC
           const over = Boolean(file && file.size > LIMIT);
           event.target.setCustomValidity(over ? MESSAGE : "");
           setTooLarge(over);
+          if (!over) {
+            onChange?.(event);
+          }
         }}
       />
       {tooLarge && (

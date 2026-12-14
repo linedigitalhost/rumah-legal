@@ -6,7 +6,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 
 | Task | Agent | Model | Branch | Mulai |
 |------|-------|-------|--------|-------|
-| — | — | — | — | — |
+| — (Tahap 4 selesai 4.1–4.6) | antigravity | Gemini 4 Hydrogen High | `feat/t4.1-cms-artikel` → `feat/t4.6-artikel-awal` | 2026-12-14 |
 
 > **Tahap 0 selesai (14-12-2026).** Branch bertumpuk `feat/t0.1-arsitektur` → … → `feat/t0.8-seed`, merge berurutan. Tahap 1 boleh dikerjakan paralel sesuai PLANNING.md setelah t0.1–t0.8 masuk `main`.
 
@@ -34,7 +34,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 3.5 Admin order · [x] 3.6 Email · [x] 3.7 Cek status · [x] 3.8 Template email · [x] 3.9 Audit akses
 
 ### Tahap 4 — Konten & Properti
-- [ ] 4.1 CMS artikel · [ ] 4.2 Blog · [ ] 4.3 CRUD properti · [ ] 4.4 Listing · [ ] 4.5 CMS lain · [ ] 4.6 Artikel awal
+- [x] 4.1 CMS artikel · [x] 4.2 Blog · [x] 4.3 CRUD properti · [x] 4.4 Listing · [x] 4.5 CMS lain · [x] 4.6 Artikel awal (seluruhnya antigravity)
 
 ### Tahap 5 — Pembayaran & Laporan
 - [ ] 5.1 Invoice · [ ] 5.2 Transfer manual · [ ] 5.3 Payment gateway · [ ] 5.4 Statistik · [ ] 5.5 Booking
@@ -44,7 +44,103 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 
 ## Log Serah Terima
 
+### 2026-12-14 · Audit Tahap 4 · claude-code (Sonnet)
+- Branch `fix/t4.7-audit-tahap4` (di atas `feat/t4.6-artikel-awal`, sehingga memuat seluruh 4.1–4.6). Hasil Antigravity lulus lint, typecheck, format, test, dan build sebelum diperbaiki.
+- Diperbaiki: harga "1.500.000,00" tersimpan 100 kali lipat; filter kota "Banjar" ikut menampilkan Banjarmasin/Banjarbaru; foto/sampul yang dihapus atau diganti tetap bisa dibuka lewat tautannya (kini dihapus bila tak dipakai lagi, termasuk unggahan galeri yang gagal); artikel bercatatan `[Perlu verifikasi ...]` bisa diterbitkan (kini ditolak); tombol editor tidak mengikuti posisi kursor; isi artikel tanpa batas ukuran; gambar isi dari situs lain diterima tetapi diblokir CSP; penanda markdown ikut ke JSON-LD.
+- Optimasi: versi 640px dibuat saat unggah dan dipakai di kartu, avatar, dan galeri (`/api/files/<id>?w=640`); gambar dimuat malas (lazy).
+- Diverifikasi: lint, typecheck, format, build, build:seed, unit test; image Docker produksi dibangun dan diuji di browser (CMS artikel, properti, tim, akses staf/tamu, 390px) serta uji ulang alur order dan dokumen privat. Stack yang berjalan di server tidak disentuh.
+- Belum: gambar yang diunggah lalu formulirnya tidak disimpan masih tertinggal di penyimpanan; `npm audit` 3 temuan high dari Prisma CLI.
+
+### 2026-12-14 · T4.6 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: 7 artikel awal berbahasa Indonesia formal sesuai `docs/COPYWRITING.md` di `prisma/seed/articles.ts` lengkap dengan kategori (`Perizinan Usaha`, `Hukum Bisnis`, `Perpajakan`, `Properti`), `contentJson` Tiptap, `contentHtml` aman, `seoTitle`, dan `seoDescription`, dijalankan idempoten di `prisma/seed.ts` (selalu dibuat sebagai draf `isPublished: false`, tidak menimpa artikel yang sudah ada kecuali `SEED_FORCE_UPDATE=true`, serta dilewati bila belum ada user `SUPER_ADMIN`).
+- Kompatibilitas bundel produksi (`dist/seed.mjs`): memisahkan utilitas node Tiptap murni (`renderTiptapNodesHtml`, `extractArticlePlainText`, validasi URL) ke `src/lib/article-nodes.ts` (tanpa impor CJS `sanitize-html`/`postcss`), sehingga `npm run build:seed` menghasilkan `dist/seed.mjs` yang langsung dapat dijalankan dengan `node --env-file=.env dist/seed.mjs` tanpa error dynamic `require("path")`. `src/lib/article-content.ts` tetap menjalankan `sanitize-html` penuh untuk semua input CMS di runtime aplikasi.
+- Kepatuhan copywriting: tidak mengarang angka pasal, tarif pajak/PNBP, atau tenggat hari pasti; bagian yang perlu konfirmasi sebelum penayangan ditandai eksplisit dengan blok `[Perlu verifikasi sebelum terbit: ...]`.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (41/41 lulus, termasuk uji validasi & copywriting `article-seed.test.ts`), `npm run build:seed`, `npm run db:seed` (2x) + `node --env-file=.env dist/seed.mjs` (idempoten: `created: 0, updated: 0, skipped: 7`), `npm run build` lulus; uji browser di `http://localhost:3100` memastikan ke-7 draf tampil di `/admin/konten?status=draf` milik penulis `Super Admin` lengkap di editor Tiptap & SEO, tetap terisolasi dari `/artikel`, `/artikel/[slug]` (404), dan `/sitemap.xml`, serta tampilan mobile 390px rapi tanpa horizontal overflow.
+- Rangkaian branch Tahap 4 (bertumpuk, siap review & merge berurutan ke `main`):
+  `feat/t4.1-cms-artikel` → `feat/t4.2-blog` → `feat/t4.3-crud-properti` → `feat/t4.4-listing-properti` → `feat/t4.5-cms-konten` → `feat/t4.6-artikel-awal`.
+
+
+### 2026-12-14 · T4.5 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: CMS Testimoni (`/admin/konten/testimoni`), Tim (`/admin/konten/tim`), dan FAQ (`/admin/konten/faq`), mengaktifkan seluruh tab navigasi di `src/components/admin/content/content-nav.tsx` (`ready: true`), skema validasi `src/lib/validation/content.ts`, layanan server `src/server/services/content-admin.service.ts`, serta dukungan foto WebP untuk testimoni di `/` dan tim di `/tentang`.
+- Keamanan & integritas konten: setiap halaman, action, dan service memeriksa `requireRole(["ADMIN", "SUPER_ADMIN"])` + 2FA, memvalidasi ID (`isValidRecordId`) dan kepemilikan `photoId` publik (`ensurePublicImageExists`), menggunakan `SafeMarkdown` (komponen React murni tanpa HTML mentah) pada `/faq`, mempertahankan nilai `<select>` dengan `usePreservedActionState`, memanggil `updateTag(CONTENT_TAG)` setelah simpan/hapus, mencatat seluruh perubahan ke `ActivityLog` beserta labelnya di `/admin/aktivitas`, dan tidak mengarang testimoni/nama tim/foto di seed.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (40/40 lulus), `npm run build` lulus; uji browser di `http://localhost:3100` (5 tab `/admin/konten` aktif, tambah/edit/hapus Testimoni berfoto WebP langsung tercermin di `/` lewat `CONTENT_TAG`, nilai `<select>` rating bertahan setelah simpan, tambah/hapus Anggota Tim langsung tercermin di `/tentang`, FAQ dengan markdown & payload `<script>` dirender aman sebagai teks biasa di `/faq`, log aktivitas lengkap, `STAFF` ditolak dari seluruh rute konten, dan tampilan 390px tanpa horizontal overflow).
+- Branch: `feat/t4.5-cms-konten` bertumpuk di atas `feat/t4.4-listing-properti`; lanjut ke `feat/t4.6-artikel-awal`.
+
+
+### 2026-12-14 · T4.4 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: listing properti publik `/properti` (pencarian kata kunci, filter kota, penawaran jual/sewa, tipe properti, rentang harga Rupiah, paginasi dengan `clampPage`, validasi query URL `publicPropertyQuerySchema` via `zod`) dan detail properti `/properti/[slug]` (galeri foto interaktif `PropertyGalleryViewer`, deskripsi markdown aman via `SafeMarkdown` tanpa HTML mentah, spesifikasi & sertifikat), tautan `Properti` di `mainNav` (header, menu mobile, dan footer), serta `/sitemap.xml`.
+- Privasi, SEO & cache (`src/server/services/properties.ts`, `src/lib/structured-data.ts`): query publik selalu menyaring `isPublished: true`, mengubah `price` `BigInt` menjadi string sebelum dikirim ke client/cache, dan **tidak pernah** memilih kolom `address`, `latitude`, maupun `longitude` — halaman publik maupun JSON-LD `RealEstateListing` (`propertyLd`) hanya menampilkan `city` dan `district`; metadata SEO + Open Graph + canonical memakai foto galeri pertama; menggunakan `await connection()` + `"use cache"` + `cacheTag(PROPERTIES_TAG)` sehingga publish/unpublish dari `/admin/properti` langsung memperbarui tampilan publik.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (37/37 lulus), `npm run build` lulus; uji browser di `http://localhost:3100` (menu & footer ke `/properti`, filter cocok/kosong/parameter URL acak `?halaman=999999&hargaMin=abc&tipe=XXX` aman tanpa 500, pergantian foto galeri di `/properti/[slug]`, audit HTML & JSON-LD memastikan alamat lengkap dan koordinat tidak bocor, isolasi draf 404 + `/sitemap.xml` + cache invalidation saat tarik ke draf & terbitkan ulang, serta tampilan mobile 390px tanpa horizontal overflow).
+- Branch: `feat/t4.4-listing-properti` bertumpuk di atas `feat/t4.3-crud-properti`; lanjut ke `feat/t4.5-cms-konten`.
+
+
+### 2026-12-14 · T4.3 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: CRUD properti & galeri admin (`/admin/properti`, `/admin/properti/baru`, `/admin/properti/[id]`), aktivasi menu `Properti` (`ready: true` di `src/components/admin/nav-config.ts`), label enum properti (`src/lib/labels.ts`), validasi `zod` (`src/lib/validation/property.ts`), serta layanan admin properti (`src/server/services/property-admin.service.ts`).
+- Keamanan & integritas data: setiap halaman, action, dan service mewajibkan `requireRole(["ADMIN", "SUPER_ADMIN"])` + 2FA, memvalidasi ID (`isValidRecordId`), mengubah `Property.price` bertipe `BigInt` menjadi string sebelum dikirim ke client component (`bigintToString`), menonaktifkan listing publik lewat `isPublished: false` (bukan hapus permanen, ADR 0005), mencatat `property.*` dan `property_image.*` di `ActivityLog` beserta labelnya di `/admin/aktivitas` (tanpa alamat lengkap), dan menolak SVG/file non-JPG/PNG pada galeri foto WebP (`uploadPublicImage`). Alamat lengkap dan koordinat ditandai khusus sebagai catatan internal.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (36/36 lulus, termasuk uji harga `BigInt` properti), `npm run build` lulus; uji browser di `http://localhost:3100` (admin 2FA buat properti `Rp 4.500.000.000`, penolakan `malicious.svg`, unggah & ubah urutan/alt + hapus foto galeri WebP, `<select>` tidak ter-reset saat simpan via `usePreservedActionState`, terbit/tarik ke draf, log aktivitas lengkap tanpa alamat lengkap, `STAFF` ditolak dari `/admin/properti`, dan tampilan mobile 390px tanpa horizontal overflow).
+- Branch: `feat/t4.3-crud-properti` bertumpuk di atas `feat/t4.2-blog`; lanjut ke `feat/t4.4-listing-properti`.
+
+
+### 2026-12-14 · T4.2 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: halaman blog publik `/artikel` (daftar artikel terbit, filter kategori, paginasi dengan `clampPage`, validasi query URL via `zod`) dan `/artikel/[slug]` (detail artikel dengan sampul WebP, konten HTML tersanitasi dari server, artikel terkait, CTA konsultasi), tautan `Artikel` pada navigasi utama (`src/lib/site.ts`, otomatis ikut di `MobileNav` & `SiteFooter`), serta entri artikel terbit di `/sitemap.xml`.
+- Cache, SEO & isolasi draf (`src/server/services/articles.ts`, `src/lib/seo.ts`, `src/lib/structured-data.ts`): mengikuti pola `catalog.ts` (`await connection()` dalam `<Suspense>` + `"use cache"` + `cacheTag(ARTICLES_TAG)` + `cacheLife("hours")`), dengan `updateTag(ARTICLES_TAG)` dan `revalidatePath("/artikel")` / `/sitemap.xml` saat admin menerbitkan/menarik/mengubah artikel atau kategori; metadata Open Graph `article` + gambar sampul + JSON-LD `BreadcrumbList` dan `Article` (`articleLd`); query publik selalu menyaring `isPublished: true`, sehingga artikel berstatus draf memanggil `notFound()` (UI 404 + `meta robots noindex`) serta tidak muncul di `/artikel` maupun `/sitemap.xml`.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (33/33 lulus), `npm run build` lulus; uji browser di `http://localhost:3100` (menu & footer menuju `/artikel`, filter kategori `?kategori=...`, `?halaman=999999` aman tanpa 500, detail `/artikel/[slug]` memuat gambar sampul & inline WebP, string XSS aman tidak tereksekusi, metadata OG + `canonical` + JSON-LD `Article`/`BreadcrumbList`, `/sitemap.xml` hanya memuat artikel terbit, artikel draf & penarikan ke draf langsung merender 404 tanpa cache basi dan terbit ulang langsung tampil, serta tampilan mobile 390px tanpa horizontal overflow). Catatan PPR Next.js 16: karena `notFound()` dievaluasi di dalam `<Suspense>` saat streaming (`cacheComponents: true` + `partialPrefetching: true`, sama seperti `/layanan/[kategori]`), header awal wire tetap 200 sebelum batas `<Suspense>` mengganti isi ke UI 404 + `noindex`.
+- Branch: `feat/t4.2-blog` bertumpuk di atas `feat/t4.1-cms-artikel`; lanjut ke `feat/t4.3-crud-properti`.
+
+
+### 2026-12-14 · T4.1 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: CMS artikel & kategori artikel (`/admin/konten`, `/admin/konten/kategori`, `/admin/konten/artikel/baru`, `/admin/konten/artikel/[id]`), mengaktifkan menu `Konten` (`ready: true`), editor Tiptap v3 (`@tiptap/react` + `@tiptap/starter-kit` + `@tiptap/extension-image`) dengan unggah gambar sampul & gambar isi, serta pipeline gambar publik (ADR 0004).
+- Keamanan & pipeline gambar (`src/lib/files.ts`, `src/server/services/public-file.service.ts`, `src/app/api/files/[id]/route.ts`, `next.config.ts`): hanya menerima JPG/PNG dari magic bytes (`detectRasterImageMime`, menolak SVG/PDF/HTML/DOCX), mengonversi ke WebP dan menghapus seluruh metadata EXIF via `sharp`, menyimpan `StoredFile` dengan `visibility: "PUBLIC"`, melayani gambar `PUBLIC` dengan `Cache-Control: public, max-age=31536000, immutable` & `X-Content-Type-Options: nosniff`, tanpa melonggarkan jalur `PRIVATE` (`Cache-Control: private, no-store`, tamu `401`, klien lain `404`).
+- Keamanan konten & audit: `contentHtml` dirender di server dari `contentJson` Tiptap yang divalidasi (`src/lib/article-content.ts`) dan disaring ulang lewat allowlist `sanitize-html` (menolak `javascript:`/`data:`, node tak dikenal, dan melakukan escape teks mentah); setiap halaman, action, dan service memeriksa `requireRole(["ADMIN", "SUPER_ADMIN"])` + 2FA, memvalidasi ID (`isValidRecordId`), dan mencatat `file.upload_public`, `article.*`, serta `article_category.*` di `ActivityLog` beserta labelnya di `/admin/aktivitas`.
+- Dependensi baru: `sharp`, `sanitize-html` (`@types/sanitize-html`), `@tiptap/react`, `@tiptap/starter-kit`, `@tiptap/extension-link`, `@tiptap/extension-image`, `@tiptap/pm`.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (33/33 lulus, termasuk uji sanitasi XSS Tiptap, validasi skema artikel, dan filter magic bytes gambar publik), `npm run build` lulus; verifikasi node/sharp EXIF removal (`exifBeforePresent: true` → `exifAfterPresent: false`, WebP); uji browser di `http://localhost:3100` (tamu `401` dan klien lain `404` pada file `PRIVATE`, admin 2FA buat kategori & artikel dengan gambar sampul JPG + gambar inline PNG + penolakan `malicious.svg`, payload XSS `<script>alert("xss")</script>` tidak dieksekusi & ter-escape aman, terbitkan artikel, gambar `PUBLIC` WebP dapat diakses tanpa sesi dengan `Cache-Control: public`, `STAFF` & `CLIENT` ditolak dari `/admin/konten`, log aktivitas lengkap, serta tampilan 390px tanpa overflow horizontal).
+- Branch: `feat/t4.1-cms-artikel` siap review; lanjut bertumpuk ke `feat/t4.2-blog`.
+
+
 <!-- Entri terbaru di atas. Template:
+### 2026-12-14 · Serah terima Tahap 4 (4.1–4.6) · claude-code → antigravity
+Pemilik meminta seluruh Tahap 4 dikerjakan dalam satu perintah, **tetap berurutan**: 4.1 → 4.2 → 4.3 → 4.4 → 4.5 → 4.6.
+
+**Aturan urutan:**
+- Satu branch per task, bertumpuk: `feat/t4.1-cms-artikel` (sudah ada) → `feat/t4.2-blog` → `feat/t4.3-crud-properti` → `feat/t4.4-listing-properti` → `feat/t4.5-cms-konten` → `feat/t4.6-artikel-awal`.
+- Lanjut ke task berikutnya hanya setelah pemeriksaan task ini lulus, diuji di browser, `docs/PROGRESS.md` dicentang dengan entri log, commit, dan push. Bila ada yang tidak bisa diluluskan, **berhenti** dan catat di log.
+- Jangan berhenti untuk bertanya soal hal yang tidak menghalangi: pilih yang paling aman, catat di Pertanyaan Terbuka.
+- Syarat keamanan dan "Selesai bila" pada entri T4.1 di bawah berlaku untuk semua task.
+
+**4.2 Blog (PRD P-06):** `/artikel` (daftar, filter kategori, pagination) dan `/artikel/[slug]`. Hanya artikel terbit; draf = 404 untuk tamu. Metadata SEO, Open Graph, JSON-LD, masuk sitemap. Ikuti pola `catalog.ts` (`await connection()` + `"use cache"` + tag) karena build tidak punya database; terbit/tarik harus langsung memperbarui tag. Tautkan di menu dan footer.
+
+**4.3 Properti admin (PRD A-06):** `/admin/properti` CRUD dan galeri (urutan, teks alt), memakai jalur gambar publik dari 4.1. `price` bertipe BigInt: ubah ke string sebelum dikirim ke client. Menu `ready: true`. Hapus dari publik lewat `isPublished`, bukan hapus permanen (ADR 0005).
+
+**4.4 Listing publik (PRD P-07):** `/properti` dengan pencarian dan filter (lokasi, tipe, harga, jual/sewa) serta halaman detail dan galeri. Validasi parameter URL dengan zod dan batasi nomor halaman (`clampPage`). Jangan tampilkan `address` lengkap atau koordinat persis: tidak ada tanda persetujuan pemilik di skema, jadi tampilkan kota dan kecamatan saja.
+
+**4.5 CMS testimoni, tim, FAQ (PRD A-05):** di bawah `/admin/konten`, hanya `ADMIN`/`SUPER_ADMIN`. Setelah menyimpan panggil `updateTag(CONTENT_TAG)`. FAQ berupa markdown: jangan render HTML mentah. **Jangan mengarang** testimoni, nama tim, atau foto.
+
+**4.6 Artikel awal:** 5–10 artikel Bahasa Indonesia formal sesuai `docs/COPYWRITING.md`, lengkap dengan meta SEO, ditambahkan lewat seed **sebagai draf** (`isPublished: false`) untuk ditinjau pemilik. Seed tidak boleh menimpa artikel yang ada, dan dilewati bila belum ada Super Admin (penulis). Jangan mengarang nomor pasal, tarif, atau tenggat; tandai bagian yang perlu diverifikasi.
+
+### 2026-12-14 · Serah terima T4.1 · claude-code → antigravity
+**Model:** Gemini 4 Hydrogen High.
+
+**Mulai:** `git fetch && git switch feat/t4.1-cms-artikel` (dibuat dari `main` yang sudah memuat Tahap 3).
+
+**Lingkup (PRD A-05, bagian artikel saja):** admin membuat, mengubah, menerbitkan, dan menarik artikel: judul, slug, ringkasan, isi (rich text), kategori (`ArticleCategory`), gambar sampul dan gambar isi, judul & deskripsi SEO.
+- Halaman publik `/artikel` adalah **4.2**, jangan dikerjakan di sini. FAQ, testimoni, tim adalah 4.5.
+- Menu "Konten" sudah ada di `src/components/admin/nav-config.ts` (`/admin/konten`, masih `ready: false`); hanya `ADMIN` dan `SUPER_ADMIN`.
+- Skema `Article` sudah ada: `contentJson` (dokumen Tiptap) dan `contentHtml` (HTML tersanitasi). Jangan ubah skema tanpa alasan yang ditulis di PR.
+- Dependensi baru (Tiptap, sanitizer, pengolah gambar) boleh, sebutkan alasannya di PR.
+
+**Keamanan, wajib:**
+- `contentHtml` dibuat **di server** dari isi yang sudah divalidasi, lalu disanitasi dengan daftar izin. Jangan percaya HTML kiriman browser. Tolak tautan `javascript:`/`data:`. Uji dengan muatan XSS.
+- Gambar publik (ADR 0004): `StoredFile` dengan `visibility: PUBLIC`, jenis ditentukan dari isi file (`src/lib/files.ts`), hanya JPG/PNG (tanpa SVG), dikonversi ke WebP, metadata EXIF dibuang.
+- `/api/files/[id]` sekarang hanya melayani dokumen order dan mewajibkan sesi. Tambahkan jalur untuk file `PUBLIC` tanpa melonggarkan apa pun untuk file `PRIVATE`, lalu uji ulang: tamu tetap 401 dan klien lain tetap 404 pada dokumen order.
+- `next.config.ts` memasang `Cache-Control: private, no-store` untuk semua `/api/files/*`. Aturan itu akan menimpa cache panjang gambar publik; sesuaikan tanpa membuat dokumen privat ikut di-cache.
+- Setiap halaman, action, dan service memakai `requireRole` (termasuk 2FA). Argumen server action bisa dipalsukan: periksa tipe id (`assertId` di `order-core.ts` sebagai contoh). Catat aksi di `ActivityLog` dan tambahkan labelnya di `/admin/aktivitas`.
+
+**Sudah tersedia, pakai ulang:** `getStorage()` (`src/server/storage`), `FileSizeInput` (`src/components/shared`, cegah galat file besar; batas body 11 MB), `clampPage` (`src/lib/pagination.ts`), `usePreservedActionState`, pola CRUD di `catalog-admin.service.ts` (termasuk `updateTag` setelah menyimpan).
+
+**Jangan sentuh** (berlaku untuk seluruh Tahap 4) stack yang sedang berjalan (`/DATA/AppData/rumah-legal`, kontainer `rumah-legal-*`) dan database-nya.
+
+**Selesai bila:** `npm run lint && npm run typecheck && npm run format:check && npm test && npm run build` lulus; uji browser: buat artikel bergambar, terbitkan, tarik, muatan XSS tidak jalan, `STAFF` dan klien ditolak, tampilan 390px; `docs/PROGRESS.md` diperbarui. Commit dengan trailer `Agent: antigravity`, push, **jangan merge**.
+
 ### 2026-12-14 · Audit T3.4–T3.9 · claude-code (Sonnet)
 - Branch `fix/t3.9-audit-tahap3` (di atas `feat/t3.9-audit-akses`). Ditinjau: kode 3.3–3.9. Hak akses order, dokumen, dan catatan internal: tidak ditemukan kebocoran.
 - Diperbaiki (terbukti di browser pada build asli): unggahan di atas 11 MB membuat halaman galat; pesan sukses hilang setelah status menjadi Perlu Perbaikan/Selesai; draf yang dibatalkan tampil sebagai "pengajuan berhasil" dan muncul di cek status publik; nomor halaman raksasa membuat halaman admin galat.
@@ -347,3 +443,5 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Dokumen hasil (T3.2): klien baru bisa mengunduhnya setelah order berstatus Selesai. Bila klien perlu melihat hasil lebih awal (mis. draf akta), mohon dikonfirmasi.
 - Kuota unggahan: batasnya per order (200 file × 10 MB), belum ada total per klien. Perlu dibatasi sesuai kapasitas disk CasaOS?
 - Saat klien mengirim perbaikan, tim tidak menerima email (hanya klien). Perlu ditambahkan?
+- Properti publik (T4.4): alamat lengkap dan koordinat tepat disembunyikan total dari publik hingga ada persetujuan pemilik; bila kelak dibutuhkan, apakah perlu kolom boolean `showExactLocation` pada `Property`?
+- Artikel awal (T4.6): seluruh 7 artikel seed disiapkan sebagai draf dengan tanda `[Perlu verifikasi sebelum terbit: ...]`; mohon pemilik meninjau dan menerbitkan lewat `/admin/konten`.

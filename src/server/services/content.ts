@@ -18,7 +18,14 @@ export async function listTestimonials(limit = 6) {
     where: { isActive: true },
     orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
     take: limit,
-    select: { id: true, clientName: true, clientRole: true, quote: true, rating: true },
+    select: {
+      id: true,
+      clientName: true,
+      clientRole: true,
+      quote: true,
+      rating: true,
+      photoId: true,
+    },
   });
 }
 
@@ -30,7 +37,7 @@ export async function listTeamMembers() {
   return db.teamMember.findMany({
     where: { isActive: true },
     orderBy: { sortOrder: "asc" },
-    select: { id: true, name: true, position: true, bio: true },
+    select: { id: true, name: true, position: true, bio: true, photoId: true },
   });
 }
 

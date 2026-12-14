@@ -2,11 +2,13 @@ import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 
 import { absoluteUrl } from "@/lib/seo";
+import { listPublishedArticleSlugsForSitemap } from "@/server/services/articles";
 import { listCategories } from "@/server/services/catalog";
+import { listPublishedPropertySlugsForSitemap } from "@/server/services/properties";
 
-// Dibuat saat request (bukan saat build) karena daftar layanan ada di database;
-// data katalog tetap di-cache oleh catalog.ts. Bila database bermasalah, halaman statis
-// tetap dikembalikan agar sitemap tidak pernah kosong.
+// Dibuat saat request (bukan saat build) karena daftar layanan, properti & artikel ada di database;
+// data tetap di-cache oleh catalog.ts, articles.ts & properties.ts. Bila database bermasalah,
+// halaman statis tetap dikembalikan agar sitemap tidak pernah kosong.
 
 const staticPages: {
   path: string;
@@ -15,6 +17,8 @@ const staticPages: {
 }[] = [
   { path: "/", priority: 1, changeFrequency: "weekly" },
   { path: "/layanan", priority: 0.9, changeFrequency: "weekly" },
+  { path: "/properti", priority: 0.8, changeFrequency: "weekly" },
+  { path: "/artikel", priority: 0.8, changeFrequency: "weekly" },
   { path: "/tentang", priority: 0.7, changeFrequency: "monthly" },
   { path: "/kontak", priority: 0.8, changeFrequency: "monthly" },
   { path: "/faq", priority: 0.6, changeFrequency: "monthly" },
@@ -32,7 +36,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   try {
-    const categories = await listCategories();
+    const [categories, articles, properties] = await Promise.all([
+      listCategories(),
+      listPublishedArticleSlugsForSitemap(),
+      listPublishedPropertySlugsForSitemap(),
+    ]);
     for (const c of categories) {
       entries.push({
         url: absoluteUrl(`/layanan/${c.slug}`),
@@ -47,8 +55,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         });
       }
     }
+    for (const a of articles) {
+      entries.push({
+        url: absoluteUrl(`/artikel/${a.slug}`),
+        lastModified: a.updatedAt,
+        changeFrequency: "monthly",
+        priority: 0.7,
+      });
+    }
+    for (const prop of properties) {
+      entries.push({
+        url: absoluteUrl(`/properti/${prop.slug}`),
+        lastModified: prop.updatedAt,
+        changeFrequency: "weekly",
+        priority: 0.7,
+      });
+    }
   } catch (error) {
-    console.error("[sitemap] gagal membaca katalog, hanya halaman statis:", error);
+    console.error("[sitemap] gagal membaca katalog/artikel/properti, hanya halaman statis:", error);
   }
   return entries;
 }

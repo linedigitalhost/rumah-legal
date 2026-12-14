@@ -59,10 +59,6 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Cache-Control", value: "no-store" }],
       },
       {
-        source: "/api/files/:path*",
-        headers: [{ key: "Cache-Control", value: "private, no-store" }],
-      },
-      {
         source: "/akun/:path*",
         headers: [{ key: "Cache-Control", value: "private, no-store" }],
       },

@@ -11,7 +11,9 @@
 
 import { PrismaPg } from "@prisma/adapter-pg";
 
-import { Prisma, PrismaClient } from "../src/generated/prisma/client";
+import { renderTiptapNodesHtml } from "../src/lib/article-nodes";
+import { type Prisma, PrismaClient } from "../src/generated/prisma/client";
+import { initialArticles } from "./seed/articles";
 import { PRICE_NOTE, articleCategories, categories, faqs, settings } from "./seed/data";
 
 const force = process.env.SEED_FORCE_UPDATE === "true";
@@ -168,19 +170,81 @@ async function seedSuperAdmin(db: PrismaClient) {
   return `dibuat (${email}) — sandi disetel lewat "Lupa sandi" setelah Tahap 2`;
 }
 
+async function seedArticles(db: PrismaClient) {
+  const author = await db.user.findFirst({
+    where: { role: "SUPER_ADMIN" },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, email: true },
+  });
+  if (!author) {
+    return "dilewati (belum ada SUPER_ADMIN sebagai penulis)";
+  }
+
+  const categoryRows = await db.articleCategory.findMany({
+    select: { id: true, slug: true },
+  });
+  const categoryBySlug = new Map(categoryRows.map((c) => [c.slug, c.id]));
+
+  const count = newCounter();
+  for (const item of initialArticles) {
+    const existing = await db.article.findUnique({ where: { slug: item.slug } });
+    const data = {
+      title: item.title,
+      excerpt: item.excerpt,
+      contentJson: item.contentJson as Prisma.InputJsonValue,
+      contentHtml: renderTiptapNodesHtml(item.contentJson),
+      categoryId: categoryBySlug.get(item.categorySlug) ?? null,
+      authorId: author.id,
+      seoTitle: item.seoTitle,
+      seoDescription: item.seoDescription,
+    };
+
+    if (!existing) {
+      await db.article.create({
+        data: {
+          slug: item.slug,
+          ...data,
+          // Selalu sebagai draf untuk ditinjau pemilik sebelum diterbitkan.
+          isPublished: false,
+          publishedAt: null,
+        },
+      });
+      count.created++;
+    } else if (force) {
+      await db.article.update({
+        where: { id: existing.id },
+        data,
+      });
+      count.updated++;
+    } else {
+      count.skipped++;
+    }
+  }
+  return count;
+}
+
 async function main() {
   const db = createClient();
   try {
     console.log(`[seed] mulai${force ? " (SEED_FORCE_UPDATE: data lama ditimpa)" : ""}`);
     const services = await seedServices(db);
+    const faq = await seedFaqs(db);
+    const kategoriArtikel = await seedArticleCategories(db);
+    const pengaturan = await seedSettings(db);
+    const superAdminStatus = await seedSuperAdmin(db);
+    const articlesResult = await seedArticles(db);
     const result = {
       ...services,
-      faq: await seedFaqs(db),
-      kategoriArtikel: await seedArticleCategories(db),
-      pengaturan: await seedSettings(db),
+      faq,
+      kategoriArtikel,
+      pengaturan,
+      ...(typeof articlesResult === "object" ? { artikelDraf: articlesResult } : {}),
     };
     console.table(result);
-    console.log(`[seed] super admin: ${await seedSuperAdmin(db)}`);
+    console.log(`[seed] super admin: ${superAdminStatus}`);
+    if (typeof articlesResult === "string") {
+      console.log(`[seed] artikel awal: ${articlesResult}`);
+    }
     console.log("[seed] selesai");
   } finally {
     await db.$disconnect();

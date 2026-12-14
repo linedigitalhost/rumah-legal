@@ -16,6 +16,7 @@ import {
   Star,
 } from "lucide-react";
 
+import { publicImageUrl } from "@/lib/files";
 import { ConsultCta } from "@/components/public/consult-cta";
 import { SectionHeading } from "@/components/public/section-heading";
 import { CardGridSkeleton, CategoryCard, PackageCard } from "@/components/public/service-cards";
@@ -332,9 +333,20 @@ async function Testimonials() {
                 </div>
               )}
               <blockquote className="mt-4 leading-relaxed text-charcoal">“{t.quote}”</blockquote>
-              <figcaption className="mt-auto pt-6">
-                <span className="block font-medium text-navy-900">{t.clientName}</span>
-                {t.clientRole && <span className="text-sm text-slate">{t.clientRole}</span>}
+              <figcaption className="mt-auto flex items-center gap-3 pt-6">
+                {t.photoId && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={publicImageUrl(t.photoId, "thumb")}
+                    loading="lazy"
+                    alt={t.clientName}
+                    className="size-11 shrink-0 rounded-full border border-gold-300 object-cover"
+                  />
+                )}
+                <div>
+                  <span className="block font-medium text-navy-900">{t.clientName}</span>
+                  {t.clientRole && <span className="text-sm text-slate">{t.clientRole}</span>}
+                </div>
               </figcaption>
             </figure>
           ))}

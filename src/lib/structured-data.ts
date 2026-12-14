@@ -92,3 +92,71 @@ export function faqLd(faqs: { question: string; answer: string }[]) {
     })),
   };
 }
+
+export function articleLd(article: {
+  title: string;
+  description: string;
+  path: string;
+  imageUrl?: string | null;
+  authorName: string;
+  publishedAt?: Date | null;
+  updatedAt: Date;
+  categoryName?: string | null;
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: article.title,
+    description: article.description,
+    url: absoluteUrl(article.path),
+    image: absoluteUrl(article.imageUrl ?? "/opengraph-image"),
+    inLanguage: "id-ID",
+    ...(article.categoryName ? { articleSection: article.categoryName } : {}),
+    ...(article.publishedAt ? { datePublished: article.publishedAt.toISOString() } : {}),
+    dateModified: article.updatedAt.toISOString(),
+    author: {
+      "@type": "Person",
+      name: article.authorName,
+    },
+    publisher: { "@id": ORGANIZATION_ID },
+  };
+}
+
+export function propertyLd(property: {
+  title: string;
+  description: string;
+  path: string;
+  imageUrl?: string | null;
+  price: string;
+  city: string;
+  district?: string | null;
+  status: string;
+}) {
+  const availabilityMap: Record<string, string> = {
+    AVAILABLE: "https://schema.org/InStock",
+    RESERVED: "https://schema.org/LimitedAvailability",
+    SOLD: "https://schema.org/SoldOut",
+    RENTED: "https://schema.org/OutOfStock",
+  };
+  return {
+    "@context": "https://schema.org",
+    "@type": "RealEstateListing",
+    name: property.title,
+    description: property.description,
+    url: absoluteUrl(property.path),
+    image: absoluteUrl(property.imageUrl ?? "/opengraph-image"),
+    // Privasi: tidak pernah mengekspos streetAddress atau koordinat tepat ke JSON-LD publik.
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: property.district ? `${property.district}, ${property.city}` : property.city,
+      addressCountry: "ID",
+    },
+    offers: {
+      "@type": "Offer",
+      price: property.price,
+      priceCurrency: "IDR",
+      availability: availabilityMap[property.status] ?? "https://schema.org/InStock",
+      seller: { "@id": ORGANIZATION_ID },
+    },
+  };
+}
