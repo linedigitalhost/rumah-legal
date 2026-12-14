@@ -63,8 +63,13 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          # Nilai publik diatur di Settings → Secrets and variables → Actions → Variables
           build-args: |
             NEXT_PUBLIC_SITE_URL=${{ vars.NEXT_PUBLIC_SITE_URL || 'https://rumahlegal.com' }}
+            NEXT_PUBLIC_WHATSAPP_NUMBER=${{ vars.NEXT_PUBLIC_WHATSAPP_NUMBER }}
+            NEXT_PUBLIC_CONTACT_PHONE=${{ vars.NEXT_PUBLIC_CONTACT_PHONE }}
+            NEXT_PUBLIC_CONTACT_EMAIL=${{ vars.NEXT_PUBLIC_CONTACT_EMAIL }}
+            NEXT_PUBLIC_OFFICE_HOURS=${{ vars.NEXT_PUBLIC_OFFICE_HOURS || 'Senin–Jumat, 08.00–16.00 WITA' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

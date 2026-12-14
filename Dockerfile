@@ -21,9 +21,17 @@ RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 # ── build: generate Prisma Client + next build ──
 FROM base AS build
 WORKDIR /app
-# URL publik dimasukkan ke metadata saat build
+# Nilai publik (URL, kontak) dimasukkan saat build — halaman di-prerender
 ARG NEXT_PUBLIC_SITE_URL=https://rumahlegal.com
-ENV NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL}
+ARG NEXT_PUBLIC_WHATSAPP_NUMBER=""
+ARG NEXT_PUBLIC_CONTACT_PHONE=""
+ARG NEXT_PUBLIC_CONTACT_EMAIL=""
+ARG NEXT_PUBLIC_OFFICE_HOURS="Senin–Jumat, 08.00–16.00 WITA"
+ENV NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL} \
+    NEXT_PUBLIC_WHATSAPP_NUMBER=${NEXT_PUBLIC_WHATSAPP_NUMBER} \
+    NEXT_PUBLIC_CONTACT_PHONE=${NEXT_PUBLIC_CONTACT_PHONE} \
+    NEXT_PUBLIC_CONTACT_EMAIL=${NEXT_PUBLIC_CONTACT_EMAIL} \
+    NEXT_PUBLIC_OFFICE_HOURS=${NEXT_PUBLIC_OFFICE_HOURS}
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npx prisma generate && npm run build

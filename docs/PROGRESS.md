@@ -17,7 +17,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 0.4 Setup Next.js
 - [x] 0.5 Docker & docker-compose
 - [x] 0.6 CI GitHub Actions
-- [ ] 0.7 Layout dasar
+- [x] 0.7 Layout dasar
 - [ ] 0.8 Seed data
 
 ### Tahap 1 — Company Profile
@@ -50,6 +50,12 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · T0.7 · claude-code (Opus)
+- Selesai: grup rute `(public)` dengan layout (skip link, header, footer, tombol WhatsApp); header lengket (bayangan saat scroll), menu desktop dengan penanda aktif, menu mobile (shadcn Sheet); footer navy 4 kolom + nomor SK AHU; halaman 404 bermerek; wordmark sementara; `src/lib/site.ts` (identitas, kontak, menu); varian Button merek `gold`, `outline-navy`, `outline-light`, ukuran `cta` (44px).
+- Diverifikasi: format, lint, typecheck, build lulus; tangkapan layar desktop/mobile/404 dengan Chromium headless; HTML beranda berisi `aria-current="page"` pada Beranda; `/tidak-ada` → status 404; link wa.me terbentuk.
+- Keputusan: komponen yang memakai `usePathname` dibungkus `<Suspense>` dengan fallback tanpa penanda aktif (wajib di Next 16 + Cache Components). Kontak (`NEXT_PUBLIC_*`) tertanam saat build → diatur lewat GitHub Variables; nanti bisa dipindah ke tabel `Setting`.
+- Belum: halaman Layanan/Properti/Artikel/Tentang/Kontak (Tahap 1) — menu sudah mengarah ke sana dan sementara berakhir di 404.
 
 ### 2026-12-14 · T0.6 · claude-code (Opus)
 - Selesai: `.github/workflows/publish.yml` (image amd64+arm64 ke ghcr.io; tag `main`/`sha-*` dari main, `X.Y.Z`/`X.Y`/`latest` dari tag `v*`); CI diperkuat: job Docker build, cek PDF, dan cek skema Prisma vs migrasi memakai Postgres sementara. Actions dinaikkan ke versi mayor terbaru (checkout/setup-node v7, docker/* v4–v7).
