@@ -6,7 +6,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 
 | Task | Agent | Model | Branch | Mulai |
 |------|-------|-------|--------|-------|
-| — (Tahap 4 selesai 4.1–4.6) | antigravity | Gemini 4 Hydrogen High | `feat/t4.1-cms-artikel` → `feat/t4.6-artikel-awal` | 2026-12-14 |
+| Tahap 5 (5.1–5.5), berurutan | antigravity | Gemini 4 Hydrogen High | `feat/t5.1-invoice` → `feat/t5.5-booking` | 2026-12-14 |
 
 > **Tahap 0 selesai (14-12-2026).** Branch bertumpuk `feat/t0.1-arsitektur` → … → `feat/t0.8-seed`, merge berurutan. Tahap 1 boleh dikerjakan paralel sesuai PLANNING.md setelah t0.1–t0.8 masuk `main`.
 
@@ -43,6 +43,34 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [ ] 6.1 E2E · [ ] 6.2 Unit test · [ ] 6.3 Security review · [ ] 6.4 Performa · [ ] 6.5 Produksi CasaOS · [ ] 6.6 Panduan
 
 ## Log Serah Terima
+
+### 2026-12-14 · Serah terima Tahap 5 (5.1–5.5) · claude-code → antigravity
+Pemilik meminta seluruh Tahap 5 dikerjakan dalam satu perintah, **tetap berurutan**: 5.1 → 5.2 → 5.3 → 5.4 → 5.5.
+
+**Persetujuan pemilik (tidak perlu bertanya lagi):**
+- Keputusan produk di bawah disetujui. Untuk hal lain yang belum diputuskan, pilih yang paling aman, catat di Pertanyaan Terbuka, lalu lanjut.
+- Boleh menambah dependensi yang diperlukan (sebutkan alasannya di PR) dan migrasi Prisma yang **hanya menambah** (tanpa menghapus atau mengubah arti kolom lama).
+- Boleh commit, push branch, dan membuat PR. GitHub Issue tidak wajib untuk tahap ini.
+
+**Tidak termasuk persetujuan:** merge ke `main`, deploy, mengubah apa pun di `/DATA/AppData/rumah-legal/` atau container produksi (mesin ini juga server produksi), membuat akun di layanan luar, memakai kunci atau mode pembayaran asli, dan menghapus data.
+
+**Aturan urutan:**
+- Satu branch per task, bertumpuk: `feat/t5.1-invoice` (sudah ada) → `feat/t5.2-transfer-manual` → `feat/t5.3-payment-gateway` → `feat/t5.4-statistik` → `feat/t5.5-booking`.
+- Lanjut hanya setelah `format:check`, `lint`, `typecheck`, `test`, `build`, `build:seed` lulus, alur diuji di browser dengan database uji terpisah, `docs/PROGRESS.md` dicentang dengan entri log, commit, dan push. Bila tidak bisa diluluskan, **berhenti** dan catat di log.
+- Node tidak terpasang di host; jalankan npm lewat Docker `node:24-slim`.
+- Aturan lapisan, zod di server, cek sesi **dan** peran (termasuk kepemilikan data klien), serta `recordActivity` berlaku untuk semua task.
+
+**5.1 Invoice (C-06):** `ADMIN`/`SUPER_ADMIN` menerbitkan invoice per order; nominal awal dari `priceSnapshot`, boleh diubah, harus > 0; tidak terbit otomatis. Nomor `INV/RLI/YYYY/MM/NNNN` lewat `Counter` dan aman dari balapan. Jatuh tempo default 7 hari. Tanpa PPN (status PKP belum diketahui). Status `DRAFT → ISSUED → PAID/VOID`; batalkan dengan `VOID`, jangan hapus. PDF diunduh admin dan klien pemilik order saja; `DIRECTOR` hanya melihat. Identitas perusahaan dari data yang ada; jangan mengarang NIB, NPWP, atau alamat.
+
+**5.2 Transfer manual (C-06):** rekening tujuan disimpan di `Setting` dan diisi admin. **Jangan mengarang nomor rekening**; bila kosong, tampilkan ajakan menghubungi kami. Klien mengunggah bukti ke penyimpanan privat dengan validasi yang sama seperti dokumen order. Hanya admin yang menandai `PAID` atau menolak dengan alasan. Kirim email pada terbit, diterima, dan ditolak.
+
+**5.3 Payment gateway:** Midtrans Snap mode sandbox, kunci lewat env (tambahkan ke `.env.example`). Tanpa kunci, fitur tersembunyi. Webhook wajib memeriksa tanda tangan, nominal, dan nomor invoice, idempoten, dan tidak mempercayai redirect dari browser. Uji dengan webhook tiruan. Tier A: tandai di PR agar ditinjau agent lain sebelum merge.
+
+**5.4 Statistik (A-07):** order per status, pendapatan `PAID` per bulan, dan lead per bulan untuk `ADMIN`, `SUPER_ADMIN`, `DIRECTOR` (baca saja). Grafik CSS/SVG tanpa dependensi baru.
+
+**5.5 Booking (C-07):** model baru (migrasi tambah). Admin membuka slot, klien memesan dan membatalkan miliknya sendiri. Satu slot satu pemesan, dijaga di database. Waktu ditampilkan dalam WITA (`Asia/Makassar`). Notifikasi email.
+
+**Selesai bila:** kelima task dicentang, tiap branch ter-push, dan PR dibuat (belum di-merge).
 
 ### 2026-12-14 · Audit Tahap 4 · claude-code (Sonnet)
 - Branch `fix/t4.7-audit-tahap4` (di atas `feat/t4.6-artikel-awal`, sehingga memuat seluruh 4.1–4.6). Hasil Antigravity lulus lint, typecheck, format, test, dan build sebelum diperbaiki.
