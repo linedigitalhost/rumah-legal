@@ -86,12 +86,14 @@ Status order hanya diubah lewat `orderService.transition()`.
 | `navy-700` | `#1C3557` |
 | `gold-500` (aksen) | `#B8975A` |
 | `gold-300` | `#D9C49A` |
+| `gold-700` (teks emas di latar terang) | `#86672F` |
 | `ivory` (latar) | `#F8F5EF` |
 | `charcoal` (teks) | `#1F2328` |
 | `slate` (teks sekunder) | `#5B6573` |
 | `success` / `warning` / `danger` | `#2E7D5B` / `#B7791F` / `#9B2C2C` |
 
 Heading: Playfair Display (serif). Isi: Inter. Gunakan token Tailwind, **bukan** hex langsung di komponen.
+Token lengkap: `src/styles/theme.css` · Aturan: [docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md). `gold-500` **tidak boleh** untuk teks di latar terang.
 Gaya: elegan, banyak ruang kosong, aksen garis emas tipis, animasi halus. Kontras WCAG AA.
 
 ## 8. Keamanan & Privasi (tidak bisa ditawar)

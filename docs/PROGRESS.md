@@ -11,9 +11,9 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 ## Checklist Tahap
 
 ### Tahap 0 — Fondasi
-- [ ] 0.1 Arsitektur & ADR
-- [ ] 0.2 Skema database Prisma
-- [ ] 0.3 Design system
+- [x] 0.1 Arsitektur & ADR
+- [x] 0.2 Skema database Prisma
+- [x] 0.3 Design system
 - [ ] 0.4 Setup Next.js
 - [ ] 0.5 Docker & docker-compose
 - [ ] 0.6 CI GitHub Actions
@@ -50,6 +50,13 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · T0.1–T0.3 · claude-code (Opus)
+- Selesai: docs/ARCHITECTURE.md + ADR 0001–0006; prisma/schema.prisma (25 model, valid di Prisma 7), prisma.config.ts, .env.example, docs/DATABASE.md; src/styles/theme.css, docs/DESIGN-SYSTEM.md, docs/design/preview.html.
+- Belum: T0.4–T0.8. T0.4 harus mengimpor `src/styles/theme.css` dari `globals.css` dan memuat font Playfair Display + Inter via next/font (`--font-playfair`, `--font-inter`).
+- File disentuh: docs/, prisma/, prisma.config.ts, .env.example, src/styles/theme.css, AGENTS.md, .gitignore, CI (Node 24).
+- Keputusan: Better Auth (bukan Auth.js); file di volume lokal lewat StorageDriver (bukan MinIO); Prisma dikunci ke v7 (v8 masih RC); waktu tampil WITA; emas #B8975A tidak boleh untuk teks di latar terang (pakai gold-700/800).
+- Masalah diketahui: Node.js belum terpasang di mesin pengembang (pakai container node:24); push dari sesi Claude Code belum punya kredensial GitHub; image node:24-slim butuh openssl untuk Prisma.
 
 ### 2026-12-14 · Persiapan repo · claude-code (Opus)
 - Selesai: PRD, planning bertahap dengan padanan model 3 agent, AGENTS.md, alur kerja multi-agent, template GitHub.
