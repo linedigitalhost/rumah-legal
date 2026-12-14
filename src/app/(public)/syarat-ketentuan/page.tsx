@@ -3,14 +3,16 @@ import Link from "next/link";
 
 import { type LegalSection, LegalDocument } from "@/components/public/legal-document";
 import { company } from "@/lib/site";
+import { pageMetadata } from "@/lib/seo";
 
 // RANCANGAN — wajib ditinjau tim hukum Rumah Legal sebelum situs diluncurkan
 // (docs/PROGRESS.md, Pertanyaan Terbuka).
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Syarat & Ketentuan",
   description: `Syarat dan ketentuan penggunaan situs serta layanan ${company.name}.`,
-};
+  path: "/syarat-ketentuan",
+});
 
 const UPDATED = "14 Desember 2026";
 

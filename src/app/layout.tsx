@@ -32,6 +32,8 @@ export const metadata: Metadata = {
     locale: "id_ID",
     siteName: "Rumah Legal Indonesia",
   },
+  twitter: { card: "summary_large_image" },
+  formatDetection: { telephone: false },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -18,11 +18,13 @@ import { PageHero } from "@/components/public/page-hero";
 import { SectionHeading } from "@/components/public/section-heading";
 import { company } from "@/lib/site";
 import { listTeamMembers } from "@/server/services/content";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Tentang Kami",
   description: `Profil, visi-misi, dan legalitas ${company.name} — perseroan terbatas berkedudukan di Banjarmasin, disahkan dengan SK ${company.legal.skAhu}.`,
-};
+  path: "/tentang",
+});
 
 // Visi & misi: RANCANGAN — menunggu konfirmasi pemilik (docs/PROGRESS.md, Pertanyaan Terbuka).
 const vision =

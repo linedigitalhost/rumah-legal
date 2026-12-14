@@ -7,12 +7,16 @@ import { ConsultCta } from "@/components/public/consult-cta";
 import { PageHero } from "@/components/public/page-hero";
 import { Paragraphs } from "@/components/shared/paragraphs";
 import { listFaqs } from "@/server/services/content";
+import { JsonLd } from "@/components/shared/json-ld";
+import { pageMetadata } from "@/lib/seo";
+import { faqLd } from "@/lib/structured-data";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Pertanyaan Umum (FAQ)",
   description:
     "Jawaban atas pertanyaan yang sering diajukan tentang layanan Rumah Legal Indonesia.",
-};
+  path: "/faq",
+});
 
 export default function FaqPage() {
   return (
@@ -47,19 +51,22 @@ async function FaqList() {
   }
   // <details> bawaan browser: bisa dibuka dengan keyboard dan tetap berfungsi tanpa JavaScript.
   return (
-    <div className="divide-y divide-line rounded-lg border border-line bg-white">
-      {faqs.map((f) => (
-        <details key={f.id} className="group p-6 [&_summary::-webkit-details-marker]:hidden">
-          <summary className="flex cursor-pointer list-none items-start justify-between gap-6 rounded-sm text-lg font-medium text-navy-900 focus-visible:ring-3 focus-visible:ring-gold-500/50 focus-visible:outline-none">
-            {f.question}
-            <Plus
-              aria-hidden
-              className="mt-1 size-5 shrink-0 text-gold-700 transition-transform duration-300 group-open:rotate-45"
-            />
-          </summary>
-          <Paragraphs text={f.answer} className="mt-4 space-y-3 leading-relaxed text-slate" />
-        </details>
-      ))}
-    </div>
+    <>
+      <JsonLd data={faqLd(faqs)} />
+      <div className="divide-y divide-line rounded-lg border border-line bg-white">
+        {faqs.map((f) => (
+          <details key={f.id} className="group p-6 [&_summary::-webkit-details-marker]:hidden">
+            <summary className="flex cursor-pointer list-none items-start justify-between gap-6 rounded-sm text-lg font-medium text-navy-900 focus-visible:ring-3 focus-visible:ring-gold-500/50 focus-visible:outline-none">
+              {f.question}
+              <Plus
+                aria-hidden
+                className="mt-1 size-5 shrink-0 text-gold-700 transition-transform duration-300 group-open:rotate-45"
+              />
+            </summary>
+            <Paragraphs text={f.answer} className="mt-4 space-y-3 leading-relaxed text-slate" />
+          </details>
+        ))}
+      </div>
+    </>
   );
 }

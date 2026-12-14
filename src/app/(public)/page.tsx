@@ -23,16 +23,22 @@ import { Button } from "@/components/ui/button";
 import { company } from "@/lib/site";
 import { listCategories, listFeaturedPackages } from "@/server/services/catalog";
 import { listTestimonials } from "@/server/services/content";
+import { JsonLd } from "@/components/shared/json-ld";
+import { pageMetadata } from "@/lib/seo";
+import { organizationLd, websiteLd } from "@/lib/structured-data";
 
-export const metadata: Metadata = {
-  title: { absolute: "Rumah Legal Indonesia — Konsultan Hukum, Pajak, Bisnis & Properti" },
+export const metadata: Metadata = pageMetadata({
+  title: "Rumah Legal Indonesia — Konsultan Hukum, Pajak, Bisnis & Properti",
   description:
     "PT Rumah Legal Indonesia di Banjarmasin: pendirian PT/CV, perizinan OSS, merek, konsultasi pajak dan bisnis, serta legalitas properti. Biaya jelas sebelum pekerjaan dimulai.",
-};
+  path: "/",
+  absoluteTitle: true,
+});
 
 export default function HomePage() {
   return (
     <>
+      <JsonLd data={[organizationLd(), websiteLd()]} />
       <Hero />
       <ServicesSection />
       <WhyUsSection />
