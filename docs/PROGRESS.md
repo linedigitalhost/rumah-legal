@@ -6,7 +6,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 
 | Task | Agent | Model | Branch | Mulai |
 |------|-------|-------|--------|-------|
-| — | — | — | — | — |
+| 4.1 CMS artikel | antigravity | Gemini 4 Hydrogen High | `feat/t4.1-cms-artikel` | 2026-12-14 |
 
 > **Tahap 0 selesai (14-12-2026).** Branch bertumpuk `feat/t0.1-arsitektur` → … → `feat/t0.8-seed`, merge berurutan. Tahap 1 boleh dikerjakan paralel sesuai PLANNING.md setelah t0.1–t0.8 masuk `main`.
 
@@ -34,7 +34,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 3.5 Admin order · [x] 3.6 Email · [x] 3.7 Cek status · [x] 3.8 Template email · [x] 3.9 Audit akses
 
 ### Tahap 4 — Konten & Properti
-- [ ] 4.1 CMS artikel · [ ] 4.2 Blog · [ ] 4.3 CRUD properti · [ ] 4.4 Listing · [ ] 4.5 CMS lain · [ ] 4.6 Artikel awal
+- [~] 4.1 CMS artikel (antigravity) · [ ] 4.2 Blog · [ ] 4.3 CRUD properti · [ ] 4.4 Listing · [ ] 4.5 CMS lain · [ ] 4.6 Artikel awal
 
 ### Tahap 5 — Pembayaran & Laporan
 - [ ] 5.1 Invoice · [ ] 5.2 Transfer manual · [ ] 5.3 Payment gateway · [ ] 5.4 Statistik · [ ] 5.5 Booking
@@ -45,6 +45,30 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 ## Log Serah Terima
 
 <!-- Entri terbaru di atas. Template:
+### 2026-12-14 · Serah terima T4.1 · claude-code → antigravity
+**Model:** Gemini 4 Hydrogen High.
+
+**Mulai:** `git fetch && git switch feat/t4.1-cms-artikel` (dibuat dari `main` yang sudah memuat Tahap 3).
+
+**Lingkup (PRD A-05, bagian artikel saja):** admin membuat, mengubah, menerbitkan, dan menarik artikel: judul, slug, ringkasan, isi (rich text), kategori (`ArticleCategory`), gambar sampul dan gambar isi, judul & deskripsi SEO.
+- Halaman publik `/artikel` adalah **4.2**, jangan dikerjakan di sini. FAQ, testimoni, tim adalah 4.5.
+- Menu "Konten" sudah ada di `src/components/admin/nav-config.ts` (`/admin/konten`, masih `ready: false`); hanya `ADMIN` dan `SUPER_ADMIN`.
+- Skema `Article` sudah ada: `contentJson` (dokumen Tiptap) dan `contentHtml` (HTML tersanitasi). Jangan ubah skema tanpa alasan yang ditulis di PR.
+- Dependensi baru (Tiptap, sanitizer, pengolah gambar) boleh, sebutkan alasannya di PR.
+
+**Keamanan, wajib:**
+- `contentHtml` dibuat **di server** dari isi yang sudah divalidasi, lalu disanitasi dengan daftar izin. Jangan percaya HTML kiriman browser. Tolak tautan `javascript:`/`data:`. Uji dengan muatan XSS.
+- Gambar publik (ADR 0004): `StoredFile` dengan `visibility: PUBLIC`, jenis ditentukan dari isi file (`src/lib/files.ts`), hanya JPG/PNG (tanpa SVG), dikonversi ke WebP, metadata EXIF dibuang.
+- `/api/files/[id]` sekarang hanya melayani dokumen order dan mewajibkan sesi. Tambahkan jalur untuk file `PUBLIC` tanpa melonggarkan apa pun untuk file `PRIVATE`, lalu uji ulang: tamu tetap 401 dan klien lain tetap 404 pada dokumen order.
+- `next.config.ts` memasang `Cache-Control: private, no-store` untuk semua `/api/files/*`. Aturan itu akan menimpa cache panjang gambar publik; sesuaikan tanpa membuat dokumen privat ikut di-cache.
+- Setiap halaman, action, dan service memakai `requireRole` (termasuk 2FA). Argumen server action bisa dipalsukan: periksa tipe id (`assertId` di `order-core.ts` sebagai contoh). Catat aksi di `ActivityLog` dan tambahkan labelnya di `/admin/aktivitas`.
+
+**Sudah tersedia, pakai ulang:** `getStorage()` (`src/server/storage`), `FileSizeInput` (`src/components/shared`, cegah galat file besar; batas body 11 MB), `clampPage` (`src/lib/pagination.ts`), `usePreservedActionState`, pola CRUD di `catalog-admin.service.ts` (termasuk `updateTag` setelah menyimpan).
+
+**Jangan sentuh** stack yang sedang berjalan (`/DATA/AppData/rumah-legal`, kontainer `rumah-legal-*`) dan database-nya.
+
+**Selesai bila:** `npm run lint && npm run typecheck && npm run format:check && npm test && npm run build` lulus; uji browser: buat artikel bergambar, terbitkan, tarik, muatan XSS tidak jalan, `STAFF` dan klien ditolak, tampilan 390px; `docs/PROGRESS.md` diperbarui. Commit dengan trailer `Agent: antigravity`, push, **jangan merge**.
+
 ### 2026-12-14 · Audit T3.4–T3.9 · claude-code (Sonnet)
 - Branch `fix/t3.9-audit-tahap3` (di atas `feat/t3.9-audit-akses`). Ditinjau: kode 3.3–3.9. Hak akses order, dokumen, dan catatan internal: tidak ditemukan kebocoran.
 - Diperbaiki (terbukti di browser pada build asli): unggahan di atas 11 MB membuat halaman galat; pesan sukses hilang setelah status menjadi Perlu Perbaikan/Selesai; draf yang dibatalkan tampil sebagai "pengajuan berhasil" dan muncul di cek status publik; nomor halaman raksasa membuat halaman admin galat.
