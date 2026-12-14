@@ -17,6 +17,8 @@ import {
 import { getAuth } from "@/server/auth";
 import { allowAttempt, authErrorCode, GENERIC_ERROR, TOO_MANY } from "@/server/auth/action-utils";
 import { db } from "@/server/db";
+import { clientIp } from "@/server/rate-limit";
+import { recordActivity } from "@/server/services/audit";
 
 function str(formData: FormData, key: string) {
   return String(formData.get(key) ?? "");
@@ -40,6 +42,8 @@ export async function signInAction(_prev: FormState, formData: FormData): Promis
   if (!parsed.success) return invalid(fieldErrors(parsed.error), values);
   const { email, password } = parsed.data;
 
+  const reqHeaders = await headers();
+  const ip = clientIp(reqHeaders);
   const allowed = await allowAttempt("signin", {
     perIp: 20,
     perSubject: 8,
@@ -54,14 +58,37 @@ export async function signInAction(_prev: FormState, formData: FormData): Promis
     const result = await getAuth().api.signInEmail({
       // callbackURL dipakai tautan verifikasi yang dikirim ulang.
       body: { email, password, callbackURL: "/masuk?terverifikasi=1" },
-      headers: await headers(),
+      headers: reqHeaders,
     });
-    target =
-      "twoFactorRedirect" in result
-        ? `/masuk/dua-langkah?next=${encodeURIComponent(safeNextPath(next, ""))}`
-        : await homeFor(result.user.id, next);
+    if ("twoFactorRedirect" in result) {
+      const candidate = await db.user.findUnique({ where: { email }, select: { id: true } });
+      await recordActivity({
+        actorId: candidate?.id ?? null,
+        action: "auth.signin_2fa_challenge",
+        entityType: "User",
+        entityId: candidate?.id ?? "unknown",
+        ipAddress: ip,
+      });
+      target = `/masuk/dua-langkah?next=${encodeURIComponent(safeNextPath(next, ""))}`;
+    } else {
+      await recordActivity({
+        actorId: result.user.id,
+        action: "auth.signin_success",
+        entityType: "User",
+        entityId: result.user.id,
+        ipAddress: ip,
+      });
+      target = await homeFor(result.user.id, next);
+    }
   } catch (error) {
     const code = authErrorCode(error);
+    await recordActivity({
+      action: "auth.signin_failed",
+      entityType: "User",
+      entityId: "auth",
+      metadata: { code: code ?? "INTERNAL_ERROR" },
+      ipAddress: ip,
+    });
     if (code === "EMAIL_NOT_VERIFIED") {
       return {
         status: "error",
@@ -79,6 +106,48 @@ export async function signInAction(_prev: FormState, formData: FormData): Promis
   redirect(target);
 }
 
+/**
+ * Hapus akun CLIENT yang belum terverifikasi dan belum memiliki riwayat agar pihak lain
+ * tidak bisa mengunci email seseorang dengan mendaftar lebih dulu sebelum verifikasi.
+ */
+async function cleanupUnverifiedClientSignup(email: string) {
+  const stale = await db.user.findUnique({
+    where: { email },
+    select: {
+      id: true,
+      role: true,
+      emailVerified: true,
+      _count: {
+        select: {
+          ordersAsClient: true,
+          leadsAssigned: true,
+          orderNotes: true,
+          statusChanges: true,
+          uploadedFiles: true,
+        },
+      },
+      activityLogs: {
+        where: { action: { not: "auth.signup" } },
+        take: 1,
+        select: { id: true },
+      },
+    },
+  });
+  if (
+    stale &&
+    !stale.emailVerified &&
+    stale.role === "CLIENT" &&
+    stale._count.ordersAsClient === 0 &&
+    stale._count.leadsAssigned === 0 &&
+    stale._count.orderNotes === 0 &&
+    stale._count.statusChanges === 0 &&
+    stale._count.uploadedFiles === 0 &&
+    stale.activityLogs.length === 0
+  ) {
+    await db.user.delete({ where: { id: stale.id } });
+  }
+}
+
 export async function signUpAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const values = {
     name: str(formData, "name"),
@@ -89,17 +158,31 @@ export async function signUpAction(_prev: FormState, formData: FormData): Promis
   if (!parsed.success) return invalid(fieldErrors(parsed.error), values);
   const { name, email, password } = parsed.data;
 
+  const reqHeaders = await headers();
+  const ip = clientIp(reqHeaders);
   if (!(await allowAttempt("signup", { perIp: 5, minutes: 60 }))) {
     return { status: "error", message: TOO_MANY, values };
   }
+
   try {
-    await getAuth().api.signUpEmail({
+    await cleanupUnverifiedClientSignup(email);
+    const created = await getAuth().api.signUpEmail({
       body: { name, email, password, callbackURL: "/masuk?terverifikasi=1" },
-      headers: await headers(),
+      headers: reqHeaders,
+    });
+    await recordActivity({
+      actorId: created.user.id,
+      action: "auth.signup",
+      entityType: "User",
+      entityId: created.user.id,
+      ipAddress: ip,
     });
   } catch (error) {
-    console.error("[auth] daftar gagal:", error);
-    return { status: "error", message: GENERIC_ERROR, values };
+    const code = authErrorCode(error);
+    if (code !== "USER_ALREADY_EXISTS" && code !== "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL") {
+      console.error("[auth] daftar gagal:", error);
+      return { status: "error", message: GENERIC_ERROR, values };
+    }
   }
   // Jawaban sama baik email baru maupun sudah terdaftar (tidak membocorkan akun).
   return {
@@ -117,6 +200,8 @@ export async function forgotPasswordAction(
   if (!parsed.success) return invalid(fieldErrors(parsed.error), values);
   const { email } = parsed.data;
 
+  const reqHeaders = await headers();
+  const ip = clientIp(reqHeaders);
   const allowed = await allowAttempt("forgot", {
     perIp: 10,
     perSubject: 3,
@@ -124,10 +209,17 @@ export async function forgotPasswordAction(
     minutes: 15,
   });
   if (!allowed) return { status: "error", message: TOO_MANY, values };
+
   try {
     await getAuth().api.requestPasswordReset({
       body: { email, redirectTo: "/setel-sandi" },
-      headers: await headers(),
+      headers: reqHeaders,
+    });
+    await recordActivity({
+      action: "auth.password_reset_requested",
+      entityType: "User",
+      entityId: "request",
+      ipAddress: ip,
     });
   } catch (error) {
     console.error("[auth] permintaan reset gagal:", error);
@@ -149,12 +241,14 @@ export async function resetPasswordAction(
     confirm: str(formData, "confirm"),
   });
   if (!parsed.success) return invalid(fieldErrors(parsed.error), {});
+  const reqHeaders = await headers();
   if (!(await allowAttempt("reset", { perIp: 10, minutes: 15 }))) {
     return { status: "error", message: TOO_MANY };
   }
   try {
     await getAuth().api.resetPassword({
       body: { token: parsed.data.token, newPassword: parsed.data.password },
+      headers: reqHeaders,
     });
   } catch (error) {
     if (authErrorCode(error)) {
@@ -176,19 +270,37 @@ async function verifySecondFactor(
   const schema = method === "totp" ? totpSchema : backupCodeSchema;
   const parsed = schema.safeParse({ code: str(formData, "code") });
   if (!parsed.success) return invalid(fieldErrors(parsed.error), {});
+  const reqHeaders = await headers();
+  const ip = clientIp(reqHeaders);
   if (!(await allowAttempt("2fa", { perIp: 10, minutes: 15 }))) {
     return { status: "error", message: TOO_MANY };
   }
   let target: string;
   try {
-    const request = { body: { code: parsed.data.code }, headers: await headers() };
+    const request = { body: { code: parsed.data.code }, headers: reqHeaders };
     const result =
       method === "totp"
         ? await getAuth().api.verifyTOTP(request)
         : await getAuth().api.verifyBackupCode(request);
+    await recordActivity({
+      actorId: result.user.id,
+      action: "auth.2fa_success",
+      entityType: "User",
+      entityId: result.user.id,
+      metadata: { method },
+      ipAddress: ip,
+    });
     target = await homeFor(result.user.id, str(formData, "next"));
   } catch (error) {
-    if (authErrorCode(error)) {
+    const code = authErrorCode(error);
+    await recordActivity({
+      action: "auth.2fa_failed",
+      entityType: "User",
+      entityId: "auth",
+      metadata: { method, code: code ?? "INTERNAL_ERROR" },
+      ipAddress: ip,
+    });
+    if (code) {
       return {
         status: "error",
         message: "Kode tidak valid atau sesi verifikasi habis. Coba lagi, atau masuk ulang.",

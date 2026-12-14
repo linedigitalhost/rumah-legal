@@ -9,6 +9,8 @@ import { twoFactor } from "better-auth/plugins";
 import { PASSWORD_MIN } from "@/lib/validation/auth";
 import { db } from "@/server/db";
 import { sendMail } from "@/server/email/mailer";
+import { clientIp } from "@/server/rate-limit";
+import { recordActivity } from "@/server/services/audit";
 
 // Konfigurasi Better Auth (ADR 0003). Dibuat saat pertama dipakai agar `next build`
 // tidak membutuhkan BETTER_AUTH_SECRET.
@@ -52,8 +54,15 @@ function createAuth() {
         });
       },
       // Tautan reset hanya sampai ke pemilik email → sekaligus membuktikan email.
-      onPasswordReset: async ({ user }) => {
+      onPasswordReset: async ({ user }, request) => {
         await db.user.update({ where: { id: user.id }, data: { emailVerified: true } });
+        await recordActivity({
+          actorId: user.id,
+          action: "auth.password_reset",
+          entityType: "User",
+          entityId: user.id,
+          ipAddress: request ? clientIp(request.headers) : null,
+        });
       },
     },
 
@@ -63,6 +72,15 @@ function createAuth() {
       // Tidak login otomatis: semua sesi harus lewat halaman masuk (dan 2FA bila aktif).
       autoSignInAfterVerification: false,
       expiresIn: 60 * 60 * 24,
+      afterEmailVerification: async (user, request) => {
+        await recordActivity({
+          actorId: user.id,
+          action: "auth.email_verified",
+          entityType: "User",
+          entityId: user.id,
+          ipAddress: request ? clientIp(request.headers) : null,
+        });
+      },
       sendVerificationEmail: async ({ user, url }) => {
         void sendMail({
           to: user.email,
@@ -73,7 +91,9 @@ function createAuth() {
             "Buka tautan berikut untuk memverifikasi email Anda (berlaku 24 jam):",
             url,
             "",
-            "Bila Anda tidak mendaftar, abaikan email ini.",
+            "PERHATIAN: Jika Anda TIDAK merasa mendaftar di Rumah Legal Indonesia,",
+            "JANGAN buka tautan di atas dan abaikan email ini. Membuka tautan akan",
+            "mengaktifkan akun dengan kata sandi yang dimasukkan saat pendaftaran tersebut.",
           ].join("\n"),
         });
       },

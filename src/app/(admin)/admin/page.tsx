@@ -25,8 +25,8 @@ export default function AdminHomePage() {
 }
 
 async function AdminHome() {
-  const user = await requireRole();
-  const { stats, recentLeads } = await getDashboard(user);
+  await requireRole();
+  const { stats, recentLeads } = await getDashboard();
   return (
     <>
       <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
