@@ -34,7 +34,7 @@ ENV NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL} \
     NEXT_PUBLIC_OFFICE_HOURS=${NEXT_PUBLIC_OFFICE_HOURS}
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN npx prisma generate && npm run build
+RUN npx prisma generate && npm run build && npm run build:seed
 
 # ── migrate-tools: Prisma CLI minimal untuk `migrate deploy` di produksi ──
 FROM base AS migrate-tools
@@ -55,6 +55,8 @@ ENV NODE_ENV=production \
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
+# Seed data awal: docker compose exec app node seed.mjs
+COPY --from=build --chown=node:node /app/dist/seed.mjs ./seed.mjs
 COPY --from=migrate-tools /opt/migrate /opt/migrate
 COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 

@@ -71,6 +71,19 @@ Pantau di tab **Actions** repo. Setelah hijau, update CasaOS (lihat bagian *Upda
 
 > Bisa juga lewat dashboard CasaOS: **App Store → Custom Install → Import** `docker-compose.yml`, lalu isi variabel yang sama.
 
+## Data Awal (Seed)
+
+Setelah pemasangan pertama, isi kategori layanan (sesuai KBLI akta), contoh paket & syarat dokumen, FAQ, kategori artikel, dan pengaturan:
+
+```bash
+docker compose exec -e SEED_SUPER_ADMIN_EMAIL=email-admin@domain.com app node seed.mjs
+```
+
+- **Aman diulang**: data yang sudah ada dilewati, sehingga perubahan admin tidak tertimpa.
+- Menimpa dengan data bawaan (hati-hati): tambahkan `-e SEED_FORCE_UPDATE=true`.
+- `SEED_SUPER_ADMIN_EMAIL` membuat akun SUPER_ADMIN **tanpa sandi**; sandi disetel lewat "Lupa sandi" setelah fitur login aktif (Tahap 2).
+- Semua harga paket bernilai 0 → tampil **"Hubungi kami"** sampai harga resmi diisi.
+
 ## Update Versi
 
 ```bash

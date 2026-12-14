@@ -22,6 +22,8 @@ npm ci                    # sekaligus menjalankan prisma generate
 npm run dev               # http://localhost:3000
 ```
 
+Isi data awal: `npm run db:migrate` lalu `npm run db:seed` (aman diulang).
+
 Pemeriksaan sebelum PR: `npm run check` (lint + typecheck + build) dan `npm run format:check`.
 
 Tanpa Node.js terpasang, jalankan perintah yang sama di container:

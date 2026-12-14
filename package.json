@@ -16,7 +16,8 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "build:seed": "esbuild prisma/seed.ts --bundle --platform=node --format=esm --external:pg --external:@prisma/client --outfile=dist/seed.mjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
@@ -42,6 +43,7 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "esbuild": "0.28.2",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "prettier": "^3.10.3",
