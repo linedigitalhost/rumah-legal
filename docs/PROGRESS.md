@@ -31,7 +31,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 
 ### Tahap 3 — Portal Klien & Order
 - [x] 3.1 State machine · [x] 3.2 Upload aman · [x] 3.3 Form order · [x] 3.4 Dashboard klien
-- [ ] 3.5 Admin order · [ ] 3.6 Email · [ ] 3.7 Cek status · [ ] 3.8 Template email · [ ] 3.9 Audit akses
+- [x] 3.5 Admin order · [ ] 3.6 Email · [ ] 3.7 Cek status · [ ] 3.8 Template email · [ ] 3.9 Audit akses
 
 ### Tahap 4 — Konten & Properti
 - [ ] 4.1 CMS artikel · [ ] 4.2 Blog · [ ] 4.3 CRUD properti · [ ] 4.4 Listing · [ ] 4.5 CMS lain · [ ] 4.6 Artikel awal
@@ -52,6 +52,12 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · T3.5 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: manajemen order admin (`/admin/order`, `/admin/order/[id]`) + aktivasi menu `Order` (`ready: true`) di `src/components/admin/nav-config.ts`. Mendukung daftar order dengan tab status + jumlah, pencarian kode/klien/layanan, filter penanggung jawab, paginasi (20/halaman), kartu mobile + tabel desktop, penugasan staf (`ADMIN`/`SUPER_ADMIN`), transisi status berbasis `availableTransitions(actor, order)` via `orderService.transition()`, unggah/arsip dokumen hasil (`documentService`, `kind: "RESULT"` khusus saat `IN_PROGRESS`), catatan internal tim (`OrderNote`), ringkasan formulir & unduh berkas persyaratan klien, serta riwayat status.
+- Keamanan & integritas: semua halaman, server action, dan service di `order-admin.service.ts` memanggil `requireRole()` dan `orderScope(actor)` (`STAFF` hanya mengakses order yang ditugaskan padanya; `DIRECTOR` mode lihat tanpa mutasi; penugasan dibatasi `ADMIN`/`SUPER_ADMIN` dengan kunci baris `FOR UPDATE`); catatan internal `OrderNote` ditandai jelas tidak tampil ke klien dan tidak dicatat ke `ActivityLog`; form penugasan & status memakai `usePreservedActionState` agar `<select>` tidak ter-reset.
+- File disentuh: `src/lib/validation/order.ts`, `src/server/services/order-admin.service.ts`, `src/app/(admin)/admin/order/actions.ts`, `src/app/(admin)/admin/order/page.tsx`, `src/app/(admin)/admin/order/[id]/page.tsx`, `src/components/admin/orders/order-admin-forms.tsx`, `src/components/admin/nav-config.ts`, `docs/PROGRESS.md`.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (19/19 lulus), dan `npm run build` (39 rute) lulus. Uji browser lokal (`prisma dev` + `next start`): `SUPER_ADMIN` cek daftar `/admin/order`, tugaskan `RLI-2612-0002` ke `Staf Satu` (retensi `<select>`), tambah catatan internal `"Catatan internal T3.5"`, ubah status `Verifikasi → Diproses`, penolakan selesai tanpa file hasil (`"Unggah dokumen hasil sebelum menyelesaikan order."`), unggah `hasil-cv.pdf`, ubah ke `Selesai` dengan catatan publik; tampilan mobile `390x844` tanpa overflow horizontal; `STAFF` hanya melihat order yang ditugaskan (`RLI-2612-0002`) dan ditolak (`"Order tidak ditemukan"`) pada order tidak ditugaskan (`RLI-2612-0004`); `klien1` melihat `hasil-cv.pdf` dan catatan publik tanpa melihat catatan internal; nol error konsol.
 
 ### 2026-12-14 · T3.4 · antigravity (Gemini 4 Hydrogen High)
 - Selesai: dashboard portal klien (`/akun` ringkasan status & 5 order terbaru, header navigasi akun di `akun/layout.tsx`, daftar order `/akun/order` dengan filter status & pencarian kode/layanan, serta detail order `/akun/order/[kode]`). Detail menampilkan riwayat progres (`OrderStatusHistory`), ringkasan formulir, unduh berkas persyaratan, unduh dokumen hasil (`COMPLETED` saja, lewat `/api/files/[id]`), alur perbaikan inline saat `NEEDS_REVISION` (edit formulir + unggah syarat + `"Kirim Perbaikan ke Verifikasi"` lewat `orderService.transition({ to: "VERIFYING" })`), dan pembatalan dua langkah saat `DRAFT`/`SUBMITTED`.
