@@ -42,7 +42,8 @@ export default function ClientOrderDetailPage({ params }: Props) {
 }
 
 async function ClientOrderDetailContent({ params }: Pick<Props, "params">) {
-  const user = await requireUser("/akun/order");
+  const { kode } = await params;
+  const user = await requireUser(`/akun/order/${encodeURIComponent(kode)}`);
   if (isStaffRole(user.role)) {
     return (
       <div className="space-y-4 rounded-lg border border-line bg-white p-6 md:p-8">
@@ -57,7 +58,6 @@ async function ClientOrderDetailContent({ params }: Pick<Props, "params">) {
     );
   }
 
-  const { kode } = await params;
   const order = await getClientOrderDetail(kode);
 
   if (!order) {

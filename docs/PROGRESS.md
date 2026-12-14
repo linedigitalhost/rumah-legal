@@ -31,7 +31,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 
 ### Tahap 3 — Portal Klien & Order
 - [x] 3.1 State machine · [x] 3.2 Upload aman · [x] 3.3 Form order · [x] 3.4 Dashboard klien
-- [x] 3.5 Admin order · [x] 3.6 Email · [x] 3.7 Cek status · [x] 3.8 Template email · [ ] 3.9 Audit akses
+- [x] 3.5 Admin order · [x] 3.6 Email · [x] 3.7 Cek status · [x] 3.8 Template email · [x] 3.9 Audit akses
 
 ### Tahap 4 — Konten & Properti
 - [ ] 4.1 CMS artikel · [ ] 4.2 Blog · [ ] 4.3 CRUD properti · [ ] 4.4 Listing · [ ] 4.5 CMS lain · [ ] 4.6 Artikel awal
@@ -52,6 +52,15 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · T3.9 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: audit keamanan & akses data klien Tahap 3 secara menyeluruh, disertai 3 penguatan:
+  1. **Header `Cache-Control: private, no-store` (`next.config.ts`)**: diterapkan pada `/api/files/:path*`, `/akun/:path*`, dan `/admin/:path*` agar respons berdata klien/dokumen/catatan internal tidak tersimpan di cache proxy atau browser.
+  2. **Pelestarian rute tujuan di detail order klien (`src/app/(client)/akun/order/[kode]/page.tsx`)**: memanggil `requireUser("/akun/order/<kode>")` agar tautan email langsung mengarahkan klien kembali ke order bersangkutan setelah login.
+  3. **Halaman Log Aktivitas Sistem (`/admin/aktivitas`, PRD A-08)**: `listActivityLogs()` di `src/server/services/audit.ts` dijaga `requireRole(["SUPER_ADMIN", "ADMIN", "DIRECTOR"])` dengan filter entitas, pencarian, paginasi (30/halaman), kartu mobile + tabel desktop, serta label aksi Bahasa Indonesia tanpa menampilkan data pribadi (`ActivityLog` bebas `formData`, nama file, isi catatan internal, dan PII klien). Menu `"Log Aktivitas"` diaktifkan untuk `ADMIN`, `DIRECTOR`, dan `SUPER_ADMIN` di `nav-config.ts`.
+- File disentuh: `next.config.ts`, `src/app/(client)/akun/order/[kode]/page.tsx`, `src/server/services/audit.ts`, `src/app/(admin)/admin/aktivitas/page.tsx`, `src/components/admin/nav-config.ts`, `docs/PROGRESS.md`.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (24/24 lulus), `npm run build` (41 rute), dan `npm run build:seed` semuanya lulus tanpa `.env`. Uji HTTP (`curl`) & browser (`prisma dev` + `next start`): tamu ke `/api/files/x` (`401`), `/akun/order/RLI-2612-0001` & `/admin/aktivitas` redirect dengan `Cache-Control: private, no-store`; `DIRECTOR` melihat mode lihat pada `/admin/order/[id]` tanpa form mutasi, tidak bisa membuka portal `/akun/order/*`, melihat `/admin/aktivitas?entitas=Order` bebas PII pada desktop maupun `390x844` mobile; `CLIENT` ditolak dari `/admin/order` & `/admin/aktivitas`; nol error konsol.
+- Status Rilis 2: seluruh task Tahap 3 (`3.1`–`3.9`) selesai dan terverifikasi pada rangkaian branch bertumpuk `fix/t2.6-pendaftaran-akun` → … → `feat/t3.9-audit-akses` (siap di-review & di-merge berurutan ke `main`).
 
 ### 2026-12-14 · T3.7 · antigravity (Gemini 4 Hydrogen High)
 - Selesai: halaman publik `/cek-status` (pencarian status order via kode `RLI-YYMM-NNNN`), penambahan tautan `"Cek Status Order"` di footer (`site-footer.tsx`), serta penambahan `/cek-status` di `sitemap.ts`. Pencarian memakai server action (`checkPublicOrderStatusAction`) dengan validasi zod (`orderStatusLookupSchema`) dan `usePreservedActionState` agar kode tetap tertahan di input.
