@@ -54,7 +54,8 @@ Pantau di tab **Actions** repo. Setelah hijau, update CasaOS (lihat bagian *Upda
    - `POSTGRES_PASSWORD` — `openssl rand -base64 24`
    - `BETTER_AUTH_SECRET` — `openssl rand -base64 32`
    - `TUNNEL_TOKEN` — dari Cloudflare Zero Trust (lihat DOMAIN.md langkah 3)
-   - SMTP — bila email sudah siap
+   - `BETTER_AUTH_URL` — alamat publik yang dipakai pengguna (mis. `https://rumahlegal.com`)
+   - SMTP — **wajib agar login berfungsi** (verifikasi email & setel sandi dikirim lewat email)
 3. Bila package ghcr masih **privat**, login sekali di server:
    ```bash
    docker login ghcr.io -u <username-github>
@@ -81,7 +82,7 @@ docker compose exec -e SEED_SUPER_ADMIN_EMAIL=email-admin@domain.com app node se
 
 - **Aman diulang**: data yang sudah ada dilewati, sehingga perubahan admin tidak tertimpa.
 - Menimpa dengan data bawaan (hati-hati): tambahkan `-e SEED_FORCE_UPDATE=true`.
-- `SEED_SUPER_ADMIN_EMAIL` membuat akun SUPER_ADMIN **tanpa sandi**; sandi disetel lewat "Lupa sandi" setelah fitur login aktif (Tahap 2).
+- `SEED_SUPER_ADMIN_EMAIL` membuat akun SUPER_ADMIN **tanpa sandi**; sandi disetel lewat halaman `/lupa-sandi`, lalu aktifkan verifikasi dua langkah saat pertama masuk.
 - Semua harga paket bernilai 0 → tampil **"Hubungi kami"** sampai harga resmi diisi.
 
 ## Update Versi

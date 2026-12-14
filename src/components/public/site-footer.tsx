@@ -58,6 +58,9 @@ export function SiteFooter() {
             <li>
               <FooterLink href="/faq">FAQ</FooterLink>
             </li>
+            <li>
+              <FooterLink href="/masuk">Masuk</FooterLink>
+            </li>
           </ul>
         </nav>
 
