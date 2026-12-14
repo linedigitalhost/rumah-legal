@@ -21,10 +21,12 @@ export function DynamicOrderForm({
   orderId,
   fields,
   initialValues,
+  mode = "wizard",
 }: {
   orderId: string;
   fields: FormFieldDef[];
   initialValues: Record<string, string>;
+  mode?: "wizard" | "revision";
 }) {
   const [state, action, onSubmit, pending] = usePreservedActionState(
     saveOrderFormAction.bind(null, orderId),
@@ -32,6 +34,13 @@ export function DynamicOrderForm({
   );
 
   if (fields.length === 0) {
+    if (mode === "revision") {
+      return (
+        <p className="rounded-lg border border-line bg-white p-5 text-sm text-slate">
+          Paket ini tidak memerlukan isian formulir tambahan.
+        </p>
+      );
+    }
     return (
       <div className="space-y-5 rounded-lg border border-line bg-white p-6">
         <p className="text-sm leading-relaxed text-slate">
@@ -93,28 +102,44 @@ export function DynamicOrderForm({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
-        <Button asChild size="cta" variant="outline">
-          <Link href="/akun/order/baru">Simpan &amp; Lanjutkan Nanti</Link>
-        </Button>
-
-        <div className="flex flex-wrap gap-3">
+        {mode === "revision" ? (
           <Button
             type="submit"
             name="intent"
-            value="stay"
+            value="revision"
             size="cta"
             variant="outline-navy"
             disabled={pending}
           >
             {pending ? <Loader2 aria-hidden className="animate-spin" /> : <Save aria-hidden />}
-            Simpan Draf
+            Simpan Perubahan Formulir
           </Button>
-          <Button type="submit" name="intent" value="next" size="cta" disabled={pending}>
-            {pending && <Loader2 aria-hidden className="animate-spin" />}
-            Simpan &amp; Lanjut ke Dokumen
-            <ArrowRight aria-hidden />
-          </Button>
-        </div>
+        ) : (
+          <>
+            <Button asChild size="cta" variant="outline">
+              <Link href="/akun/order/baru">Simpan &amp; Lanjutkan Nanti</Link>
+            </Button>
+
+            <div className="flex flex-wrap gap-3">
+              <Button
+                type="submit"
+                name="intent"
+                value="stay"
+                size="cta"
+                variant="outline-navy"
+                disabled={pending}
+              >
+                {pending ? <Loader2 aria-hidden className="animate-spin" /> : <Save aria-hidden />}
+                Simpan Draf
+              </Button>
+              <Button type="submit" name="intent" value="next" size="cta" disabled={pending}>
+                {pending && <Loader2 aria-hidden className="animate-spin" />}
+                Simpan &amp; Lanjut ke Dokumen
+                <ArrowRight aria-hidden />
+              </Button>
+            </div>
+          </>
+        )}
       </div>
     </form>
   );

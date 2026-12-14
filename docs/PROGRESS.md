@@ -30,7 +30,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 2.1 Auth · [x] 2.2 Layout admin · [x] 2.3 CRUD layanan · [x] 2.4 Lead · [x] 2.5 User · [x] 2.6 Review keamanan
 
 ### Tahap 3 — Portal Klien & Order
-- [x] 3.1 State machine · [x] 3.2 Upload aman · [x] 3.3 Form order · [ ] 3.4 Dashboard klien
+- [x] 3.1 State machine · [x] 3.2 Upload aman · [x] 3.3 Form order · [x] 3.4 Dashboard klien
 - [ ] 3.5 Admin order · [ ] 3.6 Email · [ ] 3.7 Cek status · [ ] 3.8 Template email · [ ] 3.9 Audit akses
 
 ### Tahap 4 — Konten & Properti
@@ -52,6 +52,12 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · T3.4 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: dashboard portal klien (`/akun` ringkasan status & 5 order terbaru, header navigasi akun di `akun/layout.tsx`, daftar order `/akun/order` dengan filter status & pencarian kode/layanan, serta detail order `/akun/order/[kode]`). Detail menampilkan riwayat progres (`OrderStatusHistory`), ringkasan formulir, unduh berkas persyaratan, unduh dokumen hasil (`COMPLETED` saja, lewat `/api/files/[id]`), alur perbaikan inline saat `NEEDS_REVISION` (edit formulir + unggah syarat + `"Kirim Perbaikan ke Verifikasi"` lewat `orderService.transition({ to: "VERIFYING" })`), dan pembatalan dua langkah saat `DRAFT`/`SUBMITTED`.
+- Keamanan & integritas: seluruh query di `client-order.service.ts` memakai `requireOrderActor()` + `orderScope(actor)` dan membatasi peran `CLIENT`; `OrderNote` (catatan internal staf) tidak pernah dipilih atau ditampilkan ke klien; dokumen `RESULT` disembunyikan sebelum status `COMPLETED`; badge status diseragamkan di `src/lib/labels.ts` (`orderStatusBadgeClasses`).
+- File disentuh: `src/lib/labels.ts`, `src/server/services/client-order.service.ts`, `src/app/(client)/akun/layout.tsx`, `src/app/(client)/akun/page.tsx`, `src/app/(client)/akun/order/page.tsx`, `src/app/(client)/akun/order/[kode]/page.tsx`, `src/app/(client)/akun/order/actions.ts`, `src/app/(client)/akun/order/baru/actions.ts`, `src/app/(client)/akun/order/baru/page.tsx`, `src/components/client/order/dynamic-order-form.tsx`, `src/components/client/order/requirement-uploader.tsx`, `src/components/client/order/order-detail-actions.tsx`, `docs/PROGRESS.md`.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (19/19 lulus), dan `npm run build` (37 rute) lulus. Uji browser lokal (`prisma dev` + `next start`): ringkasan & filter `/akun/order`; `RLI-2612-0001` (`COMPLETED`) timeline + catatan publik + unduh PDF hasil (`200`, `attachment`), catatan internal tidak muncul; `RLI-2612-0002` (`NEEDS_REVISION`) edit formulir + unggah `dokumen-revisi.pdf` + kirim perbaikan → `Verifikasi`; `RLI-2612-0003` (`SUBMITTED`) tampilan `390x844` tanpa overflow horizontal + pembatalan → `Dibatalkan`; `klien2` tidak dapat membuka order maupun `/api/files/[id]` milik `klien1` (`404`); nol error konsol.
 
 ### 2026-12-14 · T3.3 · antigravity (Gemini 4 Hydrogen High)
 - Selesai: alur pengajuan order klien end-to-end (`pilih paket → isi formulir → unggah dokumen → ringkasan & ajukan`) + tombol `"Ajukan Order"` pada `/layanan/[kategori]/[paket]` (`prefetch={false}` serta `src/proxy.ts` mempertahankan parameter `?paket=...` saat tamu dialihkan ke `/masuk?next=...`, dan membuang `_rsc`). Halaman `/akun/order/baru` mendukung pemilihan paket, daftar draf tersimpan untuk dilanjutkan nanti, konfirmasi paket dari `?paket=...`, formulir dinamis dari `ServicePackage.formSchema` (`text`, `textarea`, `number`, `select`, `date`) dengan `usePreservedActionState` agar `<select>` tidak ter-reset saat simpan draf, unggah & arsip dokumen per `PackageRequirement` via `documentService` + tautan unduh `/api/files/[id]`, dan pengajuan final lewat `orderService.transition({ to: "SUBMITTED" })`. Tautan `"Ajukan Order Baru"` ditambahkan di `/akun`.

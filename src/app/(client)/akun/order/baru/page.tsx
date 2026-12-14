@@ -146,9 +146,14 @@ async function NewOrderContent({ searchParams }: Pick<Props, "searchParams">) {
 
             <div className="flex flex-wrap gap-3 pt-2">
               <Button asChild size="cta">
-                <Link href="/akun">Kembali ke Akun</Link>
+                <Link href={`/akun/order/${encodeURIComponent(order.code)}`}>
+                  Lihat Detail &amp; Progres Order
+                </Link>
               </Button>
               <Button asChild size="cta" variant="outline-navy">
+                <Link href="/akun/order">Semua Order Saya</Link>
+              </Button>
+              <Button asChild size="cta" variant="outline">
                 <Link href="/akun/order/baru">Ajukan Order Lain</Link>
               </Button>
             </div>

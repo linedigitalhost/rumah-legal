@@ -49,10 +49,12 @@ export function RequirementUploaderList({
   orderId,
   requirements,
   documents,
+  showWizardNav = true,
 }: {
   orderId: string;
   requirements: RequirementItem[];
   documents: UploadedRequirementDoc[];
+  showWizardNav?: boolean;
 }) {
   return (
     <div className="space-y-6">
@@ -72,18 +74,20 @@ export function RequirementUploaderList({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-white p-5">
-        <Button asChild size="cta" variant="outline-navy">
-          <Link href={`/akun/order/baru?draf=${encodeURIComponent(orderId)}&langkah=formulir`}>
-            <ArrowLeft aria-hidden /> Kembali ke Formulir
-          </Link>
-        </Button>
-        <Button asChild size="cta">
-          <Link href={`/akun/order/baru?draf=${encodeURIComponent(orderId)}&langkah=ringkasan`}>
-            Lanjut ke Ringkasan &amp; Ajukan <ArrowRight aria-hidden />
-          </Link>
-        </Button>
-      </div>
+      {showWizardNav && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-white p-5">
+          <Button asChild size="cta" variant="outline-navy">
+            <Link href={`/akun/order/baru?draf=${encodeURIComponent(orderId)}&langkah=formulir`}>
+              <ArrowLeft aria-hidden /> Kembali ke Formulir
+            </Link>
+          </Button>
+          <Button asChild size="cta">
+            <Link href={`/akun/order/baru?draf=${encodeURIComponent(orderId)}&langkah=ringkasan`}>
+              Lanjut ke Ringkasan &amp; Ajukan <ArrowRight aria-hidden />
+            </Link>
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

@@ -85,14 +85,18 @@ export async function saveOrderFormAction(
     };
   }
 
-  revalidatePath(ORDER_PATH);
+  revalidatePath("/akun");
+  revalidatePath("/akun/order", "layout");
   if (intent === "next") {
     redirect(`${ORDER_PATH}?draf=${encodeURIComponent(orderId)}&langkah=dokumen`);
   }
 
   return {
     status: "success",
-    message: "Data formulir tersimpan sebagai draf.",
+    message:
+      intent === "revision"
+        ? "Perubahan data formulir tersimpan."
+        : "Data formulir tersimpan sebagai draf.",
     values,
   };
 }
@@ -139,7 +143,7 @@ export async function uploadRequirementAction(
     return { status: "error", message: "Gagal mengunggah dokumen. Silakan coba lagi." };
   }
 
-  revalidatePath(ORDER_PATH);
+  revalidatePath("/akun/order", "layout");
   return { status: "success", message: "Dokumen berhasil diunggah." };
 }
 
@@ -165,7 +169,7 @@ export async function archiveRequirementAction(
     return { status: "error", message: "Gagal menghapus dokumen. Silakan coba lagi." };
   }
 
-  revalidatePath(ORDER_PATH);
+  revalidatePath("/akun/order", "layout");
   return idleOrderFormState;
 }
 
