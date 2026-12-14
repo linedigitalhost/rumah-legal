@@ -6,12 +6,14 @@ import { ConsultCta } from "@/components/public/consult-cta";
 import { PageHero } from "@/components/public/page-hero";
 import { CardGridSkeleton, CategoryCard } from "@/components/public/service-cards";
 import { listCategories } from "@/server/services/catalog";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Layanan",
   description:
     "Layanan legal & perizinan, konsultasi pajak, konsultasi bisnis, serta properti dari PT Rumah Legal Indonesia di Banjarmasin.",
-};
+  path: "/layanan",
+});
 
 export default function ServicesPage() {
   return (

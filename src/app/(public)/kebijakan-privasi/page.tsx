@@ -3,15 +3,17 @@ import Link from "next/link";
 
 import { type LegalSection, LegalDocument } from "@/components/public/legal-document";
 import { company, contact } from "@/lib/site";
+import { pageMetadata } from "@/lib/seo";
 
 // RANCANGAN — wajib ditinjau tim hukum Rumah Legal sebelum situs diluncurkan
 // (docs/PROGRESS.md, Pertanyaan Terbuka). Isi mengikuti cara aplikasi ini benar-benar
 // memproses data; ubah teks ini bila alurnya berubah.
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Kebijakan Privasi",
   description: `Cara ${company.name} mengumpulkan, menggunakan, dan melindungi data pribadi Anda sesuai UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi.`,
-};
+  path: "/kebijakan-privasi",
+});
 
 const UPDATED = "14 Desember 2026";
 

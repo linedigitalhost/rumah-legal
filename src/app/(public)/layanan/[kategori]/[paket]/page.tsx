@@ -11,6 +11,9 @@ import { Paragraphs } from "@/components/shared/paragraphs";
 import { Button } from "@/components/ui/button";
 import { packagePriceLabel } from "@/lib/money";
 import { whatsappUrl } from "@/lib/site";
+import { JsonLd } from "@/components/shared/json-ld";
+import { pageMetadata } from "@/lib/seo";
+import { serviceLd } from "@/lib/structured-data";
 import { getPackage } from "@/server/services/catalog";
 
 type Props = PageProps<"/layanan/[kategori]/[paket]">;
@@ -20,7 +23,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { kategori, paket } = await params;
   const pkg = await getPackage(kategori, paket);
   if (!pkg) notFound();
-  return { title: `${pkg.name} — ${pkg.category.name}`, description: pkg.summary };
+  return pageMetadata({
+    title: `${pkg.name} — ${pkg.category.name}`,
+    description: pkg.description ?? pkg.summary,
+    path: `/layanan/${pkg.category.slug}/${pkg.slug}`,
+  });
 }
 
 export default function PackagePage({ params }: Props) {
@@ -52,6 +59,15 @@ async function PackageContent({ params }: { params: Props["params"] }) {
 
   return (
     <>
+      <JsonLd
+        data={serviceLd({
+          name: pkg.name,
+          summary: pkg.summary,
+          description: pkg.description,
+          path: `/layanan/${pkg.category.slug}/${pkg.slug}`,
+          categoryName: pkg.category.name,
+        })}
+      />
       <PageHero
         eyebrow={pkg.category.name}
         title={pkg.name}

@@ -7,6 +7,7 @@ import { ConsultCta } from "@/components/public/consult-cta";
 import { PageHero } from "@/components/public/page-hero";
 import { CardGridSkeleton, PackageCard, ServiceIcon } from "@/components/public/service-cards";
 import { Paragraphs } from "@/components/shared/paragraphs";
+import { pageMetadata } from "@/lib/seo";
 import { getCategory } from "@/server/services/catalog";
 
 type Props = PageProps<"/layanan/[kategori]">;
@@ -16,7 +17,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { kategori } = await params;
   const category = await getCategory(kategori);
   if (!category) notFound();
-  return { title: category.name, description: category.summary };
+  return pageMetadata({
+    title: category.name,
+    description: category.summary,
+    path: `/layanan/${category.slug}`,
+  });
 }
 
 export default function CategoryPage({ params }: Props) {

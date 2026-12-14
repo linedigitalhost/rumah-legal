@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
+import { JsonLd } from "@/components/shared/json-ld";
+import { breadcrumbLd } from "@/lib/structured-data";
+
 export type Crumb = { href?: string; label: string };
 
 /** Kepala halaman dalam (bukan beranda): remah roti, label kecil, judul, ringkasan. */
@@ -20,7 +23,12 @@ export function PageHero({
   return (
     <section className="border-b border-line bg-sand">
       <div className="container-page py-14 md:py-20">
-        {breadcrumbs && breadcrumbs.length > 0 && <Breadcrumbs items={breadcrumbs} />}
+        {breadcrumbs && breadcrumbs.length > 0 && (
+          <>
+            <Breadcrumbs items={breadcrumbs} />
+            <JsonLd data={breadcrumbLd(breadcrumbs)} />
+          </>
+        )}
         {eyebrow && <span className="mt-8 block eyebrow text-gold-800">{eyebrow}</span>}
         <h1 className="mt-3 max-w-3xl text-4xl text-navy-900 md:text-5xl">{title}</h1>
         <span className="my-6 gold-rule" />

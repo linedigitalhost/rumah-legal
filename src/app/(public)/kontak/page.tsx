@@ -8,11 +8,13 @@ import { OfficeMap } from "@/components/public/office-map";
 import { PageHero } from "@/components/public/page-hero";
 import { company, contact, whatsappUrl } from "@/lib/site";
 import { listCategories } from "@/server/services/catalog";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Kontak",
   description: `Hubungi ${company.name} di Banjarmasin untuk konsultasi hukum, pajak, bisnis, dan properti.`,
-};
+  path: "/kontak",
+});
 
 export default function ContactPage({ searchParams }: PageProps<"/kontak">) {
   const { address } = company;

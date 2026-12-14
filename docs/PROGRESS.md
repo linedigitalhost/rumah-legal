@@ -24,7 +24,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 
 ### Tahap 1 — Company Profile
 - [x] 1.1 Beranda · [x] 1.2 Tentang Kami · [x] 1.3 Layanan · [x] 1.4 Kontak
-- [x] 1.5 FAQ/Privasi/S&K · [x] 1.6 Copywriting · [ ] 1.7 SEO · [ ] 1.8 Review visual
+- [x] 1.5 FAQ/Privasi/S&K · [x] 1.6 Copywriting · [x] 1.7 SEO · [ ] 1.8 Review visual
 
 ### Tahap 2 — Auth & Admin
 - [ ] 2.1 Auth · [ ] 2.2 Layout admin · [ ] 2.3 CRUD layanan · [ ] 2.4 Lead · [ ] 2.5 User · [ ] 2.6 Review keamanan
@@ -52,6 +52,12 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · T1.7 · claude-code (Opus)
+- Selesai: `pageMetadata()` di `src/lib/seo.ts` (judul, deskripsi, URL kanonis, Open Graph + Twitter dengan gambar) dipakai di semua halaman publik termasuk kategori & paket. `robots.txt` (blokir /admin, /akun, /api/, /masuk, /daftar), `sitemap.xml` (7 halaman statis + kategori & paket dari database, tetap jalan bila database gagal), gambar OG 1200×630, ikon SVG merek (favicon bawaan dihapus). JSON-LD: LegalService/ProfessionalService + WebSite di beranda, BreadcrumbList otomatis lewat `PageHero`, Service di halaman paket, FAQPage di /faq — diserialisasi aman (`<` di-escape).
+- Diverifikasi dengan seed: 8 halaman punya title, canonical, og:title, og:image; semua blok JSON-LD valid; sitemap 27 URL; build dengan `NEXT_PUBLIC_SITE_URL=https://rumahlegal.com` → URL absolut benar di sitemap, robots, og:image.
+- Keputusan: sitemap dinamis (ƒ) karena katalog ada di database; data tetap di-cache. Gambar OG memakai font bawaan ImageResponse (tanpa file font tambahan).
+- Setelah live: daftarkan `https://rumahlegal.com/sitemap.xml` di Google Search Console (perlu login pemilik).
 
 ### 2026-12-14 · T1.6 · claude-code (Opus)
 - Selesai: `docs/COPYWRITING.md` (suara & nada, larangan klaim, istilah baku, format, tombol, pesan sistem; dirujuk dari AGENTS.md §6). Deskripsi untuk 16 paket di seed. Istilah diseragamkan ke "Kementerian Hukum". Teks yang menjanjikan fitur belum ada dihapus: 3 jawaban FAQ (akun klien, kode order, cek status), catatan "segera tersedia" di halaman paket, kalimat "dalam pembangunan" di 404, klaim konsultasi gratis (T1.4).
