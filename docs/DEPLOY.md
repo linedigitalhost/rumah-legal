@@ -37,7 +37,15 @@ Pantau di tab **Actions** repo. Setelah hijau, update CasaOS (lihat bagian *Upda
 - Biarkan privat dan login di CasaOS (langkah 3 di bawah), atau
 - Jadikan publik: GitHub → profil/organisasi `linedigitalhost` → **Packages** → `rumah-legal` → **Package settings** → **Change visibility**. Kode tetap privat; hanya image yang bisa ditarik tanpa login.
 
-Opsional: atur variabel repo `NEXT_PUBLIC_SITE_URL` (Settings → Secrets and variables → Actions → Variables). Bila kosong, dipakai `https://rumahlegal.com`.
+**Variabel build** (Settings → Secrets and variables → Actions → **Variables**). Nilainya tertanam di image saat build; setelah diubah, buat rilis baru:
+
+| Variabel | Contoh | Bila kosong |
+|----------|--------|-------------|
+| `NEXT_PUBLIC_SITE_URL` | `https://rumahlegal.com` | `https://rumahlegal.com` |
+| `NEXT_PUBLIC_WHATSAPP_NUMBER` | `6281234567890` | tombol WhatsApp tidak tampil |
+| `NEXT_PUBLIC_CONTACT_PHONE` | `0511-1234567` | tidak tampil di footer |
+| `NEXT_PUBLIC_CONTACT_EMAIL` | `halo@rumahlegal.com` | tidak tampil di footer |
+| `NEXT_PUBLIC_OFFICE_HOURS` | `Senin–Jumat, 08.00–16.00 WITA` | nilai contoh ini |
 
 ## Pemasangan Pertama
 
