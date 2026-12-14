@@ -30,7 +30,13 @@ function getTransport(): Transport | null {
   return transport;
 }
 
-export type MailMessage = { to: string; subject: string; text: string; replyTo?: string };
+export type MailMessage = {
+  to: string;
+  subject: string;
+  text: string;
+  html?: string;
+  replyTo?: string;
+};
 
 /** true bila terkirim; false bila SMTP belum diatur atau gagal (tidak melempar error). */
 export async function sendMail(message: MailMessage): Promise<boolean> {

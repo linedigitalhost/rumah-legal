@@ -31,7 +31,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 
 ### Tahap 3 — Portal Klien & Order
 - [x] 3.1 State machine · [x] 3.2 Upload aman · [x] 3.3 Form order · [x] 3.4 Dashboard klien
-- [x] 3.5 Admin order · [ ] 3.6 Email · [ ] 3.7 Cek status · [ ] 3.8 Template email · [ ] 3.9 Audit akses
+- [x] 3.5 Admin order · [ ] 3.6 Email · [ ] 3.7 Cek status · [x] 3.8 Template email · [ ] 3.9 Audit akses
 
 ### Tahap 4 — Konten & Properti
 - [ ] 4.1 CMS artikel · [ ] 4.2 Blog · [ ] 4.3 CRUD properti · [ ] 4.4 Listing · [ ] 4.5 CMS lain · [ ] 4.6 Artikel awal
@@ -52,6 +52,11 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · T3.8 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: template email dan teks notifikasi Bahasa Indonesia formal untuk seluruh status order di `src/lib/order-notifications.ts` (`buildOrderStatusNotification` menghasilkan subjek, teks polos, HTML responsif berpalet navy/emas dengan escape HTML ketat, serta `shortText` untuk saluran pesan singkat; ditambah `buildAdminOrderSubmittedNotification` bebas PII) serta dukungan `html?: string` pada `MailMessage` di `src/server/email/mailer.ts`.
+- File disentuh: `src/lib/order-notifications.ts`, `src/lib/order-notifications.test.ts`, `src/server/email/mailer.ts`, `docs/PROGRESS.md`.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (22/22 lulus, termasuk 3 uji baru untuk semua 8 status, proteksi XSS/HTML escaping, dan notifikasi admin bebas PII), serta `npm run build` lulus.
 
 ### 2026-12-14 · T3.5 · antigravity (Gemini 4 Hydrogen High)
 - Selesai: manajemen order admin (`/admin/order`, `/admin/order/[id]`) + aktivasi menu `Order` (`ready: true`) di `src/components/admin/nav-config.ts`. Mendukung daftar order dengan tab status + jumlah, pencarian kode/klien/layanan, filter penanggung jawab, paginasi (20/halaman), kartu mobile + tabel desktop, penugasan staf (`ADMIN`/`SUPER_ADMIN`), transisi status berbasis `availableTransitions(actor, order)` via `orderService.transition()`, unggah/arsip dokumen hasil (`documentService`, `kind: "RESULT"` khusus saat `IN_PROGRESS`), catatan internal tim (`OrderNote`), ringkasan formulir & unduh berkas persyaratan klien, serta riwayat status.
