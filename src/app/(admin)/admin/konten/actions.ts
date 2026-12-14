@@ -122,6 +122,8 @@ export async function createArticleAction(
 
   updateTag(ARTICLES_TAG);
   revalidatePath("/admin/konten");
+  revalidatePath("/artikel");
+  revalidatePath("/sitemap.xml");
   redirect(`/admin/konten/artikel/${createdId}?dibuat=1`);
 }
 
@@ -162,6 +164,8 @@ export async function updateArticleAction(
   updateTag(ARTICLES_TAG);
   revalidatePath("/admin/konten");
   revalidatePath(`/admin/konten/artikel/${articleId}`);
+  revalidatePath("/artikel");
+  revalidatePath("/sitemap.xml");
   return {
     status: "success",
     message:
@@ -195,6 +199,8 @@ export async function toggleArticlePublishAction(
   updateTag(ARTICLES_TAG);
   revalidatePath("/admin/konten");
   revalidatePath(`/admin/konten/artikel/${articleId}`);
+  revalidatePath("/artikel");
+  revalidatePath("/sitemap.xml");
   return { ok: true };
 }
 
@@ -222,6 +228,7 @@ export async function createArticleCategoryAction(
   updateTag(ARTICLES_TAG);
   revalidatePath("/admin/konten");
   revalidatePath("/admin/konten/kategori");
+  revalidatePath("/artikel");
   return {
     status: "success",
     message: "Kategori artikel baru berhasil ditambahkan.",
@@ -254,6 +261,7 @@ export async function updateArticleCategoryAction(
   updateTag(ARTICLES_TAG);
   revalidatePath("/admin/konten");
   revalidatePath("/admin/konten/kategori");
+  revalidatePath("/artikel");
   return {
     status: "success",
     message: "Kategori artikel telah diperbarui.",

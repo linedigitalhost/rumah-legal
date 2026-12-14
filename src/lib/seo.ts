@@ -37,32 +37,43 @@ export function pageMetadata({
   description,
   path,
   absoluteTitle = false,
+  type = "website",
+  publishedTime,
+  modifiedTime,
+  image,
 }: {
   title: string;
   description: string;
   path: string;
   /** true = judul dipakai apa adanya, tanpa akhiran "| Rumah Legal Indonesia" */
   absoluteTitle?: boolean;
+  type?: "website" | "article";
+  publishedTime?: string;
+  modifiedTime?: string;
+  image?: { url: string; alt: string };
 }) {
   const fullTitle = absoluteTitle ? title : `${title} | ${SITE_NAME}`;
+  const ogImage = image ? { url: image.url, alt: image.alt } : OG_IMAGE;
   return {
     title: absoluteTitle ? { absolute: title } : title,
     description,
     alternates: { canonical: path },
     openGraph: {
-      type: "website" as const,
+      type,
       locale: "id_ID",
       siteName: SITE_NAME,
       url: path,
       title: fullTitle,
       description,
-      images: [OG_IMAGE],
+      ...(publishedTime ? { publishedTime } : {}),
+      ...(modifiedTime ? { modifiedTime } : {}),
+      images: [ogImage],
     },
     twitter: {
       card: "summary_large_image" as const,
       title: fullTitle,
       description,
-      images: [OG_IMAGE.url],
+      images: [ogImage.url],
     },
   };
 }

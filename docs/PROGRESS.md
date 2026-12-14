@@ -34,7 +34,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 3.5 Admin order · [x] 3.6 Email · [x] 3.7 Cek status · [x] 3.8 Template email · [x] 3.9 Audit akses
 
 ### Tahap 4 — Konten & Properti
-- [x] 4.1 CMS artikel · [~] 4.2 Blog · [~] 4.3 CRUD properti · [~] 4.4 Listing · [~] 4.5 CMS lain · [~] 4.6 Artikel awal (seluruhnya antigravity)
+- [x] 4.1 CMS artikel · [x] 4.2 Blog · [~] 4.3 CRUD properti · [~] 4.4 Listing · [~] 4.5 CMS lain · [~] 4.6 Artikel awal (seluruhnya antigravity)
 
 ### Tahap 5 — Pembayaran & Laporan
 - [ ] 5.1 Invoice · [ ] 5.2 Transfer manual · [ ] 5.3 Payment gateway · [ ] 5.4 Statistik · [ ] 5.5 Booking
@@ -43,6 +43,13 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [ ] 6.1 E2E · [ ] 6.2 Unit test · [ ] 6.3 Security review · [ ] 6.4 Performa · [ ] 6.5 Produksi CasaOS · [ ] 6.6 Panduan
 
 ## Log Serah Terima
+
+### 2026-12-14 · T4.2 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: halaman blog publik `/artikel` (daftar artikel terbit, filter kategori, paginasi dengan `clampPage`, validasi query URL via `zod`) dan `/artikel/[slug]` (detail artikel dengan sampul WebP, konten HTML tersanitasi dari server, artikel terkait, CTA konsultasi), tautan `Artikel` pada navigasi utama (`src/lib/site.ts`, otomatis ikut di `MobileNav` & `SiteFooter`), serta entri artikel terbit di `/sitemap.xml`.
+- Cache, SEO & isolasi draf (`src/server/services/articles.ts`, `src/lib/seo.ts`, `src/lib/structured-data.ts`): mengikuti pola `catalog.ts` (`await connection()` dalam `<Suspense>` + `"use cache"` + `cacheTag(ARTICLES_TAG)` + `cacheLife("hours")`), dengan `updateTag(ARTICLES_TAG)` dan `revalidatePath("/artikel")` / `/sitemap.xml` saat admin menerbitkan/menarik/mengubah artikel atau kategori; metadata Open Graph `article` + gambar sampul + JSON-LD `BreadcrumbList` dan `Article` (`articleLd`); query publik selalu menyaring `isPublished: true`, sehingga artikel berstatus draf memanggil `notFound()` (UI 404 + `meta robots noindex`) serta tidak muncul di `/artikel` maupun `/sitemap.xml`.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (33/33 lulus), `npm run build` lulus; uji browser di `http://localhost:3100` (menu & footer menuju `/artikel`, filter kategori `?kategori=...`, `?halaman=999999` aman tanpa 500, detail `/artikel/[slug]` memuat gambar sampul & inline WebP, string XSS aman tidak tereksekusi, metadata OG + `canonical` + JSON-LD `Article`/`BreadcrumbList`, `/sitemap.xml` hanya memuat artikel terbit, artikel draf & penarikan ke draf langsung merender 404 tanpa cache basi dan terbit ulang langsung tampil, serta tampilan mobile 390px tanpa horizontal overflow). Catatan PPR Next.js 16: karena `notFound()` dievaluasi di dalam `<Suspense>` saat streaming (`cacheComponents: true` + `partialPrefetching: true`, sama seperti `/layanan/[kategori]`), header awal wire tetap 200 sebelum batas `<Suspense>` mengganti isi ke UI 404 + `noindex`.
+- Branch: `feat/t4.2-blog` bertumpuk di atas `feat/t4.1-cms-artikel`; lanjut ke `feat/t4.3-crud-properti`.
+
 
 ### 2026-12-14 · T4.1 · antigravity (Gemini 4 Hydrogen High)
 - Selesai: CMS artikel & kategori artikel (`/admin/konten`, `/admin/konten/kategori`, `/admin/konten/artikel/baru`, `/admin/konten/artikel/[id]`), mengaktifkan menu `Konten` (`ready: true`), editor Tiptap v3 (`@tiptap/react` + `@tiptap/starter-kit` + `@tiptap/extension-image`) dengan unggah gambar sampul & gambar isi, serta pipeline gambar publik (ADR 0004).

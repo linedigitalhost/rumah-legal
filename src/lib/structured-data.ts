@@ -92,3 +92,32 @@ export function faqLd(faqs: { question: string; answer: string }[]) {
     })),
   };
 }
+
+export function articleLd(article: {
+  title: string;
+  description: string;
+  path: string;
+  imageUrl?: string | null;
+  authorName: string;
+  publishedAt?: Date | null;
+  updatedAt: Date;
+  categoryName?: string | null;
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: article.title,
+    description: article.description,
+    url: absoluteUrl(article.path),
+    image: absoluteUrl(article.imageUrl ?? "/opengraph-image"),
+    inLanguage: "id-ID",
+    ...(article.categoryName ? { articleSection: article.categoryName } : {}),
+    ...(article.publishedAt ? { datePublished: article.publishedAt.toISOString() } : {}),
+    dateModified: article.updatedAt.toISOString(),
+    author: {
+      "@type": "Person",
+      name: article.authorName,
+    },
+    publisher: { "@id": ORGANIZATION_ID },
+  };
+}
