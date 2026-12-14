@@ -11,7 +11,30 @@ export const company = {
     skAhu: "AHU-0098439.AH.01.01.Tahun 2026",
     deedNumber: "16",
     deedDate: "4 Desember 2026",
+    skAhuDate: "9 Desember 2026",
+    /** Nomor Induk Berusaha — isi setelah terbit di OSS. null = tampil "dalam proses". */
+    nib: null as string | null,
   },
+  /** Bidang usaha sesuai Pasal 3 akta pendirian (nama mengikuti docs/PRD.md §1). */
+  businessFields: [
+    { kbli: "69102", name: "Konsultasi Hukum", service: "Legal & Perizinan" },
+    { kbli: "69202", name: "Konsultasi Pajak", service: "Konsultasi Pajak" },
+    {
+      kbli: "70209",
+      name: "Konsultasi Manajemen & Bisnis Lainnya",
+      service: "Konsultasi Bisnis",
+    },
+    {
+      kbli: "68111",
+      name: "Pengembangan Bangunan & Lahan Hunian",
+      service: "Properti & Pengembangan",
+    },
+    {
+      kbli: "68210",
+      name: "Intermediasi Real Estat",
+      service: "Jual-Beli / Sewa Properti",
+    },
+  ],
   address: {
     street: "Jl. Adhyaksa, Komplek Ruko Kayutangi Blok E No. 3",
     district: "Sungai Miai, Banjarmasin Utara",

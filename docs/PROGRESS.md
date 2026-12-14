@@ -23,7 +23,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 0.8 Seed data
 
 ### Tahap 1 — Company Profile
-- [x] 1.1 Beranda · [ ] 1.2 Tentang Kami · [x] 1.3 Layanan · [ ] 1.4 Kontak
+- [x] 1.1 Beranda · [x] 1.2 Tentang Kami · [x] 1.3 Layanan · [ ] 1.4 Kontak
 - [ ] 1.5 FAQ/Privasi/S&K · [ ] 1.6 Copywriting · [ ] 1.7 SEO · [ ] 1.8 Review visual
 
 ### Tahap 2 — Auth & Admin
@@ -52,6 +52,11 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · T1.2 · claude-code (Opus)
+- Selesai: `/tentang` — profil + fakta perusahaan, visi & misi, nilai, legalitas (akta No. 16, SK AHU + tanggal, NIB "dalam proses"), tabel KBLI, tim dari database, alamat kantor. Data legal & KBLI di `src/lib/site.ts` (`company.legal`, `company.businessFields`); `listTeamMembers()` di content.ts.
+- Diverifikasi: lint, typecheck, build lulus (/tentang = ◐); tangkapan layar dengan seed + anggota tim uji (dihapus setelahnya).
+- Keputusan: visi-misi ditulis sebagai rancangan (Pertanyaan Terbuka #7). Tidak ada nama tim/pendiri karangan; nama notaris, data pribadi pendiri, dan modal tidak ditampilkan. Nama kegiatan KBLI mengikuti PRD §1 (disusun dari akta).
 
 ### 2026-12-14 · T1.1 · claude-code (Opus)
 - Selesai: Beranda — hero navy + kartu legalitas (SK AHU, kedudukan), 4 bidang layanan dari database, "Mengapa Kami" (4 poin), alur kerja 4 langkah, layanan populer (`isFeatured`), testimoni, pita CTA. `src/server/services/content.ts` (`listTestimonials`, tag `content`), komponen `SectionHeading`.
@@ -118,3 +123,6 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 4. Domain + Cloudflare
 5. Properti & payment gateway: sejak awal atau menyusul?
 6. Spesifikasi server CasaOS (RAM/CPU/disk)
+7. Visi & misi di /tentang masih **rancangan** — mohon dikonfirmasi atau diganti (src/app/(public)/tentang/page.tsx)
+8. Data tim (nama, jabatan, bio, foto) untuk /tentang — bagian Tim tersembunyi sampai diisi
+9. Nomor NIB setelah terbit — isi `company.legal.nib` di src/lib/site.ts

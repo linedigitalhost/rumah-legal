@@ -21,3 +21,15 @@ export async function listTestimonials(limit = 6) {
     select: { id: true, clientName: true, clientRole: true, quote: true, rating: true },
   });
 }
+
+export async function listTeamMembers() {
+  "use cache";
+  cacheTag(CONTENT_TAG);
+  cacheLife("hours");
+
+  return db.teamMember.findMany({
+    where: { isActive: true },
+    orderBy: { sortOrder: "asc" },
+    select: { id: true, name: true, position: true, bio: true },
+  });
+}
