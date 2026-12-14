@@ -30,7 +30,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 2.1 Auth · [x] 2.2 Layout admin · [x] 2.3 CRUD layanan · [x] 2.4 Lead · [x] 2.5 User · [x] 2.6 Review keamanan
 
 ### Tahap 3 — Portal Klien & Order
-- [ ] 3.1 State machine · [ ] 3.2 Upload aman · [ ] 3.3 Form order · [ ] 3.4 Dashboard klien
+- [x] 3.1 State machine · [ ] 3.2 Upload aman · [ ] 3.3 Form order · [ ] 3.4 Dashboard klien
 - [ ] 3.5 Admin order · [ ] 3.6 Email · [ ] 3.7 Cek status · [ ] 3.8 Template email · [ ] 3.9 Audit akses
 
 ### Tahap 4 — Konten & Properti
@@ -52,6 +52,15 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · T3.1 · claude-code (Sonnet)
+- Selesai: aturan transisi murni (`src/lib/order-status.ts`), kode order `RLI-YYMM-NNNN` (`src/lib/order-code.ts`), label status, skema zod, dan `orderService` (`createDraft`, `transition`, `orderScope`). Belum ada halaman atau server action.
+- Cara pakai (3.2–3.7): ubah status HANYA lewat `orderService.transition()`; semua query order/dokumen memakai `orderScope(actor)`; `order-core.ts` hanya untuk service dan uji, jangan dipanggil dari UI.
+- Untuk 3.2: unggah/arsip dokumen harus mengunci baris `Order` (`SELECT ... FOR UPDATE`) dan memeriksa status, agar tidak balapan dengan pengajuan.
+- Untuk 3.6: notifikasi email dipasang di `orderService.transition` setelah transaksi (hasilnya berisi `from`, `to`, `code`).
+- Catatan: syarat dokumen dibaca langsung dari paket, jadi syarat wajib yang ditambahkan admin setelah order diajukan ikut diperiksa saat klien mengirim perbaikan.
+- Diverifikasi: lint, typecheck, format:check, build, `npm test` (7 uji, baru) lulus; uji integrasi sementara dengan PostgreSQL (hak akses, dokumen wajib, penomoran bersamaan, perubahan bersamaan).
+- Branch `feat/t3.1-status-order` bertumpuk di atas `fix/t2.6-pendaftaran-akun`; merge perbaikan itu lebih dulu.
 
 ### 2026-12-14 · T2.6 (perbaikan) · claude-code (Sonnet)
 - Temuan tinjauan ulang (terbukti lewat uji): pendaftaran ulang menghapus akun belum terverifikasi, sehingga pihak lain bisa mengganti sandi akun yang sedang menunggu verifikasi (bila korban lalu mengeklik tautan terbaru, sandi penyerang yang aktif) dan menghidupkan lagi akun belum terverifikasi yang dinonaktifkan. Endpoint `/api/auth/*` juga melewati validasi, persetujuan, dan ActivityLog aplikasi.
@@ -246,3 +255,4 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 8. Data tim (nama, jabatan, bio, foto) untuk /tentang — bagian Tim tersembunyi sampai diisi
 9. Nomor NIB setelah terbit — isi `company.legal.nib` di src/lib/site.ts
 10. **Kebijakan Privasi & Syarat Ketentuan masih RANCANGAN** — wajib ditinjau tim hukum sebelum peluncuran. Terutama: masa simpan lead 2 tahun, batas tanggung jawab (maks. biaya jasa), forum sengketa PN Banjarmasin, dan ketentuan uang muka/pengembalian dana.
+- Status order (T3.1): menurut ARCHITECTURE.md §5, order berstatus `NEEDS_REVISION` tidak bisa dibatalkan klien maupun admin. Apakah memang begitu?
