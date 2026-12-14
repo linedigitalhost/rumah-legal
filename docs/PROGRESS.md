@@ -34,7 +34,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 3.5 Admin order · [x] 3.6 Email · [x] 3.7 Cek status · [x] 3.8 Template email · [x] 3.9 Audit akses
 
 ### Tahap 4 — Konten & Properti
-- [x] 4.1 CMS artikel · [x] 4.2 Blog · [x] 4.3 CRUD properti · [~] 4.4 Listing · [~] 4.5 CMS lain · [~] 4.6 Artikel awal (seluruhnya antigravity)
+- [x] 4.1 CMS artikel · [x] 4.2 Blog · [x] 4.3 CRUD properti · [x] 4.4 Listing · [~] 4.5 CMS lain · [~] 4.6 Artikel awal (seluruhnya antigravity)
 
 ### Tahap 5 — Pembayaran & Laporan
 - [ ] 5.1 Invoice · [ ] 5.2 Transfer manual · [ ] 5.3 Payment gateway · [ ] 5.4 Statistik · [ ] 5.5 Booking
@@ -43,6 +43,13 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [ ] 6.1 E2E · [ ] 6.2 Unit test · [ ] 6.3 Security review · [ ] 6.4 Performa · [ ] 6.5 Produksi CasaOS · [ ] 6.6 Panduan
 
 ## Log Serah Terima
+
+### 2026-12-14 · T4.4 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: listing properti publik `/properti` (pencarian kata kunci, filter kota, penawaran jual/sewa, tipe properti, rentang harga Rupiah, paginasi dengan `clampPage`, validasi query URL `publicPropertyQuerySchema` via `zod`) dan detail properti `/properti/[slug]` (galeri foto interaktif `PropertyGalleryViewer`, deskripsi markdown aman via `SafeMarkdown` tanpa HTML mentah, spesifikasi & sertifikat), tautan `Properti` di `mainNav` (header, menu mobile, dan footer), serta `/sitemap.xml`.
+- Privasi, SEO & cache (`src/server/services/properties.ts`, `src/lib/structured-data.ts`): query publik selalu menyaring `isPublished: true`, mengubah `price` `BigInt` menjadi string sebelum dikirim ke client/cache, dan **tidak pernah** memilih kolom `address`, `latitude`, maupun `longitude` — halaman publik maupun JSON-LD `RealEstateListing` (`propertyLd`) hanya menampilkan `city` dan `district`; metadata SEO + Open Graph + canonical memakai foto galeri pertama; menggunakan `await connection()` + `"use cache"` + `cacheTag(PROPERTIES_TAG)` sehingga publish/unpublish dari `/admin/properti` langsung memperbarui tampilan publik.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (37/37 lulus), `npm run build` lulus; uji browser di `http://localhost:3100` (menu & footer ke `/properti`, filter cocok/kosong/parameter URL acak `?halaman=999999&hargaMin=abc&tipe=XXX` aman tanpa 500, pergantian foto galeri di `/properti/[slug]`, audit HTML & JSON-LD memastikan alamat lengkap dan koordinat tidak bocor, isolasi draf 404 + `/sitemap.xml` + cache invalidation saat tarik ke draf & terbitkan ulang, serta tampilan mobile 390px tanpa horizontal overflow).
+- Branch: `feat/t4.4-listing-properti` bertumpuk di atas `feat/t4.3-crud-properti`; lanjut ke `feat/t4.5-cms-konten`.
+
 
 ### 2026-12-14 · T4.3 · antigravity (Gemini 4 Hydrogen High)
 - Selesai: CRUD properti & galeri admin (`/admin/properti`, `/admin/properti/baru`, `/admin/properti/[id]`), aktivasi menu `Properti` (`ready: true` di `src/components/admin/nav-config.ts`), label enum properti (`src/lib/labels.ts`), validasi `zod` (`src/lib/validation/property.ts`), serta layanan admin properti (`src/server/services/property-admin.service.ts`).

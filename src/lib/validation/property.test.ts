@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { propertyImageCreateSchema, propertySchema } from "./property";
+import { propertyImageCreateSchema, propertySchema, publicPropertyQuerySchema } from "./property";
 
 describe("validasi skema properti", () => {
   it("mengurai harga BigInt miliaran dengan benar dan menormalkan periode sewa", () => {
@@ -69,5 +69,24 @@ describe("validasi skema properti", () => {
       propertyImageCreateSchema.safeParse({ fileId: "clxyz123456", alt: "Tampak depan" }).success,
       true,
     );
+  });
+
+  it("validasi filter publik menangani angka besar dan parameter acak dengan aman", () => {
+    const parsed = publicPropertyQuerySchema.parse({
+      q: "  ruko kayutangi ",
+      kota: "Banjarmasin",
+      jenis: "SALE",
+      tipe: "INVALID_TYPE",
+      hargaMin: "1000000000",
+      hargaMax: "bukan-angka",
+      halaman: "9999999",
+    });
+    assert.equal(parsed.q, "ruko kayutangi");
+    assert.equal(parsed.kota, "Banjarmasin");
+    assert.equal(parsed.jenis, "SALE");
+    assert.equal(parsed.tipe, "");
+    assert.equal(parsed.hargaMin, BigInt("1000000000"));
+    assert.equal(parsed.hargaMax, null);
+    assert.equal(parsed.halaman, 10_000);
   });
 });

@@ -121,3 +121,42 @@ export function articleLd(article: {
     publisher: { "@id": ORGANIZATION_ID },
   };
 }
+
+export function propertyLd(property: {
+  title: string;
+  description: string;
+  path: string;
+  imageUrl?: string | null;
+  price: string;
+  city: string;
+  district?: string | null;
+  status: string;
+}) {
+  const availabilityMap: Record<string, string> = {
+    AVAILABLE: "https://schema.org/InStock",
+    RESERVED: "https://schema.org/LimitedAvailability",
+    SOLD: "https://schema.org/SoldOut",
+    RENTED: "https://schema.org/OutOfStock",
+  };
+  return {
+    "@context": "https://schema.org",
+    "@type": "RealEstateListing",
+    name: property.title,
+    description: property.description,
+    url: absoluteUrl(property.path),
+    image: absoluteUrl(property.imageUrl ?? "/opengraph-image"),
+    // Privasi: tidak pernah mengekspos streetAddress atau koordinat tepat ke JSON-LD publik.
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: property.district ? `${property.district}, ${property.city}` : property.city,
+      addressCountry: "ID",
+    },
+    offers: {
+      "@type": "Offer",
+      price: property.price,
+      priceCurrency: "IDR",
+      availability: availabilityMap[property.status] ?? "https://schema.org/InStock",
+      seller: { "@id": ORGANIZATION_ID },
+    },
+  };
+}

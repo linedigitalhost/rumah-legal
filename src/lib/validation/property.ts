@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { clampPage } from "@/lib/pagination";
 import { isValidRecordId } from "@/lib/validation/id";
 
 export const PROPERTY_LISTING_TYPES = ["SALE", "RENT"] as const;
@@ -180,3 +181,30 @@ export const propertyImageUpdateSchema = z.object({
 export type PropertyInput = z.output<typeof propertySchema>;
 export type PropertyImageCreateInput = z.output<typeof propertyImageCreateSchema>;
 export type PropertyImageUpdateInput = z.output<typeof propertyImageUpdateSchema>;
+
+const optionalPriceParam = z
+  .string()
+  .trim()
+  .transform((raw) => {
+    const digits = raw.replace(/[.\s,]/g, "");
+    if (!/^\d+$/.test(digits)) return null;
+    const val = BigInt(digits);
+    if (val < BigInt(0) || val > PROPERTY_LIMITS.priceMax) return null;
+    return val;
+  })
+  .catch(null);
+
+export const publicPropertyQuerySchema = z.object({
+  q: z.string().trim().max(100).catch(""),
+  kota: z.string().trim().max(PROPERTY_LIMITS.cityMax).catch(""),
+  jenis: z.enum(PROPERTY_LISTING_TYPES).or(z.literal("")).catch(""),
+  tipe: z.enum(PROPERTY_TYPES).or(z.literal("")).catch(""),
+  hargaMin: optionalPriceParam,
+  hargaMax: optionalPriceParam,
+  halaman: z.coerce
+    .number()
+    .transform((n) => clampPage(n))
+    .catch(1),
+});
+
+export type PublicPropertyQuery = z.output<typeof publicPropertyQuerySchema>;
