@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { CheckCircle2, CircleAlert, Loader2 } from "lucide-react";
 
 import { createManualLeadAction, updateLeadAction } from "@/app/(admin)/admin/lead/actions";
+import { usePreservedActionState } from "@/components/admin/use-preserved-action";
 import { Button } from "@/components/ui/button";
 import type { LeadStatus } from "@/generated/prisma/enums";
 import { formatLeadSource, leadStatusLabels } from "@/lib/admin-labels";
@@ -43,7 +44,7 @@ export function LeadUpdateForm({
   currentAssigneeId: string | null;
   assignees: LeadAssigneeOption[];
 }) {
-  const [state, action, pending] = useActionState(
+  const [state, action, onSubmit, pending] = usePreservedActionState(
     updateLeadAction.bind(null, leadId),
     idleLeadAdminForm,
   );
@@ -52,17 +53,51 @@ export function LeadUpdateForm({
   const err = state.errors ?? {};
 
   return (
-    <form action={action} noValidate className="space-y-5">
+    <form action={action} onSubmit={onSubmit} noValidate className="space-y-5">
       <LeadNotice state={state} />
 
-      <Field id="lead-status" label="Status tindak lanjut" required error={err.status}>
+      {/* Key mengikuti nilai server agar perubahan terbaru tersinkron, sementara select terkontrol mencegah form.reset() React 19 mengembalikannya ke opsi pertama. */}
+      <LeadUpdateFields
+        key={`${currentStatus}|${currentAssigneeId ?? ""}`}
+        initialStatus={v.status ?? currentStatus}
+        initialAssigneeId={v.assigneeId ?? currentAssigneeId ?? ""}
+        assignees={assignees}
+        errors={err}
+      />
+
+      <Button type="submit" size="cta" className="w-full" disabled={pending}>
+        {pending && <Loader2 aria-hidden className="size-4 animate-spin" />}
+        Simpan Perubahan
+      </Button>
+    </form>
+  );
+}
+
+function LeadUpdateFields({
+  initialStatus,
+  initialAssigneeId,
+  assignees,
+  errors,
+}: {
+  initialStatus: string;
+  initialAssigneeId: string;
+  assignees: LeadAssigneeOption[];
+  errors: Record<string, string>;
+}) {
+  const [status, setStatus] = useState(initialStatus);
+  const [assigneeId, setAssigneeId] = useState(initialAssigneeId);
+
+  return (
+    <>
+      <Field id="lead-status" label="Status tindak lanjut" required error={errors.status}>
         <select
           id="lead-status"
           name="status"
           required
-          defaultValue={v.status ?? currentStatus}
-          aria-invalid={err.status ? true : undefined}
-          aria-describedby={err.status ? "lead-status-error" : undefined}
+          value={status}
+          onChange={(e) => setStatus(e.target.value)}
+          aria-invalid={errors.status ? true : undefined}
+          aria-describedby={errors.status ? "lead-status-error" : undefined}
           className={inputClass}
         >
           {LEAD_STATUS_VALUES.map((st) => (
@@ -77,14 +112,15 @@ export function LeadUpdateForm({
         id="lead-assigneeId"
         label="Penanggung jawab"
         hint="Pilih staf atau admin yang menindaklanjuti lead ini."
-        error={err.assigneeId}
+        error={errors.assigneeId}
       >
         <select
           id="lead-assigneeId"
           name="assigneeId"
-          defaultValue={v.assigneeId ?? currentAssigneeId ?? ""}
-          aria-invalid={err.assigneeId ? true : undefined}
-          aria-describedby={err.assigneeId ? "lead-assigneeId-error" : undefined}
+          value={assigneeId}
+          onChange={(e) => setAssigneeId(e.target.value)}
+          aria-invalid={errors.assigneeId ? true : undefined}
+          aria-describedby={errors.assigneeId ? "lead-assigneeId-error" : undefined}
           className={inputClass}
         >
           <option value="">Belum ditugaskan</option>
@@ -95,12 +131,7 @@ export function LeadUpdateForm({
           ))}
         </select>
       </Field>
-
-      <Button type="submit" size="cta" className="w-full" disabled={pending}>
-        {pending && <Loader2 aria-hidden className="size-4 animate-spin" />}
-        Simpan Perubahan
-      </Button>
-    </form>
+    </>
   );
 }
 

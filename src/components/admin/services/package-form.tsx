@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useState } from "react";
 
 import { createPackageAction, updatePackageAction } from "@/app/(admin)/admin/layanan/actions";
 import {
@@ -11,6 +11,7 @@ import {
   ServiceNotice,
   SlugWarning,
 } from "@/components/admin/services/service-fields";
+import { usePreservedActionState } from "@/components/admin/use-preserved-action";
 import { Button } from "@/components/ui/button";
 import { packagePriceLabel } from "@/lib/money";
 import { idleServiceForm, SERVICE_LIMITS, slugify } from "@/lib/validation/service";
@@ -52,7 +53,8 @@ export function PackageForm({
   const actionFn =
     mode === "create" ? createPackageAction : updatePackageAction.bind(null, initial.id ?? "");
 
-  const [state, action, pending] = useActionState(actionFn, idleServiceForm);
+  const [state, action, onSubmit, pending] = usePreservedActionState(actionFn, idleServiceForm);
+  const [categoryId, setCategoryId] = useState(initial.categoryId);
   const [slugValue, setSlugValue] = useState(initial.slug);
   const [slugManuallyEdited, setSlugManuallyEdited] = useState(mode === "edit");
   const [priceText, setPriceText] = useState(String(initial.priceFrom));
@@ -72,6 +74,7 @@ export function PackageForm({
   return (
     <form
       action={action}
+      onSubmit={onSubmit}
       noValidate
       className="space-y-6 rounded-lg border border-line bg-white p-6 md:p-8"
     >
@@ -93,7 +96,8 @@ export function PackageForm({
             id="pkg-categoryId"
             name="categoryId"
             required
-            defaultValue={v.categoryId ?? initial.categoryId}
+            value={categoryId}
+            onChange={(e) => setCategoryId(e.target.value)}
             aria-invalid={err.categoryId ? true : undefined}
             aria-describedby={err.categoryId ? "pkg-categoryId-error" : undefined}
             className={fieldInputClass}
