@@ -35,7 +35,7 @@ Tahap ini **tidak diparalelkan**: semua agent berikutnya bergantung pada hasilny
 | 0.2 | Skema database Prisma + peran pengguna | A | Claude | Opus | Codex high | Gemini Pro High |
 | 0.3 | Design system: token navy–emas, font, komponen dasar | A | Antigravity | Opus | Codex high | Gemini Pro High |
 | 0.4 | Setup Next.js + TS + Tailwind + shadcn + lint + script npm | B | Codex | Sonnet | Codex medium | Gemini Pro Low |
-| 0.5 | Docker (Dockerfile + docker-compose: app + Postgres + MinIO) | B | Claude | Sonnet | Codex medium | Gemini Pro Low |
+| 0.5 | Docker (Dockerfile + docker-compose: app + Postgres + cloudflared + backup) | B | Claude | Sonnet | Codex medium | Gemini Pro Low |
 | 0.6 | GitHub Actions CI (lint, typecheck, build) | B | Codex | Sonnet | Codex medium | Gemini Pro Low |
 | 0.7 | Layout: Navbar, Footer, tombol WhatsApp | B | Antigravity | Sonnet | Codex medium | Gemini Pro Low |
 | 0.8 | Seed kategori layanan (KBLI) & paket contoh | C | Codex | Haiku | Codex low | Gemini Flash |
@@ -76,7 +76,7 @@ Tahap ini **tidak diparalelkan**: semua agent berikutnya bergantung pada hasilny
 | # | Tugas | Tier | Agent saran | Claude | Codex | Antigravity |
 |---|-------|------|-------------|--------|-------|-------------|
 | 3.1 | State machine status order + service layer | A | Claude | Opus | Codex high | Gemini Pro High |
-| 3.2 | Upload dokumen aman (MinIO privat, signed URL, validasi) | A | Claude | Opus | Codex high | Gemini Pro High |
+| 3.2 | Upload dokumen aman (StorageDriver lokal, unduh lewat endpoint berhak akses, validasi) | A | Claude | Opus | Codex high | Gemini Pro High |
 | 3.3 | Form order multi-langkah | B | Antigravity | Sonnet | Codex medium | Gemini Pro Low |
 | 3.4 | Dashboard klien: order, timeline, unduh hasil | B | Antigravity | Sonnet | Codex medium | Gemini Pro Low |
 | 3.5 | Admin kelola order (status, catatan, unggah hasil) | B | Codex | Sonnet | Codex medium | Gemini Pro Low |
@@ -147,7 +147,7 @@ GitHub ── CI: lint, typecheck, build, test
 GitHub Actions ── build image Docker ──► GitHub Container Registry (ghcr.io)
                                                │  pull
                                                ▼
-                         CasaOS: docker-compose (app + Postgres + MinIO)
+                         CasaOS: docker-compose (app + Postgres + cloudflared + backup)
                                                │
                          Cloudflare Tunnel ──► domain publik + SSL
 ```

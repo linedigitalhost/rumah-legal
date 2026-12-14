@@ -54,7 +54,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 ### 2026-12-14 · Persiapan repo · claude-code (Opus)
 - Selesai: PRD, planning bertahap dengan padanan model 3 agent, AGENTS.md, alur kerja multi-agent, template GitHub.
 - Belum: semua task Tahap 0 (belum ada kode).
-- Keputusan: hosting CasaOS (container saja), image via GitHub Actions → ghcr.io; storage MinIO; npm.
+- Keputusan: hosting CasaOS (container saja), image via GitHub Actions → ghcr.io; storage MinIO; npm. (Diperbarui di T0.1: storage volume lokal, auth Better Auth — lihat docs/adr/.)
 
 ## Pertanyaan Terbuka
 

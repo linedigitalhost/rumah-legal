@@ -129,8 +129,8 @@ Perusahaan belum punya kehadiran online. Website dibutuhkan untuk membangun kepe
 | Framework | **Next.js 15 (App Router) + TypeScript** | SSR/SSG untuk SEO, satu codebase untuk web publik, portal, dan admin |
 | Styling | Tailwind CSS + shadcn/ui | Cepat, konsisten, mudah ditema navy-emas |
 | Database | PostgreSQL (container di CasaOS) + Prisma ORM | Relasional, cocok untuk order/status |
-| Auth | Auth.js (NextAuth) dengan role-based access | Pisah klien vs staf, tanpa layanan pihak ketiga |
-| Penyimpanan file | MinIO (S3-compatible, self-host), bucket privat + signed URL | Dokumen klien bersifat rahasia, tetap di server sendiri |
+| Auth | Better Auth (self-hosted) dengan role-based access + 2FA staf — lihat ADR 0003 | Pisah klien vs staf, tanpa layanan pihak ketiga |
+| Penyimpanan file | Volume lokal di server lewat abstraksi `StorageDriver` — lihat ADR 0004 | Dokumen klien rahasia, tetap di server sendiri; bisa pindah ke object storage nanti |
 | Email | Resend / SMTP | Notifikasi status |
 | Hosting | **CasaOS** (server sendiri) — hanya menjalankan container Docker | Image dibangun GitHub Actions → ghcr.io → di-pull CasaOS |
 | Akses publik & SSL | Cloudflare Tunnel | Tidak perlu buka port / IP publik di server |
