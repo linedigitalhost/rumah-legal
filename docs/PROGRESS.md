@@ -30,7 +30,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 2.1 Auth · [x] 2.2 Layout admin · [x] 2.3 CRUD layanan · [x] 2.4 Lead · [x] 2.5 User · [x] 2.6 Review keamanan
 
 ### Tahap 3 — Portal Klien & Order
-- [x] 3.1 State machine · [ ] 3.2 Upload aman · [ ] 3.3 Form order · [ ] 3.4 Dashboard klien
+- [x] 3.1 State machine · [x] 3.2 Upload aman · [ ] 3.3 Form order · [ ] 3.4 Dashboard klien
 - [ ] 3.5 Admin order · [ ] 3.6 Email · [ ] 3.7 Cek status · [ ] 3.8 Template email · [ ] 3.9 Audit akses
 
 ### Tahap 4 — Konten & Properti
@@ -52,6 +52,14 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · T3.2 · claude-code (Sonnet)
+- Selesai: `StorageDriver` lokal (`src/server/storage`), pemeriksaan file dari isi (`src/lib/files.ts`: PDF/JPG/PNG/DOCX tanpa makro, maks. 10 MB), `documentService.upload/archive`, unduhan `GET /api/files/[id]` (cek sesi + hak akses, selalu `attachment`), batas body 11 MB di `next.config.ts`. Belum ada halaman unggah (3.3–3.5).
+- Aturan: klien mengubah persyaratan hanya saat DRAFT/NEEDS_REVISION; staf yang ditugaskan/admin mengunggah hasil hanya saat IN_PROGRESS; dokumen tidak dihapus, hanya diarsipkan; unggah, arsip, dan unduh dicatat di ActivityLog tanpa nama file.
+- Untuk 3.3–3.5: panggil `documentService` dari server action (`file.arrayBuffer()` → `Uint8Array`); tautan unduh `/api/files/<fileId>`; tangkap `OrderError` untuk pesan.
+- Belum: file publik (properti/artikel, konversi WebP) menyusul di Tahap 4; bukti bayar di 5.2; tidak ada pemindaian virus dan metadata EXIF foto tidak dibuang.
+- Diverifikasi: lint, typecheck, format:check, build, `npm test` (12 uji) lulus; uji integrasi sementara dengan PostgreSQL + aplikasi hasil build (hak akses service dan HTTP). Unggah lewat server action belum diuji karena belum ada formulirnya.
+- Branch `feat/t3.2-upload-dokumen` bertumpuk di atas `feat/t3.1-status-order`.
 
 ### 2026-12-14 · T3.1 · claude-code (Sonnet)
 - Selesai: aturan transisi murni (`src/lib/order-status.ts`), kode order `RLI-YYMM-NNNN` (`src/lib/order-code.ts`), label status, skema zod, dan `orderService` (`createDraft`, `transition`, `orderScope`). Belum ada halaman atau server action.
@@ -256,3 +264,4 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 9. Nomor NIB setelah terbit — isi `company.legal.nib` di src/lib/site.ts
 10. **Kebijakan Privasi & Syarat Ketentuan masih RANCANGAN** — wajib ditinjau tim hukum sebelum peluncuran. Terutama: masa simpan lead 2 tahun, batas tanggung jawab (maks. biaya jasa), forum sengketa PN Banjarmasin, dan ketentuan uang muka/pengembalian dana.
 - Status order (T3.1): menurut ARCHITECTURE.md §5, order berstatus `NEEDS_REVISION` tidak bisa dibatalkan klien maupun admin. Apakah memang begitu?
+- Dokumen hasil (T3.2): klien baru bisa mengunduhnya setelah order berstatus Selesai. Bila klien perlu melihat hasil lebih awal (mis. draf akta), mohon dikonfirmasi.

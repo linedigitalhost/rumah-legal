@@ -34,6 +34,12 @@ const nextConfig: NextConfig = {
   output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    // Unggah dokumen (maks. 10 MB, lib/files.ts) lewat server action; sisakan ruang untuk
+    // bungkus multipart. Proxy menahan body sebesar ini untuk /akun dan /admin.
+    serverActions: { bodySizeLimit: "11mb" },
+    proxyClientMaxBodySize: "11mb",
+  },
   turbopack: {
     rules: {
       "*.css": {
