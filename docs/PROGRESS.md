@@ -30,7 +30,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 2.1 Auth · [x] 2.2 Layout admin · [x] 2.3 CRUD layanan · [x] 2.4 Lead · [x] 2.5 User · [x] 2.6 Review keamanan
 
 ### Tahap 3 — Portal Klien & Order
-- [x] 3.1 State machine · [x] 3.2 Upload aman · [ ] 3.3 Form order · [ ] 3.4 Dashboard klien
+- [x] 3.1 State machine · [x] 3.2 Upload aman · [~] 3.3 Form order (antigravity) · [ ] 3.4 Dashboard klien
 - [ ] 3.5 Admin order · [ ] 3.6 Email · [ ] 3.7 Cek status · [ ] 3.8 Template email · [ ] 3.9 Audit akses
 
 ### Tahap 4 — Konten & Properti
@@ -52,6 +52,34 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · Serah terima T3.3 · claude-code → antigravity
+**Model:** Gemini 4 Hydrogen High.
+
+**Mulai dari sini (bukan dari `main`, karena 3.1 dan 3.2 belum di-merge):**
+`git fetch && git switch -c feat/t3.3-form-order origin/feat/t3.2-upload-dokumen`
+
+**Lingkup (PRD C-02): pilih paket → isi formulir → unggah dokumen → ajukan.**
+- Tombol "Ajukan order" di `/layanan/[kategori]/[paket]` (tamu → `/masuk?next=...`; tombol konsultasi tetap ada).
+- `/akun/order/baru` atau sejenisnya: buat draf, formulir dinamis dari `ServicePackage.formSchema` (bentuk `FormFieldDef` di `prisma/seed/data.ts`: text, textarea, number, select, date), unggah per syarat dokumen, ringkasan, lalu ajukan.
+- Draf bisa dilanjutkan nanti. Daftar order dan timeline lengkap adalah 3.4, jangan dikerjakan di sini.
+- Skema zod formulir di `src/lib/validation/order-form.ts`, dibangun dari `formSchema`; simpan ke `Order.formData` lewat service baru, hanya saat status DRAFT atau NEEDS_REVISION dan hanya oleh pemiliknya (kunci baris order seperti di `document-core.ts`).
+
+**Sudah tersedia, pakai dan jangan buat tandingannya:**
+- `orderService.createDraft(packageId)` dan `orderService.transition({ orderId, to: "SUBMITTED" })`.
+- `documentService.upload/archive`; unduh lewat `/api/files/<fileId>`.
+- `orderScope(actor)` wajib di setiap query order; `OrderError.message` sudah berbahasa Indonesia.
+- Hanya peran `CLIENT` yang bisa membuat order.
+
+**Aturan:**
+- Server action → zod → service. `requireOrderActor()` atau `requireUser` di setiap halaman dan action.
+- Status hanya lewat `orderService.transition()`.
+- Jangan ubah `schema.prisma`, `src/server/auth`, aturan transisi, atau aturan dokumen. Bila terasa perlu, catat di Pertanyaan Terbuka.
+- Batasi jumlah draf per klien atau pakai `rateLimit` pada pembuatan draf.
+- Data formulir bisa berisi data pribadi: jangan masuk log, ActivityLog, atau URL.
+- Jangan membuka endpoint `/api/auth` tambahan.
+
+**Selesai bila:** lint, typecheck, format:check, `npm test`, build lulus; diuji di browser sampai order berstatus Diajukan, termasuk unggah file mendekati 10 MB lewat formulir (belum pernah diuji), dokumen wajib kurang ditolak, klien lain tidak bisa membuka draf, dan tampilan 390px. Perbarui PROGRESS, push, jangan merge. Trailer `Agent: antigravity`, `Model: <model>`.
 
 ### 2026-12-14 · T3.2 · claude-code (Sonnet)
 - Selesai: `StorageDriver` lokal (`src/server/storage`), pemeriksaan file dari isi (`src/lib/files.ts`: PDF/JPG/PNG/DOCX tanpa makro, maks. 10 MB), `documentService.upload/archive`, unduhan `GET /api/files/[id]` (cek sesi + hak akses, selalu `attachment`), batas body 11 MB di `next.config.ts`. Belum ada halaman unggah (3.3–3.5).
