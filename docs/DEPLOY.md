@@ -1,0 +1,84 @@
+# Panduan Deploy ke CasaOS
+
+Arsitektur & alasan: [ADR 0002](adr/0002-hosting-dan-deploy.md) · Domain & tunnel: [DOMAIN.md](DOMAIN.md)
+
+CasaOS **hanya menjalankan** image jadi dari `ghcr.io/linedigitalhost/rumah-legal`. Image dibangun oleh GitHub Actions (task T0.6).
+
+## Isi Stack (`docker-compose.yml`)
+
+| Service | Image | Fungsi |
+|---------|-------|--------|
+| `app` | `ghcr.io/linedigitalhost/rumah-legal:<tag>` | Next.js. Saat start menjalankan `prisma migrate deploy`, lalu server. User non-root, health check `/api/health` |
+| `db` | `postgres:17-alpine` | Database, data di volume `pgdata` |
+| `cloudflared` | `cloudflare/cloudflared` | Tunnel ke Cloudflare — tidak ada port router yang dibuka |
+| `backup` | `postgres:17-alpine` | Tiap hari jam `BACKUP_HOUR` WITA: dump DB + arsip file ke `BACKUP_DIR`, simpan `BACKUP_KEEP_DAYS` hari |
+
+Volume: `pgdata` (database), `files` (dokumen & foto). Port `app` hanya di `127.0.0.1` server, untuk cek manual.
+
+## Pemasangan Pertama
+
+1. Di server CasaOS, buat folder, mis. `/DATA/AppData/rumah-legal/`.
+2. Salin `docker-compose.yml` dan `.env.production.example` ke folder itu. Ganti nama `.env.production.example` → `.env`, lalu isi:
+   - `POSTGRES_PASSWORD` — `openssl rand -base64 24`
+   - `BETTER_AUTH_SECRET` — `openssl rand -base64 32`
+   - `TUNNEL_TOKEN` — dari Cloudflare Zero Trust (lihat DOMAIN.md langkah 3)
+   - SMTP — bila email sudah siap
+3. Bila package ghcr masih **privat**, login sekali di server:
+   ```bash
+   docker login ghcr.io -u <username-github>
+   ```
+   Kata sandi = Personal Access Token dengan izin **read:packages** saja.
+4. Jalankan:
+   ```bash
+   docker compose pull
+   docker compose up -d
+   docker compose ps          # app & db harus "healthy"
+   curl http://127.0.0.1:3000/api/health
+   ```
+5. Di Cloudflare Tunnel, pastikan Public Hostname `rumahlegal.com` → `http://app:3000`.
+
+> Bisa juga lewat dashboard CasaOS: **App Store → Custom Install → Import** `docker-compose.yml`, lalu isi variabel yang sama.
+
+## Update Versi
+
+```bash
+docker compose pull app
+docker compose up -d app
+```
+Migrasi database berjalan otomatis saat container start.
+
+**Rollback:** ubah `APP_TAG` di `.env` ke versi sebelumnya (mis. `v1.0.0`), lalu `docker compose up -d app`.
+Catatan: rollback **tidak** membatalkan migrasi database. Migrasi yang merusak (hapus kolom) harus direncanakan dalam dua rilis.
+
+## Backup & Pemulihan
+
+- File backup ada di `BACKUP_DIR` (`db-*.dump`, `files-*.tar.gz`).
+- Salin backup mingguan ke luar server (hard disk lain / cloud) — backup di server yang sama tidak melindungi dari kerusakan disk.
+- Memulihkan database:
+  ```bash
+  docker compose stop app
+  docker compose exec -T db pg_restore -U rumahlegal -d rumahlegal --clean --if-exists < backups/db-YYYYMMDD-HHMM.dump
+  docker compose start app
+  ```
+- Memulihkan file:
+  ```bash
+  docker run --rm -v rumah-legal_files:/data/files -v "$PWD/backups":/b alpine \
+    sh -c "cd /data && tar -xzf /b/files-YYYYMMDD-HHMM.tar.gz"
+  ```
+
+## Menguji Image di Komputer Sendiri
+
+```bash
+cp .env.production.example .env   # isi minimal POSTGRES_PASSWORD, BETTER_AUTH_SECRET; TUNNEL_TOKEN boleh asal
+docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
+curl http://127.0.0.1:3000/api/health
+docker compose -f docker-compose.yml -f docker-compose.local.yml down -v   # bersihkan
+```
+Override lokal membangun image dari source dan tidak menjalankan Cloudflare Tunnel.
+
+## Hal yang Perlu Dipantau
+
+- `docker compose ps` — `app` harus `healthy`.
+- Kapasitas disk (volume `files` dan folder backup).
+- Log: `docker compose logs -f app`.
+- Ukuran image saat ini ± 740 MB (termasuk Prisma CLI untuk migrasi).
