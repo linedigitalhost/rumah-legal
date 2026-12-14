@@ -1,4 +1,12 @@
-import type { LeadStatus } from "@/generated/prisma/enums";
+import type { LeadStatus, Role } from "@/generated/prisma/enums";
+
+export const roleBadgeClasses: Record<Role, string> = {
+  SUPER_ADMIN: "bg-gold-100 text-gold-800",
+  ADMIN: "bg-navy-100 text-navy-800",
+  DIRECTOR: "bg-navy-50 text-navy-700",
+  STAFF: "bg-navy-50 text-navy-700",
+  CLIENT: "bg-sand text-slate",
+};
 
 export const leadStatusLabels: Record<LeadStatus, string> = {
   NEW: "Baru",

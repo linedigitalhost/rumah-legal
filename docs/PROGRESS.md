@@ -27,7 +27,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 1.5 FAQ/Privasi/S&K · [x] 1.6 Copywriting · [x] 1.7 SEO · [ ] 1.8 Review visual
 
 ### Tahap 2 — Auth & Admin
-- [x] 2.1 Auth · [x] 2.2 Layout admin · [x] 2.3 CRUD layanan · [x] 2.4 Lead · [ ] 2.5 User · [ ] 2.6 Review keamanan
+- [x] 2.1 Auth · [x] 2.2 Layout admin · [x] 2.3 CRUD layanan · [x] 2.4 Lead · [x] 2.5 User · [ ] 2.6 Review keamanan
 
 ### Tahap 3 — Portal Klien & Order
 - [ ] 3.1 State machine · [ ] 3.2 Upload aman · [ ] 3.3 Form order · [ ] 3.4 Dashboard klien
@@ -52,6 +52,12 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · T2.5 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: manajemen pengguna & peran staf (`/admin/pengguna`, `/admin/pengguna/baru`, `/admin/pengguna/[id]`) + aktivasi menu `Pengguna` (`ready: true`) di `src/components/admin/nav-config.ts`. Mendukung daftar pengguna dengan tab peran + jumlah, pencarian nama/email/telepon, filter status aktif/nonaktif, paginasi (20/halaman), tampilan kartu mobile + tabel desktop, tambah/undang staf (mengirim tautan setel sandi Better Auth `/setel-sandi`), ubah profil/peran/status aktif, kirim ulang tautan setel sandi, cabut semua sesi aktif, dan riwayat perubahan akun.
+- Keamanan & integritas: semua halaman, server action, dan fungsi service di `user-admin.service.ts` memanggil `requireRole(["SUPER_ADMIN"], "/admin/pengguna")` sendiri. Perlindungan di DB (`SELECT ... FOR UPDATE`): melarang `SUPER_ADMIN` menurunkan peran atau menonaktifkan dirinya sendiri maupun `SUPER_ADMIN` aktif terakhir; mencabut seluruh `Session` aktif pengguna secara otomatis saat peran berubah atau akun dinonaktifkan; mencatat `ActivityLog` (`user.create`, `user.change_role`, `user.activate`, `user.deactivate`, `user.update`, `user.send_password_reset`, `user.revoke_sessions`) tanpa PII.
+- File disentuh: `src/lib/admin-labels.ts`, `src/lib/validation/user.ts`, `src/server/services/user-admin.service.ts`, `src/app/(admin)/admin/pengguna/actions.ts`, `src/app/(admin)/admin/pengguna/page.tsx`, `src/app/(admin)/admin/pengguna/baru/page.tsx`, `src/app/(admin)/admin/pengguna/[id]/page.tsx`, `src/components/admin/users/user-forms.tsx`, `src/components/admin/nav-config.ts`, `docs/PROGRESS.md`.
+- Diverifikasi: `npm run lint`, `npm run typecheck`, `npm run format:check`, dan `npm run build` lulus (Node 24). Uji browser lokal (`prisma dev` PostgreSQL + Mailpit + `next start`): `SUPER_ADMIN` (`superadmin@rumahlegal.test` + 2FA) cek tab peran & cari, mobile `390x844` tanpa overflow, tambah staf baru (`stafbaru@rumahlegal.test`) + cek email setel sandi masuk di Mailpit, ubah peran (`Staf` → `Admin`) lalu langsung nonaktifkan tanpa reload (peran tetap `Admin`, status `Nonaktif`, riwayat tercatat berurutan), aktifkan kembali + kirim tautan setel sandi, cek kunci akun sendiri pada profil Super Admin, serta penolakan akses (`ADMIN` tidak melihat menu `Pengguna` dan akses ke `/admin/pengguna*` dialihkan ke `/admin`; `CLIENT` ke `/akun`; tamu ke `/masuk?next=%2Fadmin%2Fpengguna`).
 
 ### 2026-12-14 · T2.4 · antigravity (Gemini 4 Hydrogen High)
 - Selesai: manajemen lead (`/admin/lead`, `/admin/lead/[id]`, `/admin/lead/baru`) + aktivasi menu `Lead` (`ready: true`) di `src/components/admin/nav-config.ts`. Mendukung daftar lead dengan tab status + jumlah, pencarian nama/telepon/email/pesan, filter penanggung jawab, paginasi (20/halaman), tampilan kartu responsif mobile + tabel desktop, detail lead (tautan WhatsApp/telepon/email, waktu persetujuan UU PDP, riwayat perubahan), ubah status & penugasan staf, serta pencatatan lead manual (WhatsApp/telepon/kantor/rujukan).
