@@ -16,7 +16,7 @@ Dikerjakan bergantian oleh Claude Code, Codex, dan Antigravity — jadi stack ha
 | Styling | **Tailwind CSS v4** (konfigurasi via `@theme` di CSS) |
 | Komponen | **shadcn/ui** (Radix), ikon **lucide-react** |
 | Form | react-hook-form + **zod** (skema zod dipakai bersama di client & server) |
-| ORM | **Prisma** + PostgreSQL 17 |
+| ORM | **Prisma 7** (stabil; jangan naik ke 8 selama masih RC) + PostgreSQL 17 |
 | Email | Nodemailer via SMTP (penyedia bebas, diatur lewat env) |
 | Rich text (Tahap 4) | Tiptap, disimpan sebagai JSON + HTML yang sudah disanitasi |
 | Test | Vitest (unit), Playwright (E2E) |
@@ -31,4 +31,5 @@ Dikerjakan bergantian oleh Claude Code, Codex, dan Antigravity — jadi stack ha
 ## Konsekuensi
 - Logika bisnis **tidak** ditulis di komponen; lihat ADR 0006.
 - Upgrade versi mayor (Next, Prisma, Tailwind) = task tersendiri, bukan sambil lalu.
+- Image Docker berbasis `node:24-slim` wajib memasang `openssl` (dibutuhkan Prisma).
 - Node.js belum terpasang di mesin pengembang utama; setup lokal boleh memakai container `node:24`.

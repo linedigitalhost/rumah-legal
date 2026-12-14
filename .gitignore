@@ -36,3 +36,7 @@ test-results/
 # Log
 *.log
 npm-debug.log*
+
+# Prisma client hasil generate & data lokal
+src/generated/
+.data/
