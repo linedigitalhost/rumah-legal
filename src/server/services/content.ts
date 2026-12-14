@@ -33,3 +33,15 @@ export async function listTeamMembers() {
     select: { id: true, name: true, position: true, bio: true },
   });
 }
+
+export async function listFaqs() {
+  "use cache";
+  cacheTag(CONTENT_TAG);
+  cacheLife("hours");
+
+  return db.faq.findMany({
+    where: { isActive: true },
+    orderBy: { sortOrder: "asc" },
+    select: { id: true, question: true, answer: true },
+  });
+}
