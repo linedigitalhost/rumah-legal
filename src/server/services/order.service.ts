@@ -6,6 +6,7 @@ import { isStaffRole } from "@/lib/roles";
 import { requireRole, requireUser } from "@/server/auth/session";
 import { clientIp } from "@/server/rate-limit";
 import { createDraft, type TransitionInput, transitionOrder } from "@/server/services/order-core";
+import { notifyOrderStatusChange } from "@/server/services/order-notify";
 
 export { OrderError, orderScope } from "@/server/services/order-core";
 
@@ -25,6 +26,14 @@ export const orderService = {
 
   async transition(input: TransitionInput) {
     const actor = await requireOrderActor();
-    return transitionOrder(actor, input, clientIp(await headers()));
+    const result = await transitionOrder(actor, input, clientIp(await headers()));
+    await notifyOrderStatusChange({
+      orderId: result.id,
+      code: result.code,
+      from: result.from,
+      to: result.to,
+      note: input.note,
+    });
+    return result;
   },
 };

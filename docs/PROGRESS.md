@@ -31,7 +31,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 
 ### Tahap 3 — Portal Klien & Order
 - [x] 3.1 State machine · [x] 3.2 Upload aman · [x] 3.3 Form order · [x] 3.4 Dashboard klien
-- [x] 3.5 Admin order · [ ] 3.6 Email · [ ] 3.7 Cek status · [x] 3.8 Template email · [ ] 3.9 Audit akses
+- [x] 3.5 Admin order · [x] 3.6 Email · [ ] 3.7 Cek status · [x] 3.8 Template email · [ ] 3.9 Audit akses
 
 ### Tahap 4 — Konten & Properti
 - [ ] 4.1 CMS artikel · [ ] 4.2 Blog · [ ] 4.3 CRUD properti · [ ] 4.4 Listing · [ ] 4.5 CMS lain · [ ] 4.6 Artikel awal
@@ -52,6 +52,11 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - Keputusan:
 - Masalah diketahui:
 -->
+
+### 2026-12-14 · T3.6 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: pengiriman notifikasi email otomatis pada perubahan status order (`src/server/services/order-notify.ts`) yang dipanggil oleh `orderService.transition()` (`src/server/services/order.service.ts`) tepat setelah transaksi database berhasil berkomit. Menggunakan template T3.8 (`buildOrderStatusNotification` untuk email klien berisi status terbaru, catatan publik opsional/revisi, dan tautan `/akun/order/[kode]`, serta `buildAdminOrderSubmittedNotification` ke `LEAD_NOTIFY_EMAIL` saat order baru berstatus `SUBMITTED` tanpa PII). Kegagalan SMTP/lookup tidak pernah membatalkan perubahan status yang sudah tersimpan.
+- File disentuh: `src/server/services/order-notify.ts`, `src/server/services/order.service.ts`, `docs/PROGRESS.md`.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (22/22 lulus), dan `npm run build` lulus. Uji langsung di browser + Mailpit (`127.0.0.1:8025`): transisi `RLI-2612-0004` oleh admin dari `Diajukan → Verifikasi` dan `Verifikasi → Perlu Perbaikan` (dengan catatan `"Mohon unggah ulang KTP pendiri yang jelas."`) mengirimkan kedua email (HTML + teks polos) ke `klien1@rumahlegal.test` dengan tautan `/akun/order/RLI-2612-0004` yang benar; nol error konsol.
 
 ### 2026-12-14 · T3.8 · antigravity (Gemini 4 Hydrogen High)
 - Selesai: template email dan teks notifikasi Bahasa Indonesia formal untuk seluruh status order di `src/lib/order-notifications.ts` (`buildOrderStatusNotification` menghasilkan subjek, teks polos, HTML responsif berpalet navy/emas dengan escape HTML ketat, serta `shortText` untuk saluran pesan singkat; ditambah `buildAdminOrderSubmittedNotification` bebas PII) serta dukungan `html?: string` pada `MailMessage` di `src/server/email/mailer.ts`.
