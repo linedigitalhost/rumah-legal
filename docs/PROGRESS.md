@@ -40,7 +40,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 5.1 Invoice · [x] 5.2 Transfer manual · [x] 5.3 Payment gateway · [x] 5.4 Statistik · [x] 5.5 Booking (seluruhnya antigravity)
 
 ### Tahap 6 — QA & Produksi
-- [ ] 6.1 E2E · [ ] 6.2 Unit test · [ ] 6.3 Security review · [ ] 6.4 Performa · [ ] 6.5 Produksi CasaOS · [ ] 6.6 Panduan
+- [ ] 6.1 E2E · [x] 6.2 Unit test · [ ] 6.3 Security review · [ ] 6.4 Performa · [ ] 6.5 Produksi CasaOS · [ ] 6.6 Panduan
 
 ## Log Serah Terima
 
@@ -553,3 +553,8 @@ Pemilik meminta seluruh Tahap 4 dikerjakan dalam satu perintah, **tetap beruruta
 - Artikel awal (T4.6): seluruh 7 artikel seed disiapkan sebagai draf dengan tanda `[Perlu verifikasi sebelum terbit: ...]`; mohon pemilik meninjau dan menerbitkan lewat `/admin/konten`.
 - Rekening & Midtrans (T5.2–T5.3): isi rekening bank resmi di `/admin/pembayaran`, serta kunci Midtrans sandbox/produksi (`MIDTRANS_SERVER_KEY`, `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY`, `MIDTRANS_IS_PRODUCTION`) bila fitur bayar online diaktifkan. Saat status PKP sudah aktif kelak, aturan tanpa PPN pada modul invoice (T5.1) perlu ditinjau ulang.
 - Booking (T5.5): batas minimum pembatalan mandiri klien sebelum jadwal dimulai saat ini tidak dikunci (dapat dibatalkan hingga sebelum waktu mulai); mohon konfirmasi bila diinginkan tenggat pembatalan khusus (mis. H-1).
+
+
+### 2026-12-15 · T6.2 Unit test dan lint · Codex
+- Tambah uji unit untuk normalisasi login, persetujuan daftar, validasi reset sandi dan 2FA, serta endpoint dan penandatanganan cek status Duitku.
+- Hapus import router tak terpakai di panel invoice klien. Tidak ada perubahan perilaku aplikasi.

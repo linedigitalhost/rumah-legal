@@ -8,6 +8,8 @@ import {
   duitkuStatusSchema,
   computeDuitkuCallbackSignature,
   createDuitkuRequestSignature,
+  createDuitkuStatusSignature,
+  getDuitkuEndpoints,
   duitkuCallbackSchema,
   isDuitkuPaymentUrl,
   parseGatewayAmount,
@@ -39,6 +41,24 @@ describe("integrasi Duitku", () => {
         apiKey,
       }),
       hmac(`DUJI1700000000000${bodyHash}`),
+    );
+  });
+
+  it("memisahkan endpoint produksi dan sandbox untuk invoice serta pengecekan status", () => {
+    assert.deepEqual(getDuitkuEndpoints(true), {
+      createInvoiceUrl: "https://api-prod.duitku.com/api/merchant/createInvoice",
+      transactionStatusUrl: "https://passport.duitku.com/webapi/api/merchant/transactionStatus",
+    });
+    assert.deepEqual(getDuitkuEndpoints(false), {
+      createInvoiceUrl: "https://api-sandbox.duitku.com/api/merchant/createInvoice",
+      transactionStatusUrl: "https://sandbox.duitku.com/webapi/api/merchant/transactionStatus",
+    });
+  });
+
+  it("menandatangani pengecekan status dengan kode merchant dan ID percobaan", () => {
+    assert.equal(
+      createDuitkuStatusSignature(payload.merchantCode, payload.merchantOrderId, apiKey),
+      hmac("DUJIINV-RLI-2026-12-0001-abc123"),
     );
   });
 
