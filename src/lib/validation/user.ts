@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 import { normalizePhone } from "@/lib/validation/lead";
 

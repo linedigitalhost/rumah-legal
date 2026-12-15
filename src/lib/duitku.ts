@@ -1,5 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 // Duitku POP (https://docs.duitku.com/pop/id/): buat transaksi, lalu klien diarahkan ke paymentUrl.
 export function getDuitkuEndpoints(isProduction: boolean) {

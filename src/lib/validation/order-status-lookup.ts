@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 import { ORDER_CODE_EXAMPLE, ORDER_CODE_PATTERN } from "@/lib/order-code";
 

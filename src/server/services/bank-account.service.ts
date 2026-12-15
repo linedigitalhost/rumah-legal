@@ -2,7 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 import type { Prisma } from "@/generated/prisma/client";
 import type { AppRole } from "@/lib/roles";

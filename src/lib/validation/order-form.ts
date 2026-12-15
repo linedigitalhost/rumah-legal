@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 export const ORDER_FORM_FIELD_TYPES = ["text", "textarea", "number", "select", "date"] as const;
 export type FormFieldType = (typeof ORDER_FORM_FIELD_TYPES)[number];

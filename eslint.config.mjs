@@ -17,6 +17,24 @@ const eslintConfig = defineConfig([
     // Hasil bundel seed (npm run build:seed)
     "dist/**",
   ]),
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/lib/zod.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "zod",
+              message:
+                'Impor `z` dari "@/lib/zod" agar mode jitless (tanpa eval, sesuai CSP) aktif.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 ]);
 
 export default eslintConfig;

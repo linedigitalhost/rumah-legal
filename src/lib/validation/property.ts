@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 import { parseRupiahInput } from "@/lib/money";
 import { clampPage } from "@/lib/pagination";
