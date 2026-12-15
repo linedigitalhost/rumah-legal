@@ -79,6 +79,11 @@ const ACTION_LABELS: Record<string, string> = {
   "faq.create": "Menambah pertanyaan FAQ",
   "faq.update": "Memperbarui pertanyaan FAQ",
   "faq.delete": "Menghapus pertanyaan FAQ",
+  "invoice.create": "Membuat draf invoice",
+  "invoice.update": "Memperbarui draf invoice",
+  "invoice.issue": "Menerbitkan invoice",
+  "invoice.void": "Membatalkan (void) invoice",
+  "invoice.download_pdf": "Mengunduh PDF invoice",
 };
 
 function formatActionLabel(action: string): string {

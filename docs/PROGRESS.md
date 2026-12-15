@@ -37,12 +37,20 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 4.1 CMS artikel · [x] 4.2 Blog · [x] 4.3 CRUD properti · [x] 4.4 Listing · [x] 4.5 CMS lain · [x] 4.6 Artikel awal (seluruhnya antigravity)
 
 ### Tahap 5 — Pembayaran & Laporan
-- [ ] 5.1 Invoice · [ ] 5.2 Transfer manual · [ ] 5.3 Payment gateway · [ ] 5.4 Statistik · [ ] 5.5 Booking
+- [x] 5.1 Invoice · [~] 5.2 Transfer manual · [ ] 5.3 Payment gateway · [ ] 5.4 Statistik · [ ] 5.5 Booking
 
 ### Tahap 6 — QA & Produksi
 - [ ] 6.1 E2E · [ ] 6.2 Unit test · [ ] 6.3 Security review · [ ] 6.4 Performa · [ ] 6.5 Produksi CasaOS · [ ] 6.6 Panduan
 
 ## Log Serah Terima
+
+### 2026-12-15 · T5.1 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: pengelolaan Invoice per order untuk admin (`ADMIN`, `SUPER_ADMIN`) & mode lihat `DIRECTOR` di `/admin/order/[id]` ([order-invoices-panel.tsx](src/components/admin/orders/order-invoices-panel.tsx), [invoice-actions.ts](src/app/(admin)/admin/order/invoice-actions.ts)), tampilan tagihan non-draf klien di `/akun/order/[kode]` ([client-invoices-panel.tsx](src/components/client/order/client-invoices-panel.tsx)), generator nomor urut atomik `INV/RLI/YYYY/MM/NNNN` via `Counter` (`invoice:YYYY-MM`, zona waktu WITA) yang aman dari balapan di [invoice.service.ts](src/server/services/invoice.service.ts), siklus `DRAFT → ISSUED → PAID/VOID` ([invoice.ts](src/lib/invoice.ts)), validasi [invoice.ts](src/lib/validation/invoice.ts), serta pembuatan & pengunduhan PDF A4 (`pdf-lib`) lewat `GET /api/invoices/[id]/pdf`.
+- Keputusan & aturan: nominal awal terisi dari `Order.priceSnapshot`, dapat diubah saat draf dan wajib `> 0`; jatuh tempo bawaan 7 hari WITA; tanpa PPN; pembatalan memakai `VOID` (tidak menghapus record); identitas perusahaan pada PDF diambil dari `src/lib/site.ts` tanpa mengarang NIB/NPWP. Dependensi baru: `pdf-lib`.
+- Keamanan & hak akses: setiap action, service, dan route memeriksa `requireRole` + 2FA; PDF di `/api/invoices/[id]/pdf` dikirim dengan `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`, dan `attachment` hanya untuk `ADMIN`/`SUPER_ADMIN` atau `CLIENT` pemilik order non-draf (`DIRECTOR` dan `STAFF` mendapat `403`, klien lain/draf `404`, tamu `401`); aktivitas dicatat di `ActivityLog` beserta labelnya di `/admin/aktivitas`.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (50/50 lulus), `npm run build:seed`, `npm run build` lulus; uji browser (`http://localhost:3100` + `t5db`): tamu `401`, admin buat/edit draf `INV/RLI/2026/12/0001` (`Rp 4.250.000`), terbitkan & void `INV/RLI/2026/12/0002`, terbitkan `0001`, unduh PDF terverifikasi A4, audit log lengkap, `client1` unduh PDF `200`, `client2` `404`, `STAFF` tanpa panel & `403` PDF, `DIRECTOR` lihat saja tanpa mutasi/unduh & `403` PDF, serta mobile `390px` tanpa horizontal overflow.
+- Branch: `feat/t5.1-invoice` bertumpuk di atas `main`; lanjut ke `feat/t5.2-transfer-manual`.
+
 
 ### 2026-12-14 · Serah terima Tahap 5 (5.1–5.5) · claude-code → antigravity
 Pemilik meminta seluruh Tahap 5 dikerjakan dalam satu perintah, **tetap berurutan**: 5.1 → 5.2 → 5.3 → 5.4 → 5.5.

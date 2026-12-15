@@ -11,6 +11,7 @@ import {
   FileText,
 } from "lucide-react";
 
+import { ClientInvoicesPanel } from "@/components/client/order/client-invoices-panel";
 import { DynamicOrderForm } from "@/components/client/order/dynamic-order-form";
 import { CancelOrderForm, ResubmitOrderForm } from "@/components/client/order/order-detail-actions";
 import { RequirementUploaderList } from "@/components/client/order/requirement-uploader";
@@ -22,6 +23,7 @@ import { cn } from "@/lib/utils";
 import { formatFileSize } from "@/lib/validation/order-form";
 import { requireUser } from "@/server/auth/session";
 import { getClientOrderDetail } from "@/server/services/client-order.service";
+import { listInvoicesForClientOrder } from "@/server/services/invoice.service";
 
 export const metadata: Metadata = { title: "Detail Order" };
 
@@ -75,6 +77,7 @@ async function ClientOrderDetailContent({ params }: Pick<Props, "params">) {
   }
 
   const price = packagePriceLabel(order.priceSnapshot);
+  const invoices = await listInvoicesForClientOrder(order.id);
   const canCancel = order.status === "DRAFT" || order.status === "SUBMITTED";
   const latestRevisionNote =
     order.status === "NEEDS_REVISION"
@@ -332,6 +335,8 @@ async function ClientOrderDetailContent({ params }: Pick<Props, "params">) {
           </section>
         </div>
       )}
+
+      {invoices.length > 0 && <ClientInvoicesPanel invoices={invoices} />}
 
       {order.status === "COMPLETED" && order.completedAt && (
         <p className="flex items-center gap-2 text-xs text-slate">
