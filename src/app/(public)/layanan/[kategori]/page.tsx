@@ -92,7 +92,7 @@ function CategorySkeleton() {
           <div className="mt-6 h-5 w-1/2 animate-pulse rounded bg-line" />
         </div>
       </section>
-      <section className="section">
+      <section className="min-h-[38rem] section">
         <div className="container-page">
           <CardGridSkeleton />
         </div>
