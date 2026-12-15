@@ -39,7 +39,13 @@ export function PropertyGalleryViewer({
       <figure className="overflow-hidden rounded-lg border border-line bg-ivory/40">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={`/api/files/${active.fileId}`}
+          src={publicImageUrl(active.fileId, "thumb")}
+          srcSet={`${publicImageUrl(active.fileId, "thumb")} 640w, ${publicImageUrl(active.fileId)} 1200w`}
+          sizes="(max-width: 1024px) 100vw, 60vw"
+          width={1200}
+          height={750}
+          fetchPriority={selectedIndex === 0 ? "high" : "auto"}
+          decoding="async"
           alt={active.alt ?? title}
           className="aspect-16/10 w-full object-cover"
         />
@@ -69,7 +75,10 @@ export function PropertyGalleryViewer({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={publicImageUrl(img.fileId, "thumb")}
+                  width={96}
+                  height={64}
                   loading="lazy"
+                  decoding="async"
                   alt=""
                   className="h-16 w-24 object-cover"
                 />

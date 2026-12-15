@@ -83,16 +83,17 @@ export default function AboutPage() {
               { icon: MapPin, label: "Kedudukan", value: `${address.city}, ${address.province}` },
               { icon: Clock, label: "Didirikan", value: legal.deedDate },
             ].map(({ icon: Icon, label, value }) => (
-              <div key={label} className="flex gap-4 p-5">
+              <div
+                key={label}
+                className="grid grid-cols-[1.25rem_1fr] items-start gap-x-4 gap-y-0.5 p-5"
+              >
                 <Icon
                   aria-hidden
-                  className="mt-0.5 size-5 shrink-0 text-gold-700"
+                  className="row-span-2 mt-0.5 size-5 text-gold-700"
                   strokeWidth={1.5}
                 />
-                <div>
-                  <dt className="text-sm text-slate">{label}</dt>
-                  <dd className="mt-0.5 font-medium text-charcoal">{value}</dd>
-                </div>
+                <dt className="col-start-2 text-sm text-slate">{label}</dt>
+                <dd className="col-start-2 font-medium text-charcoal">{value}</dd>
               </div>
             ))}
           </dl>
@@ -117,7 +118,7 @@ export default function AboutPage() {
             <ol className="space-y-4">
               {missions.map((m, i) => (
                 <li key={m} className="flex gap-4 leading-relaxed text-charcoal">
-                  <span className="font-heading text-lg text-gold-700">
+                  <span className="font-heading text-lg text-gold-800">
                     {String(i + 1).padStart(2, "0")}
                   </span>
                   {m}

@@ -50,7 +50,7 @@ async function CategoryGrid() {
   return (
     <div className="grid gap-6 md:grid-cols-2">
       {categories.map((c) => (
-        <CategoryCard key={c.slug} {...c} />
+        <CategoryCard key={c.slug} {...c} headingAs="h2" />
       ))}
     </div>
   );

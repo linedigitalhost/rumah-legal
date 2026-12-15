@@ -40,9 +40,33 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 5.1 Invoice · [x] 5.2 Transfer manual · [x] 5.3 Payment gateway · [x] 5.4 Statistik · [x] 5.5 Booking (seluruhnya antigravity)
 
 ### Tahap 6 — QA & Produksi
-- [ ] 6.1 E2E · [ ] 6.2 Unit test · [ ] 6.3 Security review · [ ] 6.4 Performa · [ ] 6.5 Produksi CasaOS · [ ] 6.6 Panduan
+- [ ] 6.1 E2E · [ ] 6.2 Unit test · [ ] 6.3 Security review · [x] 6.4 Performa · [ ] 6.5 Produksi CasaOS · [ ] 6.6 Panduan
 
 ## Log Serah Terima
+
+### 2026-12-15 · T6.4 Optimasi performa & pengukuran Lighthouse (#40) · antigravity (Gemini 4 Hydrogen High)
+- **Lingkungan & pengaturan ukur (konsisten sebelum/sesudah):**
+  - URL & build: production build (`npm run build` / `next start -p 3102`), database lokal terisolasi (`localhost:5439/rumahlegal_e2e` ter-seed 4 kategori/16 paket layanan, 5 FAQ, 1 properti & 1 artikel publik terbit beserta gambar WebP), tanpa menyentuh produksi.
+  - Tool & versi: Lighthouse CLI `13.8.0`, `--form-factor=mobile`, `--screenEmulation.mobile=true`, HeadlessChrome `160.0.0.0` (Playwright Chromium `chromium-1259`), kategori `performance, accessibility, best-practices, seo`.
+- **Optimasi sempit yang dilakukan:**
+  1. Gambar LCP halaman detail artikel ([artikel/[slug]/page.tsx](src/app/(public)/artikel/[slug]/page.tsx)) & galeri properti ([property-gallery-viewer.tsx](src/components/public/property-gallery-viewer.tsx)): memakai `srcSet` WebP responsif (`?w=640 640w`, asli `1200w`) + `sizes`, `width`/`height` eksplisit (menghilangkan `unsized-images`), `fetchPriority="high"`, dan `decoding="async"`.
+  2. Skeleton halaman dinamis ([artikel/[slug]/page.tsx](src/app/(public)/artikel/[slug]/page.tsx), [properti/[slug]/page.tsx](src/app/(public)/properti/[slug]/page.tsx), [layanan/[kategori]/page.tsx](src/app/(public)/layanan/[kategori]/page.tsx)): menyelaraskan tinggi hero & blok konten (`min-h-[38rem]`) agar streaming/404 tidak menggeser footer (`CLS = 0`).
+  3. Perbaikan aksesibilitas & kontras temuan Lighthouse: menyamakan label akses tautan merek ([logo.tsx](src/components/shared/logo.tsx)), memakai `text-gold-800` pada latar `bg-sand` & struktur `<dl>` valid di [tentang/page.tsx](src/app/(public)/tentang/page.tsx), serta `headingAs="h2"` untuk kartu kategori pada [layanan/page.tsx](src/app/(public)/layanan/page.tsx) ([service-cards.tsx](src/components/public/service-cards.tsx)).
+- **Hasil baseline vs sesudah (`Performance` target `>= 90` terpenuhi di seluruh 10 rute: `99–100`):**
+  - `/` : Perf `100 → 100`, A11y `100 → 100`, BP `100 → 100`, SEO `100 → 100`, LCP `904 ms → 929 ms`, CLS `0 → 0`.
+  - `/layanan` : Perf `100 → 100`, A11y `98 → 100`, BP `100 → 100`, SEO `100 → 100`, LCP `902 ms → 903 ms`, CLS `0 → 0`.
+  - `/layanan/legal-perizinan` : Perf `94 → 100`, A11y `100 → 100`, BP `100 → 100`, SEO `91 → 91`, LCP `3060 ms → 906 ms`, CLS `0 → 0`.
+  - `/layanan/legal-perizinan/pendirian-pt` : Perf `100 → 100`, A11y `100 → 100`, BP `100 → 100`, SEO `91 → 91`, LCP `903 ms → 910 ms`, CLS `0 → 0`.
+  - `/properti` : Perf `100 → 100`, A11y `100 → 100`, BP `100 → 100`, SEO `100 → 100`, LCP `903 ms → 917 ms`, CLS `0 → 0`.
+  - `/properti/ruko-strategis-banjarmasin-uji` : Perf `99 → 99`, A11y `100 → 100`, BP `100 → 100`, SEO `92 → 92`, LCP `2052 ms → 1981 ms`, CLS `0 → 0`.
+  - `/artikel` : Perf `100 → 99`, A11y `100 → 100`, BP `100 → 100`, SEO `100 → 100`, LCP `903 ms → 1982 ms`, CLS `0 → 0`.
+  - `/artikel/panduan-uji-lighthouse-oss` : Perf `95 → 100`, A11y `100 → 100`, BP `100 → 100`, SEO `92 → 92`, LCP `2898 ms → 905 ms`, CLS `0 → 0`.
+  - `/tentang` : Perf `100 → 100`, A11y `89 → 100`, BP `100 → 100`, SEO `100 → 100`, LCP `904 ms → 904 ms`, CLS `0 → 0`.
+  - `/kontak` : Perf `100 → 100`, A11y `100 → 100`, BP `96 → 96`, SEO `100 → 100`, LCP `903 ms → 904 ms`, CLS `0 → 0`.
+- **Gap tersisa (dilaporkan apa adanya):**
+  - Rute dinamis ber-`await connection()` di `generateMetadata` (`/layanan/[kategori]`, `/layanan/[kategori]/[paket]`, `/properti/[slug]`, `/artikel/[slug]`) memperoleh skor SEO `91–92` karena metadata Next.js 16 Streaming disisipkan ke `<body>` di luar `<head>` awal (`meta-description` audit). Penghapusan `connection()` pada `generateMetadata` tidak dilakukan di sini karena memengaruhi kompatibilitas build Docker tanpa database.
+  - Rute `/kontak` memperoleh Best Practices `96` (`inspector-issues`), dan rute ber-thumbnail pertama yang dingin di cache (`/properti/[slug]`, `/artikel`) sesekali mencatat LCP ~`2.0 s` (`Perf 99`). Pengukuran dilakukan di loopback lokal (`localhost:3102`), bukan di atas jaringan publik melalui Cloudflare Tunnel.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (70/70 lulus), `npm run build:seed`, dan `npm run build` lulus.
 
 ### 2026-12-15 · T5.8 Pemulihan pembayaran · Codex
 - Admin dapat memeriksa percobaan Duitku terakhir dari invoice (#33). Hanya status lunas dari API Duitku dengan referensi dan nominal yang cocok dapat mengubah invoice. Pemeriksaan dan callback berbagi aturan pelunasan.
