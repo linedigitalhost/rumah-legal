@@ -4,6 +4,9 @@ import { z } from "zod";
 // Duitku POP (https://docs.duitku.com/pop/id/): buat transaksi, lalu klien diarahkan ke paymentUrl.
 export function getDuitkuEndpoints(isProduction: boolean) {
   return {
+    transactionStatusUrl: isProduction
+      ? "https://passport.duitku.com/webapi/api/merchant/transactionStatus"
+      : "https://sandbox.duitku.com/webapi/api/merchant/transactionStatus",
     createInvoiceUrl: isProduction
       ? "https://api-prod.duitku.com/api/merchant/createInvoice"
       : "https://api-sandbox.duitku.com/api/merchant/createInvoice",
@@ -35,6 +38,29 @@ export function createDuitkuRequestSignature({
   const bodyHash = createHash("sha256").update(body).digest("hex");
   return hmac(`${merchantCode}${timestamp}${bodyHash}`, apiKey);
 }
+
+export function createDuitkuStatusSignature(
+  merchantCode: string,
+  merchantOrderId: string,
+  apiKey: string,
+): string {
+  return hmac(merchantCode + merchantOrderId, apiKey);
+}
+
+const duitkuStatusBase = z.object({ merchantOrderId: z.string().min(1).max(50) });
+
+export const duitkuStatusSchema = z.discriminatedUnion("statusCode", [
+  duitkuStatusBase.extend({
+    statusCode: z.literal("00"),
+    amount: z
+      .union([z.string(), z.number()])
+      .transform(String)
+      .refine((value) => parseGatewayAmount(value) !== null),
+    reference: z.string().trim().min(1).max(100),
+  }),
+  duitkuStatusBase.extend({ statusCode: z.literal("01") }),
+  duitkuStatusBase.extend({ statusCode: z.literal("02") }),
+]);
 
 export const duitkuCallbackSchema = z.object({
   merchantCode: z.string().min(1).max(40),

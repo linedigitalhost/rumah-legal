@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 
 import {
   createInvoiceAction,
+  reconcileDuitkuPaymentAction,
   transitionInvoiceAction,
   updateDraftInvoiceAction,
 } from "@/app/(admin)/admin/order/invoice-actions";
@@ -42,6 +43,7 @@ export type AdminOrderInvoiceRow = {
   dueDate: Date | null;
   issuedAt: Date | null;
   paidAt: Date | null;
+  gatewayRef: string | null;
   proofFileId: string | null;
   proofRejectionNote: string | null;
   createdAt: Date;
@@ -217,6 +219,7 @@ function InvoiceItemCard({
   );
   const [transitionPending, startTransition] = useTransition();
   const [actionError, setActionError] = useState<string | null>(null);
+  const [gatewayStatus, setGatewayStatus] = useState(idleServiceForm);
 
   const err = state.errors ?? {};
   const v = state.values ?? {};
@@ -300,6 +303,24 @@ function InvoiceItemCard({
           proofRejectionNote={invoice.proofRejectionNote}
           canManage={canManage}
         />
+      )}
+
+      {canManage && invoice.gatewayRef && (
+        <div className="space-y-2 border-t border-line pt-3">
+          <button
+            type="button"
+            className="rounded border border-line px-3 py-2 text-sm font-medium text-navy-900"
+            disabled={transitionPending}
+            onClick={() =>
+              startTransition(async () => {
+                setGatewayStatus(await reconcileDuitkuPaymentAction(invoice.id));
+              })
+            }
+          >
+            Cek status Duitku
+          </button>
+          <ServiceNotice state={gatewayStatus} />
+        </div>
       )}
 
       {canManage && invoice.status === "DRAFT" && (

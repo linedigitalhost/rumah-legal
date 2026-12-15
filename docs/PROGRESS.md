@@ -44,6 +44,11 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 
 ## Log Serah Terima
 
+### 2026-12-15 · T5.8 Pemulihan pembayaran · Codex
+- Admin dapat memeriksa percobaan Duitku terakhir dari invoice (#33). Hanya status lunas dari API Duitku dengan referensi dan nominal yang cocok dapat mengubah invoice. Pemeriksaan dan callback berbagi aturan pelunasan.
+- Penggantian dan penolakan bukti transfer membersihkan berkas terdahulu setelah transaksi database selesai. Jika penghapusan storage gagal, metadata dipertahankan untuk investigasi.
+- Uji transaksi produksi dan pengisian data resmi masih menunggu kredensial serta materi yang disetujui.
+
 ### 2026-12-15 · T5.7 Ganti gateway ke Duitku · claude-code (Sonnet)
 Pemilik meminta Midtrans diganti Duitku (POP, https://docs.duitku.com/pop/id/). Branch `feat/t5.7-duitku` di atas `fix/t5.6-audit-tahap5`.
 - Env: `DUITKU_MERCHANT_CODE`, `DUITKU_API_KEY`, `DUITKU_IS_PRODUCTION` (bawaan sandbox). Kosong = fitur tersembunyi.
