@@ -8,6 +8,7 @@ import { paymentRejectionSchema } from "@/lib/validation/payment";
 import { serviceFieldErrors, type ServiceFormState } from "@/lib/validation/service";
 import { requireRole } from "@/server/auth/session";
 import { clientIp } from "@/server/rate-limit";
+import { reconcileDuitkuPayment } from "@/server/services/duitku.service";
 import {
   createOrderInvoice,
   INVOICE_MANAGERS,
@@ -194,5 +195,19 @@ export async function rejectInvoiceProofAction(
     };
   } catch (error) {
     return handleInvoiceError(error, values);
+  }
+}
+
+export async function reconcileDuitkuPaymentAction(invoiceId: string): Promise<ServiceFormState> {
+  await requireRole(INVOICE_MANAGERS, "/admin/order");
+  try {
+    const result = await reconcileDuitkuPayment(invoiceId, clientIp(await headers()));
+    revalidatePath(`/admin/order/${result.orderId}`);
+    revalidatePath("/admin/pembayaran");
+    revalidatePath(`/akun/order/${result.orderCode}`);
+    revalidatePath("/akun/order");
+    return { status: "success", message: result.message };
+  } catch (error) {
+    return handleInvoiceError(error);
   }
 }

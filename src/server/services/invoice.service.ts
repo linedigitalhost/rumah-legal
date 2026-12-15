@@ -102,6 +102,7 @@ export async function listInvoicesForOrderAdmin(orderId: string) {
       dueDate: true,
       issuedAt: true,
       paidAt: true,
+      gatewayRef: true,
       proofFileId: true,
       proofRejectionNote: true,
       createdAt: true,
@@ -472,6 +473,7 @@ export async function submitManualPaymentProof(
     amount: number;
     orderId: string;
     orderCode: string;
+    previousProofFileId: string | null;
   };
   try {
     result = await db.$transaction(async (tx) => {
@@ -483,10 +485,11 @@ export async function submitManualPaymentProof(
           status: string;
           orderId: string;
           clientId: string;
+          proofFileId: string | null;
           orderCode: string;
         }[]
       >`
-        SELECT i."id", i."number", i."amount", i."status", i."orderId", o."clientId", o."code" AS "orderCode"
+        SELECT i."id", i."number", i."amount", i."status", i."orderId", i."proofFileId", o."clientId", o."code" AS "orderCode"
         FROM "Invoice" i
         JOIN "Order" o ON o."id" = i."orderId"
         WHERE i."id" = ${invoiceId}
@@ -543,12 +546,16 @@ export async function submitManualPaymentProof(
         amount: inv.amount,
         orderId: inv.orderId,
         orderCode: inv.orderCode,
+        previousProofFileId: inv.proofFileId,
       };
     });
   } catch (error) {
     await storage.delete(key).catch(() => undefined);
     throw error;
   }
+
+  const { previousProofFileId, ...uploaded } = result;
+  await removeDetachedPaymentProof(previousProofFileId);
 
   void notifyAdminProofUploaded({
     orderId: result.orderId,
@@ -557,7 +564,7 @@ export async function submitManualPaymentProof(
     amount: result.amount,
   });
 
-  return result;
+  return uploaded;
 }
 
 /** Hanya ADMIN / SUPER_ADMIN yang dapat mengonfirmasi transfer manual menjadi PAID. */
@@ -629,7 +636,7 @@ export async function rejectInvoicePaymentProof(
   const actor = await requireInvoiceManager();
   assertValidIdOrThrow(invoiceId, "Invoice tidak ditemukan.");
 
-  const updated = await db.$transaction(async (tx) => {
+  const { updated, rejectedFileId } = await db.$transaction(async (tx) => {
     const rows = await tx.$queryRaw<
       { id: string; status: string; number: string; proofFileId: string | null }[]
     >`
@@ -674,11 +681,34 @@ export async function rejectInvoicePaymentProof(
       },
     });
 
-    return inv;
+    return { updated: inv, rejectedFileId: existing.proofFileId };
   });
 
+  await removeDetachedPaymentProof(rejectedFileId);
   void notifyInvoiceEvent({ invoiceId: updated.id, type: "PROOF_REJECTED", reason });
   return updated;
+}
+
+// Jalankan setelah transaksi invoice commit agar rollback tidak meninggalkan bukti aktif yang hilang.
+async function removeDetachedPaymentProof(fileId: string | null): Promise<void> {
+  if (!fileId) return;
+  try {
+    const detached = {
+      id: fileId,
+      visibility: "PRIVATE" as const,
+      storageKey: { startsWith: "private/payment-proofs/" },
+      invoiceProofs: { none: {} },
+      orderDocument: null,
+      propertyImages: { none: {} },
+    };
+    const file = await db.storedFile.findFirst({ where: detached, select: { storageKey: true } });
+    if (!file) return;
+    // Simpan metadata jika storage gagal agar berkas yang tertinggal masih bisa ditemukan.
+    await getStorage().delete(file.storageKey);
+    await db.storedFile.deleteMany({ where: detached });
+  } catch (error) {
+    console.error("[invoice] pembersihan bukti bayar gagal:", fileId, error);
+  }
 }
 
 export type DownloadableInvoice = {

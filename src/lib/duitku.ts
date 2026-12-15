@@ -4,6 +4,9 @@ import { z } from "zod";
 // Duitku POP (https://docs.duitku.com/pop/id/): buat transaksi, lalu klien diarahkan ke paymentUrl.
 export function getDuitkuEndpoints(isProduction: boolean) {
   return {
+    transactionStatusUrl: isProduction
+      ? "https://passport.duitku.com/webapi/api/merchant/transactionStatus"
+      : "https://sandbox.duitku.com/webapi/api/merchant/transactionStatus",
     createInvoiceUrl: isProduction
       ? "https://api-prod.duitku.com/api/merchant/createInvoice"
       : "https://api-sandbox.duitku.com/api/merchant/createInvoice",
@@ -34,6 +37,14 @@ export function createDuitkuRequestSignature({
 }): string {
   const bodyHash = createHash("sha256").update(body).digest("hex");
   return hmac(`${merchantCode}${timestamp}${bodyHash}`, apiKey);
+}
+
+export function createDuitkuStatusSignature(
+  merchantCode: string,
+  merchantOrderId: string,
+  apiKey: string,
+): string {
+  return hmac(merchantCode + merchantOrderId, apiKey);
 }
 
 export const duitkuCallbackSchema = z.object({

@@ -6,6 +6,7 @@ import {
   buildGatewayOrderId,
   classifyDuitkuResult,
   createDuitkuRequestSignature,
+  createDuitkuStatusSignature,
   duitkuCallbackSchema,
   isDuitkuPaymentUrl,
   parseGatewayAmount,
@@ -14,10 +15,11 @@ import {
 } from "@/lib/duitku";
 import { isOrderBillable, UNBILLABLE_ORDER_MESSAGE } from "@/lib/invoice";
 import { isValidRecordId } from "@/lib/validation/id";
+import { requireRole } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { rateLimit } from "@/server/rate-limit";
 import { notifyAdminUnexpectedPayment, notifyInvoiceEvent } from "@/server/services/invoice-notify";
-import { InvoiceServiceError } from "@/server/services/invoice.service";
+import { INVOICE_MANAGERS, InvoiceServiceError } from "@/server/services/invoice.service";
 import { getDuitkuConfig } from "@/server/services/duitku-config";
 import { requireOrderActor } from "@/server/services/order.service";
 
@@ -227,6 +229,102 @@ export async function processDuitkuCallback(
     return { status: 403, body: { ok: false, error: "Tanda tangan callback tidak valid." } };
   }
 
+  return applyDuitkuResult(data, ipAddress);
+}
+
+export async function reconcileDuitkuPayment(invoiceId: string, ipAddress: string | null) {
+  const actor = await requireRole(INVOICE_MANAGERS, "/admin/order");
+  if (!isValidRecordId(invoiceId)) {
+    throw new InvoiceServiceError("NOT_FOUND", "Invoice tidak ditemukan.");
+  }
+  if (!rateLimit(`payment-status:${actor.id}`, 10, 60_000)) {
+    throw new InvoiceServiceError(
+      "CONFLICT",
+      "Terlalu banyak pengecekan. Coba lagi dalam satu menit.",
+    );
+  }
+
+  const invoice = await db.invoice.findUnique({
+    where: { id: invoiceId },
+    select: { gatewayRef: true, number: true, orderId: true, order: { select: { code: true } } },
+  });
+  const orderId = invoice?.gatewayRef;
+  if (!invoice || !orderId || parseInvoiceNumberFromGatewayOrderId(orderId) !== invoice.number) {
+    throw new InvoiceServiceError("NOT_FOUND", "Referensi pembayaran Duitku tidak ditemukan.");
+  }
+
+  const cfg = getDuitkuConfig();
+  if (!cfg.enabled) {
+    throw new InvoiceServiceError("CONFLICT", "Duitku belum dikonfigurasi.");
+  }
+
+  const response = await fetch(cfg.transactionStatusUrl, {
+    method: "POST",
+    headers: { Accept: "application/json", "Content-Type": "application/json" },
+    body: JSON.stringify({
+      merchantCode: cfg.merchantCode,
+      merchantOrderId: orderId,
+      signature: createDuitkuStatusSignature(cfg.merchantCode, orderId, cfg.apiKey),
+    }),
+    cache: "no-store",
+    redirect: "error",
+    signal: AbortSignal.timeout(15_000),
+  }).catch(() => null);
+  const result = response?.ok ? await response.json().catch(() => null) : null;
+  if (result?.merchantOrderId !== orderId || typeof result.statusCode !== "string") {
+    throw new InvoiceServiceError("CONFLICT", "Status belum dapat diverifikasi dari Duitku.");
+  }
+
+  const order = { orderId: invoice.orderId, orderCode: invoice.order.code };
+  if (result.statusCode === "01") {
+    return { ...order, message: "Pembayaran masih menunggu di Duitku." };
+  }
+  if (result.statusCode === "02") {
+    return { ...order, message: "Percobaan pembayaran dibatalkan di Duitku." };
+  }
+  if (
+    result.statusCode !== "00" ||
+    (typeof result.amount !== "string" && typeof result.amount !== "number") ||
+    typeof result.reference !== "string" ||
+    result.reference.length < 1 ||
+    result.reference.length > 100
+  ) {
+    throw new InvoiceServiceError("CONFLICT", "Hasil pengecekan Duitku tidak dapat digunakan.");
+  }
+
+  const applied = await applyDuitkuResult(
+    {
+      merchantOrderId: orderId,
+      amount: String(result.amount),
+      resultCode: "00",
+      reference: result.reference,
+      paymentCode: "",
+    },
+    ipAddress,
+    actor.id,
+  );
+  if (applied.status !== 200) {
+    throw new InvoiceServiceError("CONFLICT", "Status Duitku tidak sesuai dengan invoice.");
+  }
+  return {
+    ...order,
+    message: applied.body.ignored
+      ? "Pembayaran tambahan terdeteksi. Periksa catatan aktivitas dan tindak lanjuti pengembalian dana."
+      : "Pembayaran terverifikasi lunas di Duitku.",
+  };
+}
+
+async function applyDuitkuResult(
+  data: {
+    merchantOrderId: string;
+    amount: string;
+    resultCode: string;
+    reference: string;
+    paymentCode: string;
+  },
+  ipAddress: string | null,
+  actorId: string | null = null,
+): Promise<WebhookProcessResult> {
   const orderId = data.merchantOrderId;
   const expectedInvoiceNumber = parseInvoiceNumberFromGatewayOrderId(orderId);
   if (!expectedInvoiceNumber) {
@@ -291,8 +389,8 @@ export async function processDuitkuCallback(
     if (parsedAmount !== invoice.amount) {
       await tx.activityLog.create({
         data: {
-          actorId: null,
-          action: "invoice.gateway_webhook_rejected",
+          actorId,
+          action: actorId ? "invoice.gateway_status_rejected" : "invoice.gateway_webhook_rejected",
           entityType: "Invoice",
           entityId: invoice.id,
           ipAddress,
@@ -332,7 +430,7 @@ export async function processDuitkuCallback(
         if (reported === 0) {
           await tx.activityLog.create({
             data: {
-              actorId: null,
+              actorId,
               action: "invoice.gateway_unexpected_payment",
               entityType: "Invoice",
               entityId: invoice.id,
@@ -373,7 +471,7 @@ export async function processDuitkuCallback(
 
       await tx.activityLog.create({
         data: {
-          actorId: null,
+          actorId,
           action: "invoice.gateway_paid",
           entityType: "Invoice",
           entityId: invoice.id,
