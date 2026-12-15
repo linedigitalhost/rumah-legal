@@ -361,7 +361,7 @@ model Invoice {
   dueDate     DateTime?
   issuedAt    DateTime?
   paidAt      DateTime?
-  gatewayRef  String?        @unique // id transaksi Midtrans/Xendit
+  gatewayRef  String?        @unique // id percobaan bayar (merchantOrderId Duitku)
   proofFileId        String?
   proofFile          StoredFile?    @relation("InvoiceProof", fields: [proofFileId], references: [id])
   proofRejectionNote String?

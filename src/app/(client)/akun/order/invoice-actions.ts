@@ -6,7 +6,7 @@ import { headers } from "next/headers";
 import { type ServiceFormState } from "@/lib/validation/service";
 import { clientIp } from "@/server/rate-limit";
 import { InvoiceServiceError, submitManualPaymentProof } from "@/server/services/invoice.service";
-import { initiateMidtransSnapPayment } from "@/server/services/midtrans.service";
+import { initiateDuitkuPayment } from "@/server/services/duitku.service";
 import { requireOrderActor } from "@/server/services/order.service";
 
 export async function uploadPaymentProofAction(
@@ -64,14 +64,14 @@ export async function initiateOnlinePaymentAction(
 
   try {
     const ip = clientIp(await headers());
-    const result = await initiateMidtransSnapPayment(invoiceId, ip);
+    const result = await initiateDuitkuPayment(invoiceId, ip);
     revalidatePath(`/akun/order/${result.orderCode}`);
     return { ok: true, redirectUrl: result.redirectUrl };
   } catch (error) {
     if (error instanceof InvoiceServiceError) {
       return { ok: false, message: error.message };
     }
-    console.error("[akun/order/invoice] inisiasi Midtrans gagal:", error);
+    console.error("[akun/order/invoice] inisiasi Duitku gagal:", error);
     return {
       ok: false,
       message: "Terjadi gangguan saat menyiapkan pembayaran online.",

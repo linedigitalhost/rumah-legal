@@ -3,26 +3,28 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 
 import {
-  buildMidtransOrderId,
-  classifyMidtransNotification,
-  midtransWebhookSchema,
-  parseInvoiceNumberFromMidtransOrderId,
-  parseMidtransGrossAmount,
-  verifyMidtransSignature,
-} from "@/lib/midtrans";
+  buildGatewayOrderId,
+  classifyDuitkuResult,
+  createDuitkuRequestSignature,
+  duitkuCallbackSchema,
+  isDuitkuPaymentUrl,
+  parseGatewayAmount,
+  parseInvoiceNumberFromGatewayOrderId,
+  verifyDuitkuCallbackSignature,
+} from "@/lib/duitku";
 import { isOrderBillable, UNBILLABLE_ORDER_MESSAGE } from "@/lib/invoice";
 import { isValidRecordId } from "@/lib/validation/id";
 import { db } from "@/server/db";
 import { rateLimit } from "@/server/rate-limit";
 import { notifyAdminUnexpectedPayment, notifyInvoiceEvent } from "@/server/services/invoice-notify";
 import { InvoiceServiceError } from "@/server/services/invoice.service";
-import { getMidtransServerConfig } from "@/server/services/midtrans-config";
+import { getDuitkuConfig } from "@/server/services/duitku-config";
 import { requireOrderActor } from "@/server/services/order.service";
 
-export async function initiateMidtransSnapPayment(
-  invoiceId: string,
-  ipAddress: string | null = null,
-) {
+// Masa berlaku tagihan di Duitku (menit).
+const EXPIRY_MINUTES = 24 * 60;
+
+export async function initiateDuitkuPayment(invoiceId: string, ipAddress: string | null = null) {
   const actor = await requireOrderActor();
   if (actor.role !== "CLIENT") {
     throw new InvoiceServiceError(
@@ -41,7 +43,7 @@ export async function initiateMidtransSnapPayment(
     );
   }
 
-  const cfg = getMidtransServerConfig();
+  const cfg = getDuitkuConfig();
   if (!cfg.enabled) {
     throw new InvoiceServiceError(
       "CONFLICT",
@@ -87,71 +89,73 @@ export async function initiateMidtransSnapPayment(
     throw new InvoiceServiceError("INVALID_INPUT", "Nominal invoice tidak valid.");
   }
 
-  const attemptOrderId = buildMidtransOrderId(invoice.number, randomBytes(4).toString("hex"));
-  const authHeader = `Basic ${Buffer.from(`${cfg.serverKey}:`).toString("base64")}`;
+  const attemptOrderId = buildGatewayOrderId(invoice.number, randomBytes(4).toString("hex"));
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/+$/, "");
-  const finishUrl = `${siteUrl}/akun/order/${encodeURIComponent(invoice.order.code)}`;
+  const customerName = invoice.order.client.name.slice(0, 50);
+  const body = JSON.stringify({
+    paymentAmount: invoice.amount,
+    merchantOrderId: attemptOrderId,
+    productDetails: `${invoice.number} - ${invoice.order.packageNameSnapshot}`.slice(0, 255),
+    email: invoice.order.client.email,
+    customerVaName: customerName.slice(0, 20),
+    itemDetails: [
+      {
+        name: invoice.order.packageNameSnapshot.slice(0, 50),
+        price: invoice.amount,
+        quantity: 1,
+      },
+    ],
+    customerDetail: { firstName: customerName, email: invoice.order.client.email },
+    callbackUrl: `${siteUrl}/api/webhooks/duitku`,
+    returnUrl: `${siteUrl}/akun/order/${encodeURIComponent(invoice.order.code)}`,
+    expiryPeriod: EXPIRY_MINUTES,
+  });
+  const timestamp = String(Date.now());
 
-  let snapResponse: Response;
+  let response: Response;
   try {
-    snapResponse = await fetch(cfg.snapApiUrl, {
+    response = await fetch(cfg.createInvoiceUrl, {
       method: "POST",
       headers: {
         Accept: "application/json",
         "Content-Type": "application/json",
-        Authorization: authHeader,
+        "x-duitku-merchantcode": cfg.merchantCode,
+        "x-duitku-timestamp": timestamp,
+        "x-duitku-signature": createDuitkuRequestSignature({
+          merchantCode: cfg.merchantCode,
+          timestamp,
+          body,
+          apiKey: cfg.apiKey,
+        }),
+        "x-duitku-signature-version": "2",
       },
-      body: JSON.stringify({
-        transaction_details: {
-          order_id: attemptOrderId,
-          gross_amount: invoice.amount,
-        },
-        item_details: [
-          {
-            id: invoice.number,
-            price: invoice.amount,
-            quantity: 1,
-            name: `${invoice.order.packageNameSnapshot}`.slice(0, 50),
-          },
-        ],
-        customer_details: {
-          first_name: invoice.order.client.name.slice(0, 50),
-          email: invoice.order.client.email,
-        },
-        custom_field1: invoice.number,
-        callbacks: {
-          finish: finishUrl,
-        },
-      }),
+      body,
       signal: AbortSignal.timeout(15_000),
     });
   } catch (error) {
-    console.error("[midtrans] gagal menghubungi Snap API:", error);
+    console.error("[duitku] gagal menghubungi API:", error);
     throw new InvoiceServiceError(
       "CONFLICT",
       "Layanan pembayaran online sedang tidak dapat dihubungi. Silakan coba lagi atau gunakan transfer bank.",
     );
   }
 
-  if (!snapResponse.ok) {
-    console.error("[midtrans] Snap API merespons galat:", snapResponse.status);
+  if (!response.ok) {
+    console.error("[duitku] API merespons galat:", response.status);
     throw new InvoiceServiceError(
       "CONFLICT",
       "Permintaan sesi pembayaran online ditolak oleh penyedia. Silakan coba lagi atau hubungi admin.",
     );
   }
 
-  const json = (await snapResponse.json().catch(() => null)) as {
-    token?: unknown;
-    redirect_url?: unknown;
+  const json = (await response.json().catch(() => null)) as {
+    statusCode?: unknown;
+    paymentUrl?: unknown;
   } | null;
 
-  // Browser diarahkan ke alamat ini: hanya terima halaman milik Midtrans.
-  if (
-    !json ||
-    typeof json.redirect_url !== "string" ||
-    !json.redirect_url.startsWith(`${cfg.origin}/`)
-  ) {
+  // Browser diarahkan ke alamat ini: hanya terima halaman milik Duitku.
+  const paymentUrl = json?.paymentUrl;
+  if (json?.statusCode !== "00" || !isDuitkuPaymentUrl(paymentUrl)) {
     throw new InvoiceServiceError("CONFLICT", "Respons sesi pembayaran online tidak valid.");
   }
 
@@ -189,7 +193,7 @@ export async function initiateMidtransSnapPayment(
   });
 
   return {
-    redirectUrl: json.redirect_url,
+    redirectUrl: paymentUrl,
     orderId: attemptOrderId,
     orderCode: invoice.order.code,
   };
@@ -201,60 +205,40 @@ export type WebhookProcessResult = {
 };
 
 /**
- * Memproses webhook Midtrans secara terverifikasi dan idempoten:
- * 1. Memeriksa keberadaan `MIDTRANS_SERVER_KEY` (tolak 503 bila kosong).
- * 2. Validasi bentuk payload via Zod.
- * 3. Verifikasi tanda tangan SHA-512 secara constant-time (`timingSafeEqual`).
- * 4. Mengunci baris `Invoice` (`FOR UPDATE`) dan mencocokkan nomor invoice + `gatewayRef` + nominal persis.
- * 5. Idempoten terhadap notifikasi berulang; tidak mempercayai redirect dari browser.
+ * Memproses callback Duitku: tanda tangan HMAC versi 2, pencocokan percobaan bayar dan nominal
+ * di bawah kunci baris `Invoice`, idempoten. Redirect dari browser tidak pernah dipercaya.
  */
-export async function processMidtransWebhook(
+export async function processDuitkuCallback(
   rawBody: unknown,
   ipAddress: string | null = null,
 ): Promise<WebhookProcessResult> {
-  const cfg = getMidtransServerConfig();
-  if (!cfg.serverKey) {
+  const cfg = getDuitkuConfig();
+  if (!cfg.enabled) {
     return { status: 503, body: { ok: false, error: "Payment gateway belum dikonfigurasi." } };
   }
 
-  const parsed = midtransWebhookSchema.safeParse(rawBody);
+  const parsed = duitkuCallbackSchema.safeParse(rawBody);
   if (!parsed.success) {
     return { status: 400, body: { ok: false, error: "Payload notifikasi tidak valid." } };
   }
 
   const data = parsed.data;
-  const grossAmountStr =
-    typeof data.gross_amount === "number" ? String(data.gross_amount) : data.gross_amount;
-
-  const sigValid = verifyMidtransSignature({
-    orderId: data.order_id,
-    statusCode: data.status_code,
-    grossAmount: grossAmountStr,
-    serverKey: cfg.serverKey,
-    signatureKey: data.signature_key,
-  });
-  if (!sigValid) {
-    return { status: 403, body: { ok: false, error: "Tanda tangan webhook tidak valid." } };
+  if (data.merchantCode !== cfg.merchantCode || !verifyDuitkuCallbackSignature(data, cfg.apiKey)) {
+    return { status: 403, body: { ok: false, error: "Tanda tangan callback tidak valid." } };
   }
 
-  const expectedInvoiceNumber = parseInvoiceNumberFromMidtransOrderId(data.order_id);
+  const orderId = data.merchantOrderId;
+  const expectedInvoiceNumber = parseInvoiceNumberFromGatewayOrderId(orderId);
   if (!expectedInvoiceNumber) {
     return { status: 404, body: { ok: false, error: "Format referensi tagihan tidak dikenal." } };
   }
 
-  if (data.custom_field1 && data.custom_field1 !== expectedInvoiceNumber) {
-    return {
-      status: 422,
-      body: { ok: false, error: "Nomor invoice tidak cocok dengan referensi." },
-    };
-  }
-
-  const parsedAmount = parseMidtransGrossAmount(data.gross_amount);
+  const parsedAmount = parseGatewayAmount(data.amount);
   if (parsedAmount === null) {
     return { status: 422, body: { ok: false, error: "Format nominal transaksi tidak valid." } };
   }
 
-  const outcome = classifyMidtransNotification(data.transaction_status, data.fraud_status);
+  const outcome = classifyDuitkuResult(data.resultCode);
 
   const txResult = await db.$transaction(async (tx) => {
     const locked = await tx.$queryRaw<{ id: string; gatewayRef: string | null }[]>`
@@ -267,12 +251,12 @@ export async function processMidtransWebhook(
     // Klien bisa membayar percobaan lama (mis. VA pertama), bukan hanya yang terakhir.
     const knownAttempt =
       !!target &&
-      (target.gatewayRef === data.order_id ||
+      (target.gatewayRef === orderId ||
         (await tx.activityLog.count({
           where: {
             action: "invoice.gateway_init",
             entityId: target.id,
-            metadata: { path: ["orderId"], equals: data.order_id },
+            metadata: { path: ["orderId"], equals: orderId },
           },
         })) > 0);
     if (!target || !knownAttempt) {
@@ -316,7 +300,7 @@ export async function processMidtransWebhook(
             number: invoice.number,
             expectedAmount: invoice.amount,
             receivedAmount: parsedAmount,
-            orderId: data.order_id,
+            orderId: orderId,
           },
         },
       });
@@ -328,8 +312,7 @@ export async function processMidtransWebhook(
     }
 
     if (outcome === "PAID") {
-      const samePayment =
-        invoice.method === "PAYMENT_GATEWAY" && invoice.gatewayRef === data.order_id;
+      const samePayment = invoice.method === "PAYMENT_GATEWAY" && invoice.gatewayRef === orderId;
       if (invoice.status === "PAID" && samePayment) {
         return {
           status: 200,
@@ -343,7 +326,7 @@ export async function processMidtransWebhook(
           where: {
             action: "invoice.gateway_unexpected_payment",
             entityId: invoice.id,
-            metadata: { path: ["orderId"], equals: data.order_id },
+            metadata: { path: ["orderId"], equals: orderId },
           },
         });
         if (reported === 0) {
@@ -357,7 +340,7 @@ export async function processMidtransWebhook(
               metadata: {
                 number: invoice.number,
                 invoiceStatus: invoice.status,
-                orderId: data.order_id,
+                orderId: orderId,
               },
             },
           });
@@ -382,7 +365,7 @@ export async function processMidtransWebhook(
         data: {
           status: "PAID",
           method: "PAYMENT_GATEWAY",
-          gatewayRef: data.order_id,
+          gatewayRef: orderId,
           paidAt: new Date(),
           proofRejectionNote: null,
         },
@@ -400,9 +383,9 @@ export async function processMidtransWebhook(
             from: "ISSUED",
             to: "PAID",
             method: "PAYMENT_GATEWAY",
-            orderId: data.order_id,
-            transactionId: data.transaction_id ?? null,
-            paymentType: data.payment_type ?? null,
+            orderId: orderId,
+            reference: data.reference,
+            paymentCode: data.paymentCode,
           },
         },
       });
@@ -424,9 +407,9 @@ export async function processMidtransWebhook(
           ipAddress,
           metadata: {
             number: invoice.number,
-            orderId: data.order_id,
-            transactionStatus: data.transaction_status,
-            paymentType: data.payment_type ?? null,
+            orderId: orderId,
+            resultCode: data.resultCode,
+            paymentCode: data.paymentCode,
           },
         },
       });

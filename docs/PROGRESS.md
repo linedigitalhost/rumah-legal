@@ -6,7 +6,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 
 | Task | Agent | Model | Branch | Mulai |
 |------|-------|-------|--------|-------|
-| — (Tahap 5 diaudit, menunggu merge) | claude-code | Sonnet | `fix/t5.6-audit-tahap5` | 2026-12-15 |
+| — (Tahap 5 diaudit, menunggu merge) | claude-code | Sonnet | `feat/t5.7-duitku` | 2026-12-15 |
 
 > **Tahap 0 selesai (14-12-2026).** Branch bertumpuk `feat/t0.1-arsitektur` → … → `feat/t0.8-seed`, merge berurutan. Tahap 1 boleh dikerjakan paralel sesuai PLANNING.md setelah t0.1–t0.8 masuk `main`.
 
@@ -43,6 +43,14 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [ ] 6.1 E2E · [ ] 6.2 Unit test · [ ] 6.3 Security review · [ ] 6.4 Performa · [ ] 6.5 Produksi CasaOS · [ ] 6.6 Panduan
 
 ## Log Serah Terima
+
+### 2026-12-15 · T5.7 Ganti gateway ke Duitku · claude-code (Sonnet)
+Pemilik meminta Midtrans diganti Duitku (POP, https://docs.duitku.com/pop/id/). Branch `feat/t5.7-duitku` di atas `fix/t5.6-audit-tahap5`.
+- Env: `DUITKU_MERCHANT_CODE`, `DUITKU_API_KEY`, `DUITKU_IS_PRODUCTION` (bawaan sandbox). Kosong = fitur tersembunyi.
+- `createInvoice` dengan tanda tangan HMAC-SHA256 versi 2; klien diarahkan ke `paymentUrl` (hanya `*.duitku.com`), berlaku 24 jam.
+- Callback `POST /api/webhooks/duitku` (form-urlencoded): tanda tangan versi 2 (mencakup `resultCode`), merchant code, percobaan bayar, dan nominal diperiksa; idempoten.
+- Diverifikasi: format, lint, typecheck, test (69), build, build:seed, uji browser dengan callback tiruan. **Belum** diuji dengan akun sandbox Duitku asli.
+- Belum ada: cek status (`transactionStatus`) untuk memulihkan callback yang hilang.
 
 ### 2026-12-15 · Audit Tahap 5 · claude-code (Sonnet)
 Branch `fix/t5.6-audit-tahap5` di atas `feat/t5.5-booking`. Diperbaiki:

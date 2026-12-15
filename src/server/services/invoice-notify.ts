@@ -94,10 +94,10 @@ export async function notifyAdminUnexpectedPayment(params: {
     to: adminTo,
     subject: `[Perlu diperiksa] Pembayaran tidak terduga ${params.invoiceNumber}`,
     text: [
-      `Midtrans melaporkan pembayaran untuk invoice ${params.invoiceNumber} (order ${params.orderCode}, ${formatRupiah(params.amount)}),`,
+      `Duitku melaporkan pembayaran untuk invoice ${params.invoiceNumber} (order ${params.orderCode}, ${formatRupiah(params.amount)}),`,
       "padahal invoice itu sudah lunas atau dibatalkan.",
       "",
-      "Periksa dasbor Midtrans dan lakukan pengembalian dana bila perlu.",
+      "Periksa dasbor Duitku dan lakukan pengembalian dana bila perlu.",
     ].join("\n"),
   });
 }

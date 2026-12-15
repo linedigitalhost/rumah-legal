@@ -142,7 +142,7 @@ export function ClientInvoicesPanel({
             {inv.status === "ISSUED" && (
               <div className="space-y-3">
                 {onlinePaymentEnabled && (
-                  <MidtransPaySection invoiceId={inv.id} invoiceNumber={inv.number} />
+                  <OnlinePaySection invoiceId={inv.id} invoiceNumber={inv.number} />
                 )}
                 <ClientManualProofSection
                   invoiceId={inv.id}
@@ -282,7 +282,7 @@ function ClientManualProofSection({
   );
 }
 
-function MidtransPaySection({
+function OnlinePaySection({
   invoiceId,
   invoiceNumber,
 }: {
@@ -314,9 +314,10 @@ function MidtransPaySection({
     <div className="space-y-2 rounded-md border border-navy-700/20 bg-ivory/60 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold text-navy-900">Pembayaran Online (Midtrans)</p>
+          <p className="text-xs font-semibold text-navy-900">Pembayaran Online (Duitku)</p>
           <p className="mt-0.5 text-xs text-slate">
-            Virtual Account / QRIS / kartu melalui gateway Midtrans. Status terverifikasi otomatis.
+            Virtual Account, QRIS, e-wallet, atau kartu melalui Duitku. Status terverifikasi
+            otomatis.
           </p>
         </div>
 
@@ -326,7 +327,7 @@ function MidtransPaySection({
           ) : (
             <CreditCard aria-hidden className="size-3.5" />
           )}
-          Bayar Online (Midtrans)
+          Bayar Online
         </Button>
       </div>
 
