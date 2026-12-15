@@ -1,70 +1,71 @@
 # Review Keamanan Defensif · Tahap 6.3 (#35)
 
-- Baseline: `main` d6ed89b (PR #34, CI hijau, situs sehat).
-- Metode: pembacaan kode statis, pemindaian otomatis (route, server action, log, HTML mentah, SQL mentah), `npm audit --omit=dev`, pemeriksaan header HTTP dan TLS secara baca-saja, dan satu permintaan uji tanpa tanda tangan ke endpoint callback Duitku (hasil: 400, ditolak).
-- Tidak dilakukan: eksploit, probing intrusif, pengujian dengan akun atau data klien nyata, dan pembayaran riil.
+- Baseline: `main` d6ed89b. Hasil ini berlaku untuk baseline tersebut; tinjauan delta perubahan setelahnya dilakukan tim.
+- Metode: pembacaan kode statis, pemindaian otomatis (route, server action, logging, HTML mentah, SQL mentah), `npm audit --omit=dev`, pemeriksaan header dan TLS baca-saja, dan satu permintaan uji tanpa tanda tangan ke endpoint callback pembayaran (hasil: ditolak, 400).
+- Tidak dilakukan: eksploitasi, reproduksi eksploit, probing intrusif, pengujian dengan data pengguna nyata, dan transaksi pembayaran riil.
 - Perubahan kode: **tidak ada**. Tidak ditemukan cacat yang terbukti dan aman diperbaiki sempit tanpa keputusan pemilik.
 
 ## Ringkasan
 
-| # | Severity | Temuan | Lokasi | Status |
-|---|----------|--------|--------|--------|
-| F1 | Sedang | Situs melayani HTTP tanpa redirect ke HTTPS, dan tidak ada HSTS | Pengaturan Cloudflare (di luar repo) | Keputusan pemilik |
-| F2 | Rendah | Alamat IP klien bisa dipalsukan bila permintaan sampai ke app tanpa Cloudflare | `src/server/rate-limit.ts:39` (`clientIp`), `src/server/auth/index.ts` (`ipAddressHeaders`) | Mitigasi ada, perbaikan opsional |
-| F3 | Rendah | Endpoint callback Duitku tidak punya batas laju per IP | `src/app/api/webhooks/duitku/route.ts` | Disarankan |
-| F4 | Rendah | `npm audit`: 3 temuan high di Prisma CLI, ikut ada di image produksi | `package.json` (prisma) | Diketahui sejak T5 |
-| F5 | Rendah | Dump backup berisi data pribadi dalam bentuk teks biasa, mode 644 | `/DATA/AppData/rumah-legal/backups/` | Keputusan pemilik |
-| F6 | Info | Konten artikel dirender lewat `dangerouslySetInnerHTML`, sudah disanitasi | `src/lib/article-content.ts`, `artikel/[slug]/page.tsx` | Aman |
+| # | Severity (penilaian internal) | Temuan | Status |
+|---|-------------------------------|--------|--------|
+| F1 | Sedang | Situs melayani HTTP tanpa redirect ke HTTPS dan tanpa HSTS | Keputusan pemilik (pengaturan CDN) |
+| F2 | Rendah | Alamat IP klien bisa dipalsukan bila permintaan tidak lewat CDN | Mitigasi ada; perbaikan opsional |
+| F3 | Rendah | Endpoint callback pembayaran tidak punya batas laju per IP | Disarankan |
+| F4 | Rendah (lihat catatan dependensi) | 3 temuan `npm audit` tingkat high pada paket Prisma CLI | Diketahui sejak Tahap 5; perlu upgrade terjadwal |
+| F5 | Rendah | Dump backup tidak terenkripsi dan berisi data pribadi | Keputusan pemilik |
+| F6 | Info | Konten artikel dirender sebagai HTML, sudah disanitasi | Tidak ada tindakan |
 
 ### F1 · Sedang · HTTP tanpa HTTPS
-- Bukti: `curl http://rumahlegal.com/` mengembalikan `200` langsung, tanpa redirect. `https://rumahlegal.com` tidak mengirim `Strict-Transport-Security`.
-- Dampak: kunjungan awal lewat HTTP bisa disadap atau dialihkan di jaringan yang tidak aman. Sesi login sendiri lewat HTTPS, tetapi klien pertama kali bisa terpapar.
-- Saran: di Cloudflare, aktifkan **Always Use HTTPS**, lalu **HSTS** setelah yakin semua subdomain HTTPS. Ini pengaturan dashboard, bukan kode. Tidak saya ubah.
+- Bukti: permintaan HTTP ke domain utama dijawab 200 langsung, tanpa redirect. Respons HTTPS tidak menyertakan `Strict-Transport-Security`.
+- Dampak: kunjungan pertama lewat HTTP bisa dialihkan atau disadap di jaringan yang tidak aman. Sesi login sendiri berjalan lewat HTTPS.
+- Saran: aktifkan pengalihan HTTP ke HTTPS, lalu HSTS setelah semua host memakai HTTPS. Ini pengaturan di penyedia CDN, bukan kode.
 
 ### F2 · Rendah · Kepercayaan header IP
-- `clientIp` memakai `cf-connecting-ip`, lalu fallback ke `x-forwarded-for`. Better Auth juga menerima keduanya.
-- Mitigasi: port app hanya terikat ke `127.0.0.1`, dan trafik publik hanya lewat tunnel yang selalu menyetel `cf-connecting-ip`. Dengan begitu, klien tidak bisa menyuntik header itu.
-- Risiko sisa: bila suatu hari port app dibuka langsung, pembatasan login dan form bisa dilewati dengan header palsu. Saran: di produksi cukup `cf-connecting-ip`. Perubahan ini memengaruhi pencatatan IP di log, jadi perlu persetujuan pemilik.
+- `clientIp` mengambil `cf-connecting-ip`, lalu fallback ke `x-forwarded-for`. Konfigurasi autentikasi juga menerima keduanya.
+- Mitigasi: aplikasi hanya dapat dijangkau lewat tunnel, yang selalu menyetel `cf-connecting-ip`. Klien tidak bisa menyuntik header itu.
+- Risiko sisa: bila aplikasi suatu hari dapat dijangkau langsung, pembatasan login dan form bisa dilewati dengan header palsu. Saran: di produksi cukup `cf-connecting-ip`. Perubahan ini memengaruhi pencatatan IP di log, jadi perlu persetujuan pemilik.
 
-### F3 · Rendah · Callback Duitku tanpa batas laju
-- Permintaan tanpa tanda tangan yang benar ditolak sebelum mengubah data (diverifikasi: `merchantCode=uji` → 400 "Payload notifikasi tidak valid", dan callback dengan tanda tangan palsu → 403 menurut pengujian T5.6).
-- Risiko: setiap permintaan tetap memicu pembacaan dan validasi. Tidak ada perubahan status tanpa tanda tangan.
-- Saran: batas laju per IP (mis. 60/menit) agar lalu lintas berlebih tidak membebani database. Belum saya tambahkan karena perlu keputusan ambang batas, dan callback Duitku datang dari alamat yang terdaftar.
+### F3 · Rendah · Callback pembayaran tanpa batas laju
+- Permintaan tanpa tanda tangan yang benar ditolak sebelum mengubah data. Pengujian sebelumnya juga menolak tanda tangan palsu dan nominal yang diubah (T5.6).
+- Risiko: setiap permintaan tetap memicu pembacaan dan validasi di database. Tidak ada perubahan status tanpa tanda tangan.
+- Saran: batas laju per IP. Belum ditambahkan karena ambang batasnya perlu keputusan dan perlu diuji terhadap lalu lintas callback yang sah.
 
-### F4 · Rendah · Dependensi
-- `npm audit --omit=dev --audit-level=high`: 3 high, semuanya rantai `prisma` (`@prisma/config`, `effect`). Tidak ada temuan kritis.
-- Image produksi memakai Prisma CLI untuk `migrate deploy` saat start, jadi tidak bisa dibuang begitu saja.
-- Saran: upgrade Prisma ke versi yang memperbaiki rantai ini, lalu uji migrasi di database uji. Perlu persetujuan pemilik karena ini upgrade mayor.
+### F4 · Dependensi
+- Sumber: `npm audit --omit=dev --audit-level=high` (registri advisory). Hasil: 3 temuan high, semuanya pada rantai paket Prisma CLI (`prisma`, `@prisma/config`, `effect`). Tidak ada temuan kritis.
+- Penilaian dampak internal: Prisma CLI dipakai saat container start untuk `migrate deploy`. Paket itu tidak dipanggil di jalur permintaan pengguna. Dampak praktis di deployment ini dinilai rendah, tetapi ini penilaian kami, belum diverifikasi dengan eksploitasi, dan tidak mengubah tingkat severity advisory.
+- Saran: upgrade Prisma ke versi yang memperbaiki rantai ini, lalu uji migrasi di container uji. Upgrade mayor perlu persetujuan pemilik.
 
 ### F5 · Rendah · Backup
-- Dump (`db-*.dump`) berisi email pengguna, data lead, invoice, dan hash sandi, dalam teks biasa. Mode file `644`. Folder induknya `drwxr-x---` (aditya), jadi pengguna lain tidak bisa masuk. Pengamanan utama ada di izin folder.
-- Saran: ubah mode file dump ke `600`, enkripsi salinan di luar server, dan catat siapa yang boleh mengakses. Perubahan ini di server produksi, jadi belum dilakukan.
+- Dump backup memakai format custom PostgreSQL. Format ini **tidak terenkripsi** (bukan teks biasa, tetapi isinya bisa dibaca dengan `pg_restore`). Isinya mencakup data akun, lead, dan invoice, termasuk hash kata sandi.
+- Mode file saat ini terlalu terbuka untuk jenisnya. Akses folder dibatasi izin folder induk, tetapi itu bukan pengaman utama.
+- Saran: batasi izin file ke pemilik, simpan salinan di luar server dengan enkripsi, dan catat siapa yang boleh mengakses backup. Perubahan ini dilakukan di server, jadi perlu persetujuan pemilik.
 
 ### F6 · Info · Konten HTML
-- Artikel disimpan sebagai Tiptap JSON dan dirender lewat `renderTiptapNodesHtml` lalu allowlist `sanitize-html` (`src/lib/article-content.ts`). Dua pemakaian `dangerouslySetInnerHTML` lain (JSON-LD) memakai `serializeJsonLd`. Tidak ada temuan.
+- Artikel disimpan sebagai Tiptap JSON, dirender ke HTML di server, lalu dibersihkan dengan allowlist `sanitize-html`. Dua pemakaian `dangerouslySetInnerHTML` lain (JSON-LD) memakai serializer khusus. Tidak ada temuan.
 
-## Yang Sudah Baik (diperiksa)
+## Yang Sudah Diperiksa dan Baik
 
-- **Akses file privat:** `/api/files/[id]` dan `/api/invoices/[id]/pdf` mewajibkan sesi. Staf tanpa 2FA ditolak (403). Dokumen order dan bukti transfer difilter berdasarkan pemilik/peran di server (`getDownloadableFile`, `getInvoiceForPdfDownload`). Klien tidak bisa mengakses dokumen `RESULT` sebelum order Selesai.
-- **Gambar publik:** hanya file `visibility: PUBLIC` dan `image/webp` yang bisa diakses tanpa login (sengaja, untuk konten).
-- **RBAC:** setiap konstanta peran (`ORDER_VIEWERS`, `INVOICE_MANAGERS`, `USER_MANAGERS`, dst.) dipakai lewat `requireRole`. `DIRECTOR` hanya baca. Pengguna dan peran hanya `SUPER_ADMIN`.
-- **2FA:** `requireRole` mengalihkan staf tanpa 2FA ke `/akun/keamanan?wajib=1`.
-- **Akun nonaktif:** sesi baru ditolak untuk akun `isActive: false` (`src/server/auth/index.ts`).
-- **Pembayaran:** pembuatan transaksi dibatasi 10 per 15 menit per pengguna. Pengecekan status hanya untuk admin, dibatasi 10 per menit, dan pelunasan hanya dengan referensi dan nominal yang cocok. Respons Duitku memakai skema ketat dan `redirect: "error"`.
-- **Rahasia:** tidak ditemukan `console.log` yang memuat `process.env`. Kunci hanya di `.env` (mode 600) dan tidak ada di repo.
-- **SQL:** tidak ada `$queryRawUnsafe`/`$executeRawUnsafe` di kode aplikasi (hanya di file generate Prisma). Query mentah memakai tagged template.
-- **Server action publik** (`cek-status`, `kontak`, `auth`) memakai rate limit atau validasi zod. `akun/actions.ts` memanggil `getCurrentUser` sebelum bertindak.
+- **Akses file privat:** `/api/files/[id]` dan `/api/invoices/[id]/pdf` mewajibkan sesi. Staf tanpa 2FA ditolak (403). Dokumen order dan bukti transfer difilter berdasarkan pemilik dan peran di server. Klien tidak bisa mengakses dokumen hasil sebelum order Selesai.
+- **Gambar publik:** hanya file `PUBLIC` dengan tipe `image/webp` yang bisa diakses tanpa login. Ini disengaja untuk konten.
+- **RBAC:** setiap peran dipakai lewat `requireRole`. `DIRECTOR` hanya membaca. Pengelolaan pengguna hanya untuk `SUPER_ADMIN`.
+- **2FA:** staf tanpa 2FA dialihkan ke halaman keamanan sebelum bisa memakai dashboard.
+- **Akun nonaktif:** sesi baru ditolak untuk akun nonaktif.
+- **Pembayaran:** pembuatan transaksi dibatasi per pengguna. Pengecekan status hanya untuk admin dan dibatasi per menit. Pelunasan hanya bila referensi dan nominal cocok. Respons penyedia diperiksa dengan skema ketat dan tidak mengikuti pengalihan.
+- **Rahasia:** tidak ditemukan logging yang memuat variabel lingkungan. Kunci hanya ada di berkas lingkungan server, tidak di repo.
+- **SQL:** tidak ada query mentah yang dibangun dari string di kode aplikasi.
+- **Server action publik:** `cek-status`, `kontak`, dan `auth` memakai rate limit atau validasi zod. Aksi akun memanggil pemeriksaan sesi sebelum bertindak.
 
-## Sisa Risiko dan Keputusan Pemilik
+## Keputusan untuk Pemilik
 
-1. Aktifkan Always Use HTTPS dan HSTS di Cloudflare (F1).
-2. Setujui atau tolak perubahan `clientIp` ke `cf-connecting-ip` saja (F2).
-3. Setujui batas laju untuk callback Duitku dan ambang batasnya (F3).
+1. Aktifkan pengalihan HTTPS dan HSTS di penyedia CDN (F1).
+2. Setujui atau tolak penyederhanaan sumber IP ke `cf-connecting-ip` (F2).
+3. Setujui batas laju untuk callback pembayaran dan ambang batasnya (F3).
 4. Jadwalkan upgrade Prisma (F4).
-5. Ubah izin dump backup dan tentukan kebijakan salinan di luar server (F5).
+5. Perbaiki izin dan enkripsi backup, serta tentukan salinan di luar server (F5).
 
 ## Verifikasi
 
-- Pemindaian otomatis dan pembacaan kode: lihat bagian di atas.
-- `npm audit`: 3 high (Prisma), tidak berubah.
-- Tidak ada perubahan kode, jadi tidak ada test baru. Test yang ada (70) tidak diubah.
+- Pemindaian otomatis dan pembacaan kode: lihat bagian metode.
+- `npm audit`: 3 high (Prisma), tidak berubah sejak Tahap 5.
+- Tidak ada perubahan kode, sehingga tidak ada test baru. Suite yang ada (70 test) tidak diubah.
