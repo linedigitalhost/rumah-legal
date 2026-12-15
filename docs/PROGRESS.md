@@ -40,9 +40,15 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 5.1 Invoice · [x] 5.2 Transfer manual · [x] 5.3 Payment gateway · [x] 5.4 Statistik · [x] 5.5 Booking (seluruhnya antigravity)
 
 ### Tahap 6 — QA & Produksi
-- [ ] 6.1 E2E · [ ] 6.2 Unit test · [ ] 6.3 Security review · [ ] 6.4 Performa · [ ] 6.5 Produksi CasaOS · [ ] 6.6 Panduan
+- [ ] 6.1 E2E · [ ] 6.2 Unit test · [ ] 6.3 Security review (#35) · [ ] 6.4 Performa · [ ] 6.5 Produksi CasaOS (#37) · [x] 6.6 Panduan (#39)
 
 ## Log Serah Terima
+
+### 2026-12-15 · T6.6 Panduan admin dan deploy · claude-code (Haiku)
+- Issue #39. Branch `docs/t6.6-panduan` dari `main` d6ed89b.
+- Baru: `docs/PANDUAN-ADMIN.md` (peran, menu, alur order/invoice, pembayaran transfer dan Duitku, booking, lead, konten, dan hal terlarang). Dibuat dari kode dan label tombol yang sebenarnya.
+- `docs/DEPLOY.md`: bagian pembayaran Duitku, catatan rollback untuk migrasi Tahap 5 (aditif), pemulihan yang sudah diuji, dan pemeriksaan setelah deploy.
+- Belum: panduan pengguna klien. Tidak ada deploy atau perubahan produksi.
 
 ### 2026-12-15 · T5.8 Pemulihan pembayaran · Codex
 - Admin dapat memeriksa percobaan Duitku terakhir dari invoice (#33). Hanya status lunas dari API Duitku dengan referensi dan nominal yang cocok dapat mengubah invoice. Pemeriksaan dan callback berbagi aturan pelunasan.

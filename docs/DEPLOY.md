@@ -86,6 +86,20 @@ docker compose exec -e SEED_SUPER_ADMIN_EMAIL=email-admin@domain.com app node se
 - `SEED_SUPER_ADMIN_EMAIL` membuat akun SUPER_ADMIN **tanpa sandi**; sandi disetel lewat halaman `/lupa-sandi`, lalu aktifkan verifikasi dua langkah saat pertama masuk.
 - Semua harga paket bernilai 0 → tampil **"Hubungi kami"** sampai harga resmi diisi.
 
+## Pembayaran Online (Duitku)
+
+Kunci diisi di `.env` server, **bukan** di build image (image dibangun di GitHub tanpa kunci):
+
+| Variabel | Isi | Catatan |
+|----------|-----|---------|
+| `DUITKU_MERCHANT_CODE` | Kode proyek, mis. `DS40660` (sandbox) | Kosong = pembayaran online tersembunyi |
+| `DUITKU_API_KEY` | API Key proyek yang sama | Jangan dikirim lewat chat atau commit |
+| `DUITKU_IS_PRODUCTION` | `false` (sandbox) atau `true` (produksi) | Bawaan `false`. Ubah ke `true` hanya setelah uji sandbox lolos |
+
+- Callback di merchant portal Duitku harus `https://<domain>/api/webhooks/duitku`.
+- Skrip pengisian aman: `setel-duitku.sh` (tidak menampilkan kunci dan mencadangkan `.env` lama).
+- Pastikan proyek di portal sesuai mode: kunci sandbox tidak bisa dipakai di mode produksi, dan sebaliknya.
+
 ## Update Versi
 
 ```bash
@@ -96,11 +110,14 @@ Migrasi database berjalan otomatis saat container start.
 
 **Rollback:** ubah `APP_TAG` di `.env` ke versi sebelumnya (mis. `v1.0.0`), lalu `docker compose up -d app`.
 Catatan: rollback **tidak** membatalkan migrasi database. Migrasi yang merusak (hapus kolom) harus direncanakan dalam dua rilis.
+Migrasi Tahap 5 hanya menambah kolom dan tabel, sehingga rilis sebelumnya (mis. `sha-2c598ae`) tetap bisa berjalan di atas database yang sudah dimigrasi.
+Sampai rilis bertag pertama dibuat, produksi memakai tag `sha-<7 karakter>` dari commit yang sudah diuji (CI hijau dan uji browser).
 
 ## Backup & Pemulihan
 
 - File backup ada di `BACKUP_DIR` (`db-*.dump`, `files-*.tar.gz`).
 - Salin backup mingguan ke luar server (hard disk lain / cloud) — backup di server yang sama tidak melindungi dari kerusakan disk.
+- Pemulihan database sudah diuji (2026-12-15) dengan `pg_restore` ke container `postgres:17-alpine` terpisah: dump `db-pra-pr34-*.dump` pulih tanpa error, 16 paket dan 2 pengguna terbaca, migrasi terakhir sesuai. Jangan uji di database produksi.
 - Memulihkan database:
   ```bash
   docker compose stop app
@@ -122,6 +139,16 @@ curl http://127.0.0.1:3000/api/health
 docker compose -f docker-compose.yml -f docker-compose.local.yml down -v   # bersihkan
 ```
 Override lokal membangun image dari source dan tidak menjalankan Cloudflare Tunnel.
+
+## Pemeriksaan Setelah Deploy
+
+```bash
+docker compose ps                          # app & db: healthy
+curl -s http://127.0.0.1:3000/api/health   # {"status":"ok","database":"ok",...}
+docker compose logs --tail=50 app | grep -i error   # harus kosong
+```
+
+Lalu cek dari luar: beranda, `/masuk`, dan `/admin` (harus dialihkan ke login). Bila ada migrasi baru, pastikan log menulis `All migrations have been successfully applied`.
 
 ## Hal yang Perlu Dipantau
 
