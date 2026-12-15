@@ -10,7 +10,7 @@
 | # | Severity (penilaian internal) | Temuan | Status |
 |---|-------------------------------|--------|--------|
 | F1 | Sedang | Situs melayani HTTP tanpa redirect ke HTTPS dan tanpa HSTS | Keputusan pemilik (pengaturan CDN) |
-| F2 | Rendah | Alamat IP klien bisa dipalsukan bila permintaan tidak lewat CDN | Mitigasi ada; perbaikan opsional |
+| F2 | Rendah | Alamat IP klien bisa dipalsukan bila permintaan tidak lewat CDN | Selesai: hanya `cf-connecting-ip` |
 | F3 | Info (dikoreksi di T6.7) | Endpoint callback pembayaran tidak punya batas laju per IP | Tidak perlu tindakan; lihat koreksi |
 | F4 | Rendah (lihat catatan dependensi) | 3 temuan `npm audit` tingkat high pada paket Prisma CLI | Selesai di T6.7 (override `effect`) |
 | F5 | Rendah | Dump backup tidak terenkripsi dan berisi data pribadi | Keputusan pemilik |
@@ -22,6 +22,7 @@
 - Saran: aktifkan pengalihan HTTP ke HTTPS, lalu HSTS setelah semua host memakai HTTPS. Ini pengaturan di penyedia CDN, bukan kode.
 
 ### F2 · Rendah · Kepercayaan header IP
+- **Selesai (pemilik menyetujui):** `clientIp` kini hanya membaca `cf-connecting-ip` (`src/lib/client-ip.ts`, di-re-export dari `rate-limit.ts`). Konfigurasi Better Auth juga hanya memakai `cf-connecting-ip`. Tanpa header itu IP tercatat `unknown`.
 - `clientIp` mengambil `cf-connecting-ip`, lalu fallback ke `x-forwarded-for`. Konfigurasi autentikasi juga menerima keduanya.
 - Mitigasi: aplikasi hanya dapat dijangkau lewat tunnel, yang selalu menyetel `cf-connecting-ip`. Klien tidak bisa menyuntik header itu.
 - Risiko sisa: bila aplikasi suatu hari dapat dijangkau langsung, pembatasan login dan form bisa dilewati dengan header palsu. Saran: di produksi cukup `cf-connecting-ip`. Perubahan ini memengaruhi pencatatan IP di log, jadi perlu persetujuan pemilik.
@@ -60,7 +61,7 @@
 ## Keputusan untuk Pemilik
 
 1. Aktifkan pengalihan HTTPS dan HSTS di penyedia CDN (F1).
-2. Setujui atau tolak penyederhanaan sumber IP ke `cf-connecting-ip` (F2).
+2. ~~Setujui atau tolak penyederhanaan sumber IP ke `cf-connecting-ip` (F2)~~ — disetujui dan diterapkan.
 3. Perbaiki izin dan enkripsi backup, serta tentukan salinan di luar server (F5).
 
 F3 dan F4 tidak lagi memerlukan keputusan (lihat koreksi dan tindak lanjut T6.7).

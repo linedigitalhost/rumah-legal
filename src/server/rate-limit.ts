@@ -35,12 +35,5 @@ function sweep(now: number) {
   }
 }
 
-/** IP klien di belakang Cloudflare Tunnel. */
-export function clientIp(headers: Headers): string {
-  return (
-    headers.get("cf-connecting-ip") ??
-    headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    headers.get("x-real-ip") ??
-    "unknown"
-  );
-}
+// IP klien di belakang Cloudflare Tunnel: hanya `cf-connecting-ip` yang dipercaya (lihat src/lib/client-ip.ts).
+export { clientIp } from "@/lib/client-ip";

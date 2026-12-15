@@ -46,6 +46,12 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 
 ## Log Serah Terima
 
+### 2026-12-15 · T6.5 F2 sumber IP klien · claude-code (Haiku)
+- Disetujui pemilik. `clientIp` hanya membaca `cf-connecting-ip` (tanpa fallback `x-forwarded-for`/`x-real-ip`); konfigurasi Better Auth ikut hanya `cf-connecting-ip`. Fungsi dipindah ke `src/lib/client-ip.ts` agar bisa diuji tanpa `server-only`; `rate-limit.ts` me-re-export-nya sehingga pemanggil tidak berubah.
+- Tes: `src/lib/client-ip.test.ts` (6 kasus). Lint, typecheck, format, test (84/84), dan build lulus lewat Docker `node:24-slim`.
+- Tetap terbuka di 6.5 (HTTPS redirect/HSTS sudah selesai di Cloudflare, sebelumnya): salinan backup di luar server (Google Drive belum tersambung), GA4, domain alternatif dan subdomain, dan bukti pelunasan Duitku. Status 6.5 tetap `[~]`.
+- Catatan: di lingkungan tanpa Cloudflare Tunnel, semua klien berbagi bucket `unknown` untuk rate limit. Pastikan aplikasi hanya dapat dijangkau lewat tunnel (docs/DEPLOY.md).
+
 ### 2026-12-15 · T6.7 Audit dan integrasi Tahap 6 · claude-code (Opus)
 Branch `fix/t6.7-audit-tahap6` dari `main` d6ed89b, menggabungkan PR #41–#46 (6.1–6.6) lalu memperbaiki temuan audit:
 1. E2E tidak bisa dijalankan ulang karena SMTP tiruan tidak ada di repo. Kini `e2e/fixtures/mock-smtp.ts` dijalankan otomatis oleh `global-setup.ts` (log dikosongkan setiap run, subjek MIME didekode).
