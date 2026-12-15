@@ -44,6 +44,9 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 
 ## Log Serah Terima
 
+### 2026-12-15 · T6.5 Produksi CasaOS · claude-code (Haiku)
+- Verifikasi baca-saja: domain/TLS, health (sha-d6ed89b), backup terjadwal dan pemulihan DB uji lolos. Blocker: HTTPS redirect/HSTS, salinan luar server, GA4, status rumahlegal.my.id dan subdomain staging/sandbox, pembayaran PAID belum terverifikasi. Lihat docs/PRODUCTION-READINESS.md. Branch chore/t6.5-verifikasi-produksi.
+
 ### 2026-12-15 · T5.8 Pemulihan pembayaran · Codex
 - Admin dapat memeriksa percobaan Duitku terakhir dari invoice (#33). Hanya status lunas dari API Duitku dengan referensi dan nominal yang cocok dapat mengubah invoice. Pemeriksaan dan callback berbagi aturan pelunasan.
 - Penggantian dan penolakan bukti transfer membersihkan berkas terdahulu setelah transaksi database selesai. Jika penghapusan storage gagal, metadata dipertahankan untuk investigasi.
