@@ -29,7 +29,6 @@
 | Berkas uji di penyimpanan produksi | ❓ | Ada berkas dokumen klien dari akun uji. Pemilik perlu memastikan apakah itu data uji. Bila ya, hapus lewat admin dengan persetujuan. Bila nyata, perlakukan sesuai UU PDP |
 | Konfigurasi produksi vs repo | ⚠️ | Berkas compose di server belum sama dengan repo (profil tunnel, token wajib). Sinkronkan saat maintenance |
 | Image tunnel | ⚠️ | Belum di-pin ke versi tertentu |
-| Berkas kunci deploy | ❓ | Ada satu berkas kosong yang asalnya belum diketahui. Pemilik perlu memastikan tidak ada proses tertahan |
 
 ## Langkah Berikutnya
 
@@ -37,6 +36,10 @@
 2. Setelah backup berikutnya, verifikasi arsip berkas berisi berkas yang ada, lalu uji pemulihan ke volume sementara.
 3. Uji pembayaran sandbox sampai invoice lunas **oleh konfirmasi Duitku**, lalu cek catatan `invoice.gateway_paid`. Koreksi status manual pada invoice uji hanya dengan persetujuan pemilik.
 4. Pin versi image tunnel, dan sinkronkan compose produksi dengan repo pada maintenance berikutnya.
+
+## Catatan Operasional
+
+- Berkas `.deploy.lock` di folder deploy dibuat saat deploy PR #34 oleh Codex sebagai penanda `flock`, untuk mencegah dua deploy berjalan bersamaan. Berkas penanda bisa tetap ada setelah kunci dilepas. **Jangan dihapus**: keberadaannya bukan tanda proses tertahan.
 
 ## Tidak Dilakukan
 
