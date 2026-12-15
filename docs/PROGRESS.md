@@ -6,7 +6,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 
 | Task | Agent | Model | Branch | Mulai |
 |------|-------|-------|--------|-------|
-| _(Tahap 5 selesai — siap tinjauan & PR Tahap 5: 5.1–5.5)_ | — | — | `feat/t5.1-invoice` → `feat/t5.5-booking` | — |
+| Audit & perbaikan akhir Tahap 5 (5.1–5.5) | claude-code | — | `feat/t5.5-booking` (base audit) | 2026-12-15 |
 
 > **Tahap 0 selesai (14-12-2026).** Branch bertumpuk `feat/t0.1-arsitektur` → … → `feat/t0.8-seed`, merge berurutan. Tahap 1 boleh dikerjakan paralel sesuai PLANNING.md setelah t0.1–t0.8 masuk `main`.
 
@@ -43,6 +43,20 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [ ] 6.1 E2E · [ ] 6.2 Unit test · [ ] 6.3 Security review · [ ] 6.4 Performa · [ ] 6.5 Produksi CasaOS · [ ] 6.6 Panduan
 
 ## Log Serah Terima
+
+### 2026-12-15 · Serah terima Audit Tahap 5 · antigravity → claude-code
+Seluruh fitur Tahap 5 (`5.1`–`5.5`) selesai dikerjakan berurutan pada branch bertumpuk berikut (semua PR terbuka, **belum di-merge** ke `main`):
+1. `feat/t5.1-invoice` ([PR #27](https://github.com/linedigitalhost/rumah-legal/pull/27)) — dependensi baru: `pdf-lib`.
+2. `feat/t5.2-transfer-manual` ([PR #28](https://github.com/linedigitalhost/rumah-legal/pull/28)) — migrasi tambah `20261215023000_add_invoice_proof_rejection_note`.
+3. `feat/t5.3-payment-gateway` ([PR #29](https://github.com/linedigitalhost/rumah-legal/pull/29)) — **Tier A** (Midtrans Snap sandbox & `POST /api/webhooks/midtrans`).
+4. `feat/t5.4-statistik` ([PR #30](https://github.com/linedigitalhost/rumah-legal/pull/30)) — grafik CSS/SVG murni, tanpa dependensi baru.
+5. `feat/t5.5-booking` ([PR #31](https://github.com/linedigitalhost/rumah-legal/pull/31)) — migrasi tambah `20261215040000_add_booking_slots`.
+
+**Fokus audit yang disarankan untuk `claude-code`:**
+- Tinjauan khusus **Tier A** pada `PR #29` (`src/app/api/webhooks/midtrans/route.ts`, `src/server/services/midtrans.service.ts`, `src/lib/midtrans.ts`, CSP kondisional di `next.config.ts`).
+- Pemeriksaan race/ownership/RBAC pada PDF invoice (`/api/invoices/[id]/pdf`), bukti bayar (`/api/files/[id]`), serta constraint `Booking.activeSlotId` (`20261215040000_add_booking_slots`).
+- Bila ada perbaikan lanjutan, buat branch `fix/t5.6-audit-tahap5` di atas `feat/t5.5-booking` agar seluruh rangkaian 5.1–5.5 ikut teraudit sebelum merge berurutan (atau squash) ke `main`.
+- **Catatan lokal:** `npm run format:check`, `lint`, `typecheck`, `npm test` (67/67), `build:seed`, dan `build` terakhir lulus bersih di `feat/t5.5-booking` tanpa `.env` sementara; server uji/DB uji tidak ditinggalkan berjalan.
 
 ### 2026-12-15 · T5.5 · antigravity (Gemini 4 Hydrogen High)
 - Selesai: migrasi tambah skema booking (`BookingKind`, `BookingStatus`, `BookingSlot`, `Booking`) dengan migrasi `20261215040000_add_booking_slots`, validasi WITA `Asia/Makassar` ([booking.ts](src/lib/validation/booking.ts), [booking.test.ts](src/lib/validation/booking.test.ts)), builder & pengirim notifikasi email booking ([booking-notifications.ts](src/lib/booking-notifications.ts), [booking-notifications.test.ts](src/lib/booking-notifications.test.ts), [booking-notify.ts](src/server/services/booking-notify.ts)), layanan booking transaksional ([booking.service.ts](src/server/services/booking.service.ts)), kelola slot & pembatalan di `/admin/booking` ([page.tsx](src/app/(admin)/admin/booking/page.tsx), [actions.ts](src/app/(admin)/admin/booking/actions.ts), [admin-booking-manager.tsx](src/components/admin/booking/admin-booking-manager.tsx)), portal pemesanan klien `/akun/booking` ([page.tsx](src/app/(client)/akun/booking/page.tsx), [actions.ts](src/app/(client)/akun/booking/actions.ts), [client-booking-board.tsx](src/components/client/booking/client-booking-board.tsx)) beserta tautan menu akun (`akun/layout.tsx`) & sidebar admin (`nav-config.ts`), serta label `booking_*` di `/admin/aktivitas`.
