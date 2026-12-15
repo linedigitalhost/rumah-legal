@@ -47,6 +47,21 @@ export function createDuitkuStatusSignature(
   return hmac(merchantCode + merchantOrderId, apiKey);
 }
 
+const duitkuStatusBase = z.object({ merchantOrderId: z.string().min(1).max(50) });
+
+export const duitkuStatusSchema = z.discriminatedUnion("statusCode", [
+  duitkuStatusBase.extend({
+    statusCode: z.literal("00"),
+    amount: z
+      .union([z.string(), z.number()])
+      .transform(String)
+      .refine((value) => parseGatewayAmount(value) !== null),
+    reference: z.string().trim().min(1).max(100),
+  }),
+  duitkuStatusBase.extend({ statusCode: z.literal("01") }),
+  duitkuStatusBase.extend({ statusCode: z.literal("02") }),
+]);
+
 export const duitkuCallbackSchema = z.object({
   merchantCode: z.string().min(1).max(40),
   // Dipakai apa adanya untuk tanda tangan: jangan diformat ulang.

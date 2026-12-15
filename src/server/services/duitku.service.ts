@@ -8,6 +8,7 @@ import {
   createDuitkuRequestSignature,
   createDuitkuStatusSignature,
   duitkuCallbackSchema,
+  duitkuStatusSchema,
   isDuitkuPaymentUrl,
   parseGatewayAmount,
   parseInvoiceNumberFromGatewayOrderId,
@@ -270,11 +271,14 @@ export async function reconcileDuitkuPayment(invoiceId: string, ipAddress: strin
     redirect: "error",
     signal: AbortSignal.timeout(15_000),
   }).catch(() => null);
-  const result = response?.ok ? await response.json().catch(() => null) : null;
-  if (result?.merchantOrderId !== orderId || typeof result.statusCode !== "string") {
+  const parsed = duitkuStatusSchema.safeParse(
+    response?.ok ? await response.json().catch(() => null) : null,
+  );
+  if (!parsed.success || parsed.data.merchantOrderId !== orderId) {
     throw new InvoiceServiceError("CONFLICT", "Status belum dapat diverifikasi dari Duitku.");
   }
 
+  const result = parsed.data;
   const order = { orderId: invoice.orderId, orderCode: invoice.order.code };
   if (result.statusCode === "01") {
     return { ...order, message: "Pembayaran masih menunggu di Duitku." };
@@ -282,20 +286,10 @@ export async function reconcileDuitkuPayment(invoiceId: string, ipAddress: strin
   if (result.statusCode === "02") {
     return { ...order, message: "Percobaan pembayaran dibatalkan di Duitku." };
   }
-  if (
-    result.statusCode !== "00" ||
-    (typeof result.amount !== "string" && typeof result.amount !== "number") ||
-    typeof result.reference !== "string" ||
-    result.reference.length < 1 ||
-    result.reference.length > 100
-  ) {
-    throw new InvoiceServiceError("CONFLICT", "Hasil pengecekan Duitku tidak dapat digunakan.");
-  }
-
   const applied = await applyDuitkuResult(
     {
       merchantOrderId: orderId,
-      amount: String(result.amount),
+      amount: result.amount,
       resultCode: "00",
       reference: result.reference,
       paymentCode: "",

@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { createHash, createHmac } from "node:crypto";
-import { describe, it } from "node:test";
+import { describe, it, test } from "node:test";
 
 import {
   buildGatewayOrderId,
   classifyDuitkuResult,
+  duitkuStatusSchema,
   computeDuitkuCallbackSignature,
   createDuitkuRequestSignature,
   duitkuCallbackSchema,
@@ -86,4 +87,22 @@ describe("integrasi Duitku", () => {
       assert.equal(isDuitkuPaymentUrl(url), false, url);
     }
   });
+});
+
+test("cek status Duitku hanya menerima pelunasan dengan nominal dan referensi valid", () => {
+  const paid = {
+    merchantOrderId: "INV-RLI-2026-12-0001-test",
+    statusCode: "00",
+    amount: "1.00",
+    reference: "D123",
+  };
+  assert.equal(duitkuStatusSchema.safeParse(paid).success, true);
+  assert.equal(duitkuStatusSchema.safeParse({ ...paid, amount: "1.01" }).success, false);
+  assert.equal(duitkuStatusSchema.safeParse({ ...paid, reference: "" }).success, false);
+  assert.equal(duitkuStatusSchema.safeParse({ ...paid, statusCode: "99" }).success, false);
+  assert.equal(
+    duitkuStatusSchema.safeParse({ merchantOrderId: paid.merchantOrderId, statusCode: "01" })
+      .success,
+    true,
+  );
 });
