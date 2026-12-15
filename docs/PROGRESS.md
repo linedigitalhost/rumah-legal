@@ -40,7 +40,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 5.1 Invoice · [x] 5.2 Transfer manual · [x] 5.3 Payment gateway · [x] 5.4 Statistik · [x] 5.5 Booking (seluruhnya antigravity)
 
 ### Tahap 6 — QA & Produksi
-- [ ] 6.1 E2E · [ ] 6.2 Unit test · [ ] 6.3 Security review · [ ] 6.4 Performa · [ ] 6.5 Produksi CasaOS · [ ] 6.6 Panduan
+- [ ] 6.1 E2E · [ ] 6.2 Unit test · [ ] 6.3 Security review · [ ] 6.4 Performa · [~] 6.5 Produksi CasaOS (#37) · [ ] 6.6 Panduan
 
 ## Log Serah Terima
 
