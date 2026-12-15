@@ -1,18 +1,25 @@
 import "server-only";
 
+import { createHash, randomUUID } from "node:crypto";
+
 import { Prisma } from "@/generated/prisma/client";
+import { detectDocumentMime, extensionFor, safeFileName, uploadLimitBytes } from "@/lib/files";
 import { canTransitionInvoice, formatInvoiceNumber, invoicePeriod } from "@/lib/invoice";
+import { clampPage } from "@/lib/pagination";
 import type { AppRole } from "@/lib/roles";
 import type { InvoiceFormInput } from "@/lib/validation/invoice";
 import { isValidRecordId } from "@/lib/validation/id";
 import { requireRole } from "@/server/auth/session";
 import { db } from "@/server/db";
+import { notifyAdminProofUploaded, notifyInvoiceEvent } from "@/server/services/invoice-notify";
 import { requireOrderActor } from "@/server/services/order.service";
+import { getStorage } from "@/server/storage";
 
-// Layanan pengelolaan Invoice (C-06).
-// - Hanya ADMIN dan SUPER_ADMIN yang boleh membuat, mengubah draf, menerbitkan, atau membatalkan (VOID).
-// - DIRECTOR hanya dapat melihat (tanpa mutasi & tanpa mengunduh PDF).
-// - Klien pemilik order melihat invoice non-draf (ISSUED/PAID/VOID) dan dapat mengunduh PDF miliknya.
+// Layanan pengelolaan Invoice & Transfer Manual (C-06).
+// - Hanya ADMIN dan SUPER_ADMIN yang boleh membuat, mengubah draf, menerbitkan,
+//   membatalkan (VOID), menandai PAID, atau menolak bukti bayar.
+// - DIRECTOR hanya dapat melihat (tanpa mutasi & tanpa mengunduh PDF invoice).
+// - Klien pemilik order melihat invoice non-draf, mengunggah bukti bayar, dan mengunduh PDF miliknya.
 
 export const INVOICE_MANAGERS: readonly AppRole[] = ["ADMIN", "SUPER_ADMIN"];
 export const INVOICE_VIEWERS: readonly AppRole[] = ["ADMIN", "DIRECTOR", "SUPER_ADMIN"];
@@ -62,7 +69,7 @@ async function nextInvoiceNumber(tx: Prisma.TransactionClient, now = new Date())
 }
 
 export async function listInvoicesForOrderAdmin(orderId: string) {
-  const actor = await requireRole(INVOICE_VIEWERS, "/admin/order");
+  await requireRole(INVOICE_VIEWERS, "/admin/order");
   if (!isValidRecordId(orderId)) return [];
 
   return db.invoice.findMany({
@@ -79,11 +86,105 @@ export async function listInvoicesForOrderAdmin(orderId: string) {
       issuedAt: true,
       paidAt: true,
       proofFileId: true,
+      proofRejectionNote: true,
       createdAt: true,
       updatedAt: true,
     },
   });
-  void actor;
+}
+
+export type AdminInvoiceFilter = "all" | "pending_proof" | "issued" | "paid" | "draft" | "void";
+
+export async function listAllInvoicesAdmin({
+  filter = "all",
+  q = "",
+  page = 1,
+  pageSize = 20,
+}: {
+  filter?: AdminInvoiceFilter;
+  q?: string;
+  page?: number;
+  pageSize?: number;
+} = {}) {
+  await requireRole(INVOICE_VIEWERS, "/admin/pembayaran");
+
+  const cleanQ = q.trim();
+  const safeSize = Math.min(Math.max(pageSize, 1), 50);
+
+  const filterWhere: Prisma.InvoiceWhereInput =
+    filter === "pending_proof"
+      ? { status: "ISSUED", proofFileId: { not: null } }
+      : filter === "issued"
+        ? { status: "ISSUED" }
+        : filter === "paid"
+          ? { status: "PAID" }
+          : filter === "draft"
+            ? { status: "DRAFT" }
+            : filter === "void"
+              ? { status: "VOID" }
+              : {};
+
+  const searchWhere: Prisma.InvoiceWhereInput = cleanQ
+    ? {
+        OR: [
+          { number: { contains: cleanQ, mode: "insensitive" } },
+          { order: { code: { contains: cleanQ, mode: "insensitive" } } },
+          { order: { client: { name: { contains: cleanQ, mode: "insensitive" } } } },
+        ],
+      }
+    : {};
+
+  const where: Prisma.InvoiceWhereInput = { AND: [filterWhere, searchWhere] };
+
+  const [filteredTotal, pendingProofCount, issuedCount, paidCount] = await Promise.all([
+    db.invoice.count({ where }),
+    db.invoice.count({ where: { status: "ISSUED", proofFileId: { not: null } } }),
+    db.invoice.count({ where: { status: "ISSUED" } }),
+    db.invoice.count({ where: { status: "PAID" } }),
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredTotal / safeSize));
+  const clampedPage = Math.min(clampPage(page), totalPages);
+  const skip = (clampedPage - 1) * safeSize;
+
+  const items = await db.invoice.findMany({
+    where,
+    orderBy: [{ createdAt: "desc" }],
+    skip,
+    take: safeSize,
+    select: {
+      id: true,
+      number: true,
+      amount: true,
+      status: true,
+      method: true,
+      dueDate: true,
+      issuedAt: true,
+      paidAt: true,
+      proofFileId: true,
+      proofRejectionNote: true,
+      order: {
+        select: {
+          id: true,
+          code: true,
+          packageNameSnapshot: true,
+          client: { select: { name: true, email: true } },
+        },
+      },
+    },
+  });
+
+  return {
+    items,
+    total: filteredTotal,
+    page: clampedPage,
+    totalPages,
+    counts: {
+      pendingProof: pendingProofCount,
+      issued: issuedCount,
+      paid: paidCount,
+    },
+  };
 }
 
 export async function listInvoicesForClientOrder(orderId: string) {
@@ -108,6 +209,7 @@ export async function listInvoicesForClientOrder(orderId: string) {
       issuedAt: true,
       paidAt: true,
       proofFileId: true,
+      proofRejectionNote: true,
     },
   });
 }
@@ -121,7 +223,7 @@ export async function createOrderInvoice(
   assertValidIdOrThrow(orderId, "Order tidak ditemukan.");
 
   const now = new Date();
-  return db.$transaction(async (tx) => {
+  const created = await db.$transaction(async (tx) => {
     const orders = await tx.$queryRaw<{ id: string; status: string }[]>`
       SELECT "id", "status" FROM "Order" WHERE "id" = ${orderId} FOR UPDATE
     `;
@@ -137,7 +239,7 @@ export async function createOrderInvoice(
     }
 
     const number = await nextInvoiceNumber(tx, now);
-    const created = await tx.invoice.create({
+    const inv = await tx.invoice.create({
       data: {
         number,
         orderId,
@@ -155,18 +257,23 @@ export async function createOrderInvoice(
         actorId: actor.id,
         action: issueNow ? "invoice.issue" : "invoice.create",
         entityType: "Invoice",
-        entityId: created.id,
+        entityId: inv.id,
         ipAddress,
         metadata: {
-          number: created.number,
-          amount: created.amount,
-          status: created.status,
+          number: inv.number,
+          amount: inv.amount,
+          status: inv.status,
         },
       },
     });
 
-    return created;
+    return inv;
   });
+
+  if (issueNow) {
+    void notifyInvoiceEvent({ invoiceId: created.id, type: "ISSUED" });
+  }
+  return created;
 }
 
 export async function updateDraftInvoice(
@@ -178,7 +285,7 @@ export async function updateDraftInvoice(
   assertValidIdOrThrow(invoiceId, "Invoice tidak ditemukan.");
 
   const now = new Date();
-  return db.$transaction(async (tx) => {
+  const updated = await db.$transaction(async (tx) => {
     const rows = await tx.$queryRaw<{ id: string; status: string; number: string }[]>`
       SELECT "id", "status", "number" FROM "Invoice" WHERE "id" = ${invoiceId} FOR UPDATE
     `;
@@ -193,7 +300,7 @@ export async function updateDraftInvoice(
       );
     }
 
-    const updated = await tx.invoice.update({
+    const inv = await tx.invoice.update({
       where: { id: invoiceId },
       data: {
         amount: input.amount,
@@ -209,18 +316,23 @@ export async function updateDraftInvoice(
         actorId: actor.id,
         action: issueNow ? "invoice.issue" : "invoice.update",
         entityType: "Invoice",
-        entityId: updated.id,
+        entityId: inv.id,
         ipAddress,
         metadata: {
-          number: updated.number,
-          amount: updated.amount,
-          status: updated.status,
+          number: inv.number,
+          amount: inv.amount,
+          status: inv.status,
         },
       },
     });
 
-    return updated;
+    return inv;
   });
+
+  if (issueNow) {
+    void notifyInvoiceEvent({ invoiceId: updated.id, type: "ISSUED" });
+  }
+  return updated;
 }
 
 export async function transitionInvoiceStatus(
@@ -232,7 +344,7 @@ export async function transitionInvoiceStatus(
   assertValidIdOrThrow(invoiceId, "Invoice tidak ditemukan.");
 
   const now = new Date();
-  return db.$transaction(async (tx) => {
+  const updated = await db.$transaction(async (tx) => {
     const rows = await tx.$queryRaw<{ id: string; status: string; number: string }[]>`
       SELECT "id", "status", "number" FROM "Invoice" WHERE "id" = ${invoiceId} FOR UPDATE
     `;
@@ -249,7 +361,7 @@ export async function transitionInvoiceStatus(
       );
     }
 
-    const updated = await tx.invoice.update({
+    const inv = await tx.invoice.update({
       where: { id: invoiceId },
       data: {
         status: to,
@@ -263,18 +375,285 @@ export async function transitionInvoiceStatus(
         actorId: actor.id,
         action: to === "ISSUED" ? "invoice.issue" : "invoice.void",
         entityType: "Invoice",
-        entityId: updated.id,
+        entityId: inv.id,
         ipAddress,
         metadata: {
-          number: updated.number,
+          number: inv.number,
           from,
           to,
         },
       },
     });
 
-    return updated;
+    return inv;
   });
+
+  if (to === "ISSUED") {
+    void notifyInvoiceEvent({ invoiceId: updated.id, type: "ISSUED" });
+  }
+  return updated;
+}
+
+/**
+ * Unggah bukti transfer manual oleh klien pemilik order.
+ * Memakai pemeriksaan magic-byte dan batas 10 MB yang sama dengan dokumen order (ADR 0004).
+ */
+export async function submitManualPaymentProof(
+  invoiceId: string,
+  {
+    fileName,
+    data,
+    ipAddress = null,
+  }: { fileName: string; data: Uint8Array; ipAddress?: string | null },
+) {
+  const actor = await requireOrderActor();
+  if (actor.role !== "CLIENT") {
+    throw new InvoiceServiceError(
+      "FORBIDDEN",
+      "Bukti transfer hanya dapat diunggah dari akun klien.",
+    );
+  }
+  assertValidIdOrThrow(invoiceId, "Invoice tidak ditemukan.");
+
+  const limit = uploadLimitBytes(process.env.UPLOAD_MAX_MB);
+  if (data.byteLength === 0) {
+    throw new InvoiceServiceError("INVALID_INPUT", "File bukti transfer kosong.", "proof");
+  }
+  if (data.byteLength > limit) {
+    throw new InvoiceServiceError(
+      "INVALID_INPUT",
+      `Ukuran file maksimal ${limit / 1024 / 1024} MB.`,
+      "proof",
+    );
+  }
+
+  const mime = detectDocumentMime(data);
+  if (!mime) {
+    throw new InvoiceServiceError(
+      "INVALID_INPUT",
+      "Format file tidak didukung. Gunakan PDF, JPG, PNG, atau DOCX.",
+      "proof",
+    );
+  }
+
+  const now = new Date();
+  const month = String(now.getUTCMonth() + 1).padStart(2, "0");
+  const key = `private/payment-proofs/${now.getUTCFullYear()}/${month}/${randomUUID()}.${extensionFor(mime)}`;
+  const storage = getStorage();
+  await storage.put(key, data);
+
+  let result: {
+    id: string;
+    number: string;
+    amount: number;
+    orderId: string;
+    orderCode: string;
+  };
+  try {
+    result = await db.$transaction(async (tx) => {
+      const rows = await tx.$queryRaw<
+        {
+          id: string;
+          number: string;
+          amount: number;
+          status: string;
+          orderId: string;
+          clientId: string;
+          orderCode: string;
+        }[]
+      >`
+        SELECT i."id", i."number", i."amount", i."status", i."orderId", o."clientId", o."code" AS "orderCode"
+        FROM "Invoice" i
+        JOIN "Order" o ON o."id" = i."orderId"
+        WHERE i."id" = ${invoiceId}
+        FOR UPDATE
+      `;
+      const inv = rows[0];
+      if (!inv || inv.clientId !== actor.id) {
+        throw new InvoiceServiceError("NOT_FOUND", "Invoice tidak ditemukan.");
+      }
+      if (inv.status !== "ISSUED") {
+        throw new InvoiceServiceError(
+          "CONFLICT",
+          "Bukti pembayaran hanya dapat diunggah untuk invoice berstatus Terbit.",
+        );
+      }
+
+      const file = await tx.storedFile.create({
+        data: {
+          storageKey: key,
+          visibility: "PRIVATE",
+          originalName: safeFileName(fileName, mime),
+          mimeType: mime,
+          sizeBytes: data.byteLength,
+          checksum: createHash("sha256").update(data).digest("hex"),
+          uploadedById: actor.id,
+        },
+        select: { id: true },
+      });
+
+      await tx.invoice.update({
+        where: { id: invoiceId },
+        data: {
+          proofFileId: file.id,
+          method: "BANK_TRANSFER",
+          proofRejectionNote: null,
+        },
+      });
+
+      await tx.activityLog.create({
+        data: {
+          actorId: actor.id,
+          action: "invoice.upload_proof",
+          entityType: "Invoice",
+          entityId: invoiceId,
+          ipAddress,
+          metadata: { number: inv.number },
+        },
+      });
+
+      return {
+        id: inv.id,
+        number: inv.number,
+        amount: inv.amount,
+        orderId: inv.orderId,
+        orderCode: inv.orderCode,
+      };
+    });
+  } catch (error) {
+    await storage.delete(key).catch(() => undefined);
+    throw error;
+  }
+
+  void notifyAdminProofUploaded({
+    orderId: result.orderId,
+    orderCode: result.orderCode,
+    invoiceNumber: result.number,
+    amount: result.amount,
+  });
+
+  return result;
+}
+
+/** Hanya ADMIN / SUPER_ADMIN yang dapat mengonfirmasi transfer manual menjadi PAID. */
+export async function markInvoicePaidManual(invoiceId: string, ipAddress: string | null = null) {
+  const actor = await requireInvoiceManager();
+  assertValidIdOrThrow(invoiceId, "Invoice tidak ditemukan.");
+
+  const now = new Date();
+  const updated = await db.$transaction(async (tx) => {
+    const rows = await tx.$queryRaw<
+      { id: string; status: string; number: string; method: string | null }[]
+    >`
+      SELECT "id", "status", "number", "method" FROM "Invoice" WHERE "id" = ${invoiceId} FOR UPDATE
+    `;
+    const existing = rows[0];
+    if (!existing) {
+      throw new InvoiceServiceError("NOT_FOUND", "Invoice tidak ditemukan.");
+    }
+    const from = existing.status as "DRAFT" | "ISSUED" | "PAID" | "VOID";
+    if (!canTransitionInvoice(from, "PAID")) {
+      throw new InvoiceServiceError(
+        "CONFLICT",
+        "Hanya invoice berstatus Terbit yang dapat ditandai Lunas.",
+      );
+    }
+
+    const inv = await tx.invoice.update({
+      where: { id: invoiceId },
+      data: {
+        status: "PAID",
+        paidAt: now,
+        method:
+          (existing.method as "BANK_TRANSFER" | "PAYMENT_GATEWAY" | "CASH" | null) ??
+          "BANK_TRANSFER",
+        proofRejectionNote: null,
+      },
+      select: {
+        id: true,
+        number: true,
+        orderId: true,
+        order: { select: { code: true } },
+      },
+    });
+
+    await tx.activityLog.create({
+      data: {
+        actorId: actor.id,
+        action: "invoice.mark_paid",
+        entityType: "Invoice",
+        entityId: inv.id,
+        ipAddress,
+        metadata: { number: inv.number, from, to: "PAID" },
+      },
+    });
+
+    return inv;
+  });
+
+  void notifyInvoiceEvent({ invoiceId: updated.id, type: "PAID" });
+  return updated;
+}
+
+/** Hanya ADMIN / SUPER_ADMIN yang dapat menolak bukti transfer dengan alasan jelas. */
+export async function rejectInvoicePaymentProof(
+  invoiceId: string,
+  reason: string,
+  ipAddress: string | null = null,
+) {
+  const actor = await requireInvoiceManager();
+  assertValidIdOrThrow(invoiceId, "Invoice tidak ditemukan.");
+
+  const updated = await db.$transaction(async (tx) => {
+    const rows = await tx.$queryRaw<
+      { id: string; status: string; number: string; proofFileId: string | null }[]
+    >`
+      SELECT "id", "status", "number", "proofFileId" FROM "Invoice" WHERE "id" = ${invoiceId} FOR UPDATE
+    `;
+    const existing = rows[0];
+    if (!existing) {
+      throw new InvoiceServiceError("NOT_FOUND", "Invoice tidak ditemukan.");
+    }
+    if (existing.status !== "ISSUED") {
+      throw new InvoiceServiceError(
+        "CONFLICT",
+        "Bukti pembayaran hanya dapat ditolak pada invoice berstatus Terbit.",
+      );
+    }
+    if (!existing.proofFileId) {
+      throw new InvoiceServiceError("CONFLICT", "Belum ada bukti transfer yang diunggah.");
+    }
+
+    const inv = await tx.invoice.update({
+      where: { id: invoiceId },
+      data: {
+        proofFileId: null,
+        proofRejectionNote: reason,
+      },
+      select: {
+        id: true,
+        number: true,
+        orderId: true,
+        order: { select: { code: true } },
+      },
+    });
+
+    await tx.activityLog.create({
+      data: {
+        actorId: actor.id,
+        action: "invoice.reject_proof",
+        entityType: "Invoice",
+        entityId: inv.id,
+        ipAddress,
+        metadata: { number: inv.number, reason },
+      },
+    });
+
+    return inv;
+  });
+
+  void notifyInvoiceEvent({ invoiceId: updated.id, type: "PROOF_REJECTED", reason });
+  return updated;
 }
 
 export type DownloadableInvoice = {

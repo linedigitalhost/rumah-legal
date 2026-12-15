@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 
 import { invoiceFormSchema } from "@/lib/validation/invoice";
+import { paymentRejectionSchema } from "@/lib/validation/payment";
 import { serviceFieldErrors, type ServiceFormState } from "@/lib/validation/service";
 import { requireRole } from "@/server/auth/session";
 import { clientIp } from "@/server/rate-limit";
@@ -11,6 +12,8 @@ import {
   createOrderInvoice,
   INVOICE_MANAGERS,
   InvoiceServiceError,
+  markInvoicePaidManual,
+  rejectInvoicePaymentProof,
   transitionInvoiceStatus,
   updateDraftInvoice,
 } from "@/server/services/invoice.service";
@@ -72,6 +75,7 @@ export async function createInvoiceAction(
       ipAddress: ip,
     });
     revalidatePath(`/admin/order/${orderId}`);
+    revalidatePath("/admin/pembayaran");
     revalidatePath("/akun/order");
     return {
       status: "success",
@@ -109,6 +113,7 @@ export async function updateDraftInvoiceAction(
       ipAddress: ip,
     });
     revalidatePath(`/admin/order/${updated.orderId}`);
+    revalidatePath("/admin/pembayaran");
     revalidatePath("/akun/order");
     return {
       status: "success",
@@ -132,6 +137,7 @@ export async function transitionInvoiceAction(
     const ip = clientIp(await headers());
     const updated = await transitionInvoiceStatus(invoiceId, to, ip);
     revalidatePath(`/admin/order/${updated.orderId}`);
+    revalidatePath("/admin/pembayaran");
     revalidatePath("/akun/order");
     return { ok: true };
   } catch (error) {
@@ -139,5 +145,54 @@ export async function transitionInvoiceAction(
       return { ok: false, message: error.message };
     }
     return { ok: false, message: "Status invoice gagal diperbarui." };
+  }
+}
+
+export async function markInvoicePaidAction(
+  invoiceId: string,
+): Promise<{ ok: boolean; message?: string }> {
+  await requireRole(INVOICE_MANAGERS, "/admin/order");
+
+  try {
+    const ip = clientIp(await headers());
+    const updated = await markInvoicePaidManual(invoiceId, ip);
+    revalidatePath(`/admin/order/${updated.orderId}`);
+    revalidatePath("/admin/pembayaran");
+    revalidatePath(`/akun/order/${updated.order.code}`);
+    revalidatePath("/akun/order");
+    return { ok: true };
+  } catch (error) {
+    if (error instanceof InvoiceServiceError) {
+      return { ok: false, message: error.message };
+    }
+    return { ok: false, message: "Gagal menandai invoice lunas." };
+  }
+}
+
+export async function rejectInvoiceProofAction(
+  invoiceId: string,
+  _prev: ServiceFormState,
+  formData: FormData,
+): Promise<ServiceFormState> {
+  await requireRole(INVOICE_MANAGERS, "/admin/order");
+
+  const values = { reason: str(formData, "reason") };
+  const parsed = paymentRejectionSchema.safeParse(values);
+  if (!parsed.success) return invalid(serviceFieldErrors(parsed.error), values);
+
+  try {
+    const ip = clientIp(await headers());
+    const updated = await rejectInvoicePaymentProof(invoiceId, parsed.data.reason, ip);
+    revalidatePath(`/admin/order/${updated.orderId}`);
+    revalidatePath("/admin/pembayaran");
+    revalidatePath(`/akun/order/${updated.order.code}`);
+    revalidatePath("/akun/order");
+    return {
+      status: "success",
+      message: `Bukti transfer ${updated.number} ditolak dan email pemberitahuan dikirim ke klien.`,
+      savedAt: Date.now(),
+    };
+  } catch (error) {
+    return handleInvoiceError(error, values);
   }
 }

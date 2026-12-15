@@ -350,9 +350,10 @@ model Invoice {
   issuedAt    DateTime?
   paidAt      DateTime?
   gatewayRef  String?        @unique // id transaksi Midtrans/Xendit
-  proofFileId String?
-  proofFile   StoredFile?    @relation("InvoiceProof", fields: [proofFileId], references: [id])
-  createdAt   DateTime       @default(now())
+  proofFileId        String?
+  proofFile          StoredFile?    @relation("InvoiceProof", fields: [proofFileId], references: [id])
+  proofRejectionNote String?
+  createdAt          DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 
   @@index([orderId])

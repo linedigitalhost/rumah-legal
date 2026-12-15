@@ -216,17 +216,55 @@ export async function getDownloadableFile(
       },
     },
   });
-  if (!document || !(await getStorage().exists(document.file.storageKey))) return null;
+  if (document) {
+    if (!(await getStorage().exists(document.file.storageKey))) return null;
+    await db.activityLog.create({
+      data: {
+        actorId: actor.id,
+        action: "document.download",
+        entityType: "Order",
+        entityId: document.orderId,
+        metadata: { documentId: document.id },
+        ipAddress,
+      },
+    });
+    return document.file;
+  }
+
+  // Jalur bukti transfer invoice (T5.2): hanya ADMIN, SUPER_ADMIN, DIRECTOR, atau CLIENT pemilik order.
+  const canViewAnyProof =
+    actor.role === "ADMIN" || actor.role === "SUPER_ADMIN" || actor.role === "DIRECTOR";
+  if (!canViewAnyProof && actor.role !== "CLIENT") {
+    return null;
+  }
+
+  const invoice = await db.invoice.findFirst({
+    where: {
+      proofFileId: fileId,
+      ...(canViewAnyProof ? {} : { order: { clientId: actor.id } }),
+    },
+    select: {
+      id: true,
+      number: true,
+      proofFile: {
+        select: { storageKey: true, originalName: true, mimeType: true, sizeBytes: true },
+      },
+    },
+  });
+
+  if (!invoice?.proofFile || !(await getStorage().exists(invoice.proofFile.storageKey))) {
+    return null;
+  }
 
   await db.activityLog.create({
     data: {
       actorId: actor.id,
-      action: "document.download",
-      entityType: "Order",
-      entityId: document.orderId,
-      metadata: { documentId: document.id },
+      action: "invoice.download_proof",
+      entityType: "Invoice",
+      entityId: invoice.id,
+      metadata: { number: invoice.number },
       ipAddress,
     },
   });
-  return document.file;
+  return invoice.proofFile;
 }

@@ -84,6 +84,13 @@ const ACTION_LABELS: Record<string, string> = {
   "invoice.issue": "Menerbitkan invoice",
   "invoice.void": "Membatalkan (void) invoice",
   "invoice.download_pdf": "Mengunduh PDF invoice",
+  "invoice.upload_proof": "Mengunggah bukti transfer pembayaran",
+  "invoice.mark_paid": "Menandai invoice lunas",
+  "invoice.reject_proof": "Menolak bukti transfer pembayaran",
+  "invoice.download_proof": "Mengunduh bukti transfer pembayaran",
+  "payment.bank_create": "Menambah rekening bank tujuan",
+  "payment.bank_update": "Memperbarui rekening bank tujuan",
+  "payment.bank_delete": "Menghapus rekening bank tujuan",
 };
 
 function formatActionLabel(action: string): string {

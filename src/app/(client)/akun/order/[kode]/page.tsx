@@ -22,6 +22,7 @@ import { isStaffRole } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 import { formatFileSize } from "@/lib/validation/order-form";
 import { requireUser } from "@/server/auth/session";
+import { listActiveBankAccounts } from "@/server/services/bank-account.service";
 import { getClientOrderDetail } from "@/server/services/client-order.service";
 import { listInvoicesForClientOrder } from "@/server/services/invoice.service";
 
@@ -78,6 +79,9 @@ async function ClientOrderDetailContent({ params }: Pick<Props, "params">) {
 
   const price = packagePriceLabel(order.priceSnapshot);
   const invoices = await listInvoicesForClientOrder(order.id);
+  const bankAccounts = invoices.some((inv) => inv.status === "ISSUED")
+    ? await listActiveBankAccounts()
+    : [];
   const canCancel = order.status === "DRAFT" || order.status === "SUBMITTED";
   const latestRevisionNote =
     order.status === "NEEDS_REVISION"
@@ -336,7 +340,9 @@ async function ClientOrderDetailContent({ params }: Pick<Props, "params">) {
         </div>
       )}
 
-      {invoices.length > 0 && <ClientInvoicesPanel invoices={invoices} />}
+      {invoices.length > 0 && (
+        <ClientInvoicesPanel invoices={invoices} bankAccounts={bankAccounts} />
+      )}
 
       {order.status === "COMPLETED" && order.completedAt && (
         <p className="flex items-center gap-2 text-xs text-slate">

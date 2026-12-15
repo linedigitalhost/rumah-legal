@@ -8,6 +8,7 @@ import {
   transitionInvoiceAction,
   updateDraftInvoiceAction,
 } from "@/app/(admin)/admin/order/invoice-actions";
+import { PaymentVerificationControls } from "@/components/admin/payments/payment-verification-controls";
 import {
   FieldShell,
   fieldInputClass,
@@ -42,6 +43,7 @@ export type AdminOrderInvoiceRow = {
   issuedAt: Date | null;
   paidAt: Date | null;
   proofFileId: string | null;
+  proofRejectionNote: string | null;
   createdAt: Date;
 };
 
@@ -288,6 +290,16 @@ function InvoiceItemCard({
         <p role="alert" className="text-xs text-danger">
           {actionError}
         </p>
+      )}
+
+      {invoice.status !== "DRAFT" && (
+        <PaymentVerificationControls
+          invoiceId={invoice.id}
+          status={invoice.status}
+          proofFileId={invoice.proofFileId}
+          proofRejectionNote={invoice.proofRejectionNote}
+          canManage={canManage}
+        />
       )}
 
       {canManage && invoice.status === "DRAFT" && (
