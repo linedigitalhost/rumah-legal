@@ -4,21 +4,15 @@ const isDev = process.env.NODE_ENV === "development";
 const isHttpsDeployment =
   process.env.NEXT_PUBLIC_SITE_URL?.startsWith("https://") ||
   process.env.BETTER_AUTH_URL?.startsWith("https://");
-const midtransEnabled = Boolean(process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY?.trim());
-const midtransOrigin =
-  process.env.MIDTRANS_IS_PRODUCTION === "true"
-    ? "https://app.midtrans.com"
-    : "https://app.sandbox.midtrans.com";
-
 const cspDirectives = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${midtransEnabled ? ` ${midtransOrigin}` : ""}`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data:",
   "font-src 'self'",
-  `connect-src 'self'${midtransEnabled ? ` ${midtransOrigin} https://api.sandbox.midtrans.com https://api.midtrans.com` : ""}`,
+  "connect-src 'self'",
   // Peta Google hanya dimuat setelah pengunjung menekan tombol "Tampilkan peta".
-  `frame-src 'self' https://www.google.com${midtransEnabled ? ` ${midtransOrigin}` : ""}`,
+  "frame-src 'self' https://www.google.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

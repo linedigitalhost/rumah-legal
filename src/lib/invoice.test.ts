@@ -8,6 +8,7 @@ import {
   invoicePeriod,
   parseWitaDueDate,
   toWitaDateInput,
+  isOrderBillable,
 } from "./invoice";
 
 describe("utilitas domain invoice", () => {
@@ -37,5 +38,22 @@ describe("utilitas domain invoice", () => {
     assert.ok(parseWitaDueDate("2026-12-22"));
     assert.equal(parseWitaDueDate("2026-02-30"), null);
     assert.equal(parseWitaDueDate("bukan-tanggal"), null);
+  });
+});
+
+describe("isOrderBillable", () => {
+  it("hanya order yang sudah diajukan dan masih berjalan yang boleh ditagih", () => {
+    for (const status of ["DRAFT", "REJECTED", "CANCELLED"] as const) {
+      assert.equal(isOrderBillable(status), false, status);
+    }
+    for (const status of [
+      "SUBMITTED",
+      "VERIFYING",
+      "NEEDS_REVISION",
+      "IN_PROGRESS",
+      "COMPLETED",
+    ] as const) {
+      assert.equal(isOrderBillable(status), true, status);
+    }
   });
 });

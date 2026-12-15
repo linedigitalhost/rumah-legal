@@ -32,7 +32,7 @@ export async function getAdminStatistics() {
       }),
       db.$queryRaw<{ monthKey: string; revenue: bigint; invoiceCount: bigint }[]>`
         SELECT
-          TO_CHAR(COALESCE("paidAt", "updatedAt") AT TIME ZONE 'Asia/Makassar', 'YYYY-MM') AS "monthKey",
+          TO_CHAR(COALESCE("paidAt", "updatedAt") AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Makassar', 'YYYY-MM') AS "monthKey",
           COALESCE(SUM("amount"), 0)::bigint AS "revenue",
           COUNT(*)::bigint AS "invoiceCount"
         FROM "Invoice"
@@ -48,7 +48,7 @@ export async function getAdminStatistics() {
       }),
       db.$queryRaw<{ monthKey: string; count: bigint }[]>`
         SELECT
-          TO_CHAR("createdAt" AT TIME ZONE 'Asia/Makassar', 'YYYY-MM') AS "monthKey",
+          TO_CHAR("createdAt" AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Makassar', 'YYYY-MM') AS "monthKey",
           COUNT(*)::bigint AS "count"
         FROM "Lead"
         WHERE "createdAt" >= ${windowStartUtc}

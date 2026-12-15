@@ -2,15 +2,22 @@ import "server-only";
 
 import { createHash, randomUUID } from "node:crypto";
 
-import { Prisma } from "@/generated/prisma/client";
+import { Prisma, type OrderStatus } from "@/generated/prisma/client";
 import { detectDocumentMime, extensionFor, safeFileName, uploadLimitBytes } from "@/lib/files";
-import { canTransitionInvoice, formatInvoiceNumber, invoicePeriod } from "@/lib/invoice";
+import {
+  canTransitionInvoice,
+  formatInvoiceNumber,
+  invoicePeriod,
+  isOrderBillable,
+  UNBILLABLE_ORDER_MESSAGE,
+} from "@/lib/invoice";
 import { clampPage } from "@/lib/pagination";
 import type { AppRole } from "@/lib/roles";
 import type { InvoiceFormInput } from "@/lib/validation/invoice";
 import { isValidRecordId } from "@/lib/validation/id";
 import { requireRole } from "@/server/auth/session";
 import { db } from "@/server/db";
+import { rateLimit } from "@/server/rate-limit";
 import { notifyAdminProofUploaded, notifyInvoiceEvent } from "@/server/services/invoice-notify";
 import { requireOrderActor } from "@/server/services/order.service";
 import { getStorage } from "@/server/storage";
@@ -66,6 +73,16 @@ async function nextInvoiceNumber(tx: Prisma.TransactionClient, now = new Date())
     throw new Error("Counter gagal menghasilkan nomor urut invoice.");
   }
   return formatInvoiceNumber(period.year, period.month, seq);
+}
+
+async function assertOrderBillable(tx: Prisma.TransactionClient, invoiceId: string) {
+  const { order } = await tx.invoice.findUniqueOrThrow({
+    where: { id: invoiceId },
+    select: { order: { select: { status: true } } },
+  });
+  if (!isOrderBillable(order.status)) {
+    throw new InvoiceServiceError("CONFLICT", UNBILLABLE_ORDER_MESSAGE);
+  }
 }
 
 export async function listInvoicesForOrderAdmin(orderId: string) {
@@ -224,18 +241,15 @@ export async function createOrderInvoice(
 
   const now = new Date();
   const created = await db.$transaction(async (tx) => {
-    const orders = await tx.$queryRaw<{ id: string; status: string }[]>`
+    const orders = await tx.$queryRaw<{ id: string; status: OrderStatus }[]>`
       SELECT "id", "status" FROM "Order" WHERE "id" = ${orderId} FOR UPDATE
     `;
     const order = orders[0];
     if (!order) {
       throw new InvoiceServiceError("NOT_FOUND", "Order tidak ditemukan.");
     }
-    if (order.status === "CANCELLED") {
-      throw new InvoiceServiceError(
-        "CONFLICT",
-        "Tidak dapat membuat invoice untuk order yang sudah dibatalkan.",
-      );
+    if (!isOrderBillable(order.status)) {
+      throw new InvoiceServiceError("CONFLICT", UNBILLABLE_ORDER_MESSAGE);
     }
 
     const number = await nextInvoiceNumber(tx, now);
@@ -300,6 +314,8 @@ export async function updateDraftInvoice(
       );
     }
 
+    if (issueNow) await assertOrderBillable(tx, invoiceId);
+
     const inv = await tx.invoice.update({
       where: { id: invoiceId },
       data: {
@@ -361,6 +377,8 @@ export async function transitionInvoiceStatus(
       );
     }
 
+    if (to === "ISSUED") await assertOrderBillable(tx, invoiceId);
+
     const inv = await tx.invoice.update({
       where: { id: invoiceId },
       data: {
@@ -414,6 +432,12 @@ export async function submitManualPaymentProof(
     );
   }
   assertValidIdOrThrow(invoiceId, "Invoice tidak ditemukan.");
+  if (!rateLimit(`payment-proof:${actor.id}`, 10, 15 * 60_000)) {
+    throw new InvoiceServiceError(
+      "CONFLICT",
+      "Terlalu banyak unggahan. Silakan coba lagi dalam 15 menit.",
+    );
+  }
 
   const limit = uploadLimitBytes(process.env.UPLOAD_MAX_MB);
   if (data.byteLength === 0) {
@@ -478,6 +502,7 @@ export async function submitManualPaymentProof(
           "Bukti pembayaran hanya dapat diunggah untuk invoice berstatus Terbit.",
         );
       }
+      await assertOrderBillable(tx, invoiceId);
 
       const file = await tx.storedFile.create({
         data: {

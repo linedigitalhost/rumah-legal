@@ -8,6 +8,7 @@ export const BOOKING_LIMITS = {
   cancelReasonMin: 5,
   cancelReasonMax: 240,
   maxSlotDurationMinutes: 8 * 60,
+  maxUpcomingPerClient: 3,
 } as const;
 
 const WITA_DATE_TIME = new Intl.DateTimeFormat("id-ID", {

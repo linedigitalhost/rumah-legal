@@ -36,6 +36,7 @@ export type ClientBookingRow = {
   status: BookingStatus;
   cancelReason: string | null;
   cancelledAt: Date | null;
+  canCancel: boolean;
   slot: ClientAvailableSlot;
 };
 
@@ -230,7 +231,7 @@ function MyBookingCard({ booking }: { booking: ClientBookingRow }) {
           )}
         </div>
 
-        {booking.status === "CONFIRMED" && (
+        {booking.canCancel && (
           <Button
             type="button"
             variant="outline"
@@ -244,7 +245,7 @@ function MyBookingCard({ booking }: { booking: ClientBookingRow }) {
         )}
       </div>
 
-      {booking.status === "CONFIRMED" && !showCancel && (
+      {booking.canCancel && !showCancel && (
         <div className="flex items-center gap-2 rounded-md border border-success/30 bg-success-soft px-3.5 py-2 text-xs text-success-text">
           <CheckCircle2 aria-hidden className="size-4 shrink-0 text-success" />
           <span>Jadwal terkonfirmasi. Anda dapat membatalkan bila berhalangan hadir.</span>
@@ -253,7 +254,7 @@ function MyBookingCard({ booking }: { booking: ClientBookingRow }) {
 
       <ServiceNotice state={cancelState} />
 
-      {booking.status === "CONFIRMED" && showCancel && (
+      {booking.canCancel && showCancel && (
         <form
           key={cancelState.savedAt ?? `client-cancel-${booking.id}`}
           action={cancelAction}

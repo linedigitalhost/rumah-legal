@@ -10,9 +10,11 @@ import {
   parseMidtransGrossAmount,
   verifyMidtransSignature,
 } from "@/lib/midtrans";
+import { isOrderBillable, UNBILLABLE_ORDER_MESSAGE } from "@/lib/invoice";
 import { isValidRecordId } from "@/lib/validation/id";
 import { db } from "@/server/db";
-import { notifyInvoiceEvent } from "@/server/services/invoice-notify";
+import { rateLimit } from "@/server/rate-limit";
+import { notifyAdminUnexpectedPayment, notifyInvoiceEvent } from "@/server/services/invoice-notify";
 import { InvoiceServiceError } from "@/server/services/invoice.service";
 import { getMidtransServerConfig } from "@/server/services/midtrans-config";
 import { requireOrderActor } from "@/server/services/order.service";
@@ -30,6 +32,13 @@ export async function initiateMidtransSnapPayment(
   }
   if (!isValidRecordId(invoiceId)) {
     throw new InvoiceServiceError("NOT_FOUND", "Invoice tidak ditemukan.");
+  }
+
+  if (!rateLimit(`payment-init:${actor.id}`, 10, 15 * 60_000)) {
+    throw new InvoiceServiceError(
+      "CONFLICT",
+      "Terlalu banyak percobaan. Silakan coba lagi dalam 15 menit.",
+    );
   }
 
   const cfg = getMidtransServerConfig();
@@ -53,6 +62,7 @@ export async function initiateMidtransSnapPayment(
       status: true,
       order: {
         select: {
+          status: true,
           code: true,
           packageNameSnapshot: true,
           client: { select: { name: true, email: true } },
@@ -69,6 +79,9 @@ export async function initiateMidtransSnapPayment(
       "CONFLICT",
       "Hanya invoice berstatus Terbit yang dapat dibayar secara online.",
     );
+  }
+  if (!isOrderBillable(invoice.order.status)) {
+    throw new InvoiceServiceError("CONFLICT", UNBILLABLE_ORDER_MESSAGE);
   }
   if (invoice.amount <= 0) {
     throw new InvoiceServiceError("INVALID_INPUT", "Nominal invoice tidak valid.");
@@ -133,7 +146,12 @@ export async function initiateMidtransSnapPayment(
     redirect_url?: unknown;
   } | null;
 
-  if (!json || typeof json.token !== "string" || typeof json.redirect_url !== "string") {
+  // Browser diarahkan ke alamat ini: hanya terima halaman milik Midtrans.
+  if (
+    !json ||
+    typeof json.redirect_url !== "string" ||
+    !json.redirect_url.startsWith(`${cfg.origin}/`)
+  ) {
     throw new InvoiceServiceError("CONFLICT", "Respons sesi pembayaran online tidak valid.");
   }
 
@@ -171,7 +189,6 @@ export async function initiateMidtransSnapPayment(
   });
 
   return {
-    token: json.token,
     redirectUrl: json.redirect_url,
     orderId: attemptOrderId,
     orderCode: invoice.order.code,
@@ -240,15 +257,25 @@ export async function processMidtransWebhook(
   const outcome = classifyMidtransNotification(data.transaction_status, data.fraud_status);
 
   const txResult = await db.$transaction(async (tx) => {
-    const locked = await tx.$queryRaw<{ id: string }[]>`
-      SELECT "id"
+    const locked = await tx.$queryRaw<{ id: string; gatewayRef: string | null }[]>`
+      SELECT "id", "gatewayRef"
       FROM "Invoice"
       WHERE "number" = ${expectedInvoiceNumber}
-        AND "gatewayRef" = ${data.order_id}
       FOR UPDATE
     `;
     const target = locked[0];
-    if (!target) {
+    // Klien bisa membayar percobaan lama (mis. VA pertama), bukan hanya yang terakhir.
+    const knownAttempt =
+      !!target &&
+      (target.gatewayRef === data.order_id ||
+        (await tx.activityLog.count({
+          where: {
+            action: "invoice.gateway_init",
+            entityId: target.id,
+            metadata: { path: ["orderId"], equals: data.order_id },
+          },
+        })) > 0);
+    if (!target || !knownAttempt) {
       return {
         status: 404,
         body: { ok: false, error: "Invoice dengan referensi transaksi ini tidak ditemukan." },
@@ -263,7 +290,10 @@ export async function processMidtransWebhook(
         number: true,
         amount: true,
         status: true,
+        method: true,
+        gatewayRef: true,
         orderId: true,
+        order: { select: { code: true } },
       },
     });
     if (!invoice) {
@@ -298,32 +328,52 @@ export async function processMidtransWebhook(
     }
 
     if (outcome === "PAID") {
-      if (invoice.status === "PAID") {
+      const samePayment =
+        invoice.method === "PAYMENT_GATEWAY" && invoice.gatewayRef === data.order_id;
+      if (invoice.status === "PAID" && samePayment) {
         return {
           status: 200,
           body: { ok: true, idempotent: true },
           notifyInvoiceId: null as string | null,
         };
       }
+      // Uang diterima untuk invoice yang sudah lunas/dibatalkan: admin harus tahu (refund).
       if (invoice.status !== "ISSUED") {
-        await tx.activityLog.create({
-          data: {
-            actorId: null,
-            action: "invoice.gateway_webhook_ignored",
-            entityType: "Invoice",
+        const reported = await tx.activityLog.count({
+          where: {
+            action: "invoice.gateway_unexpected_payment",
             entityId: invoice.id,
-            ipAddress,
-            metadata: {
-              number: invoice.number,
-              invoiceStatus: invoice.status,
-              transactionStatus: data.transaction_status,
-            },
+            metadata: { path: ["orderId"], equals: data.order_id },
           },
         });
+        if (reported === 0) {
+          await tx.activityLog.create({
+            data: {
+              actorId: null,
+              action: "invoice.gateway_unexpected_payment",
+              entityType: "Invoice",
+              entityId: invoice.id,
+              ipAddress,
+              metadata: {
+                number: invoice.number,
+                invoiceStatus: invoice.status,
+                orderId: data.order_id,
+              },
+            },
+          });
+        }
         return {
           status: 200,
           body: { ok: true, ignored: true },
           notifyInvoiceId: null as string | null,
+          unexpected:
+            reported === 0
+              ? {
+                  orderCode: invoice.order.code,
+                  invoiceNumber: invoice.number,
+                  amount: invoice.amount,
+                }
+              : undefined,
         };
       }
 
@@ -332,6 +382,7 @@ export async function processMidtransWebhook(
         data: {
           status: "PAID",
           method: "PAYMENT_GATEWAY",
+          gatewayRef: data.order_id,
           paidAt: new Date(),
           proofRejectionNote: null,
         },
@@ -390,6 +441,10 @@ export async function processMidtransWebhook(
 
   if (txResult.notifyInvoiceId) {
     void notifyInvoiceEvent({ invoiceId: txResult.notifyInvoiceId, type: "PAID" });
+  }
+
+  if ("unexpected" in txResult && txResult.unexpected) {
+    void notifyAdminUnexpectedPayment(txResult.unexpected);
   }
 
   return { status: txResult.status, body: txResult.body };

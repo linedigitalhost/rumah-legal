@@ -95,6 +95,7 @@ const ACTION_LABELS: Record<string, string> = {
   "invoice.gateway_paid": "Pembayaran online dikonfirmasi webhook Midtrans",
   "invoice.gateway_failed": "Pembayaran online gagal/kedaluwarsa (Midtrans)",
   "invoice.gateway_webhook_rejected": "Menolak webhook pembayaran tidak cocok",
+  "invoice.gateway_unexpected_payment": "Pembayaran gateway tidak terduga (periksa refund)",
   "invoice.gateway_webhook_ignored": "Mengabaikan webhook pembayaran pada status non-terbit",
   "booking_slot.create": "Membuka slot jadwal booking baru",
   "booking_slot.toggle": "Mengubah status keterbukaan slot booking",

@@ -1,4 +1,4 @@
-import type { InvoiceStatus } from "@/generated/prisma/client";
+import type { InvoiceStatus, OrderStatus } from "@/generated/prisma/client";
 
 // Aturan nomor & siklus hidup Invoice (C-06, ADR 0005).
 // Nomor berformat INV/RLI/YYYY/MM/NNNN memakai kalender WITA (Asia/Makassar).
@@ -13,6 +13,14 @@ export const INVOICE_STATUS_FLOW: Record<InvoiceStatus, readonly InvoiceStatus[]
 export function canTransitionInvoice(from: InvoiceStatus, to: InvoiceStatus): boolean {
   return INVOICE_STATUS_FLOW[from].includes(to);
 }
+
+// Draf belum diajukan klien; ditolak/dibatalkan tidak boleh ditagih atau dibayar.
+export function isOrderBillable(status: OrderStatus): boolean {
+  return status !== "DRAFT" && status !== "REJECTED" && status !== "CANCELLED";
+}
+
+export const UNBILLABLE_ORDER_MESSAGE =
+  "Order berstatus Draf, Ditolak, atau Dibatalkan tidak dapat ditagih atau dibayar.";
 
 export function invoicePeriod(date = new Date()): { key: string; year: string; month: string } {
   const parts = new Intl.DateTimeFormat("en-US", {

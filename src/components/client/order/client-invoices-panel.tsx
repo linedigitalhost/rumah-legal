@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import Script from "next/script";
 import {
   Building2,
   CheckCircle2,
@@ -31,23 +30,6 @@ import { formatRupiah } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import type { BankAccountItem } from "@/lib/validation/payment";
 import { idleServiceForm } from "@/lib/validation/service";
-import type { MidtransPublicConfig } from "@/server/services/midtrans-config";
-
-declare global {
-  interface Window {
-    snap?: {
-      pay: (
-        token: string,
-        callbacks?: {
-          onSuccess?: () => void;
-          onPending?: () => void;
-          onError?: () => void;
-          onClose?: () => void;
-        },
-      ) => void;
-    };
-  }
-}
 
 const dateFormat = new Intl.DateTimeFormat("id-ID", {
   day: "numeric",
@@ -73,11 +55,11 @@ export type ClientOrderInvoiceRow = {
 export function ClientInvoicesPanel({
   invoices,
   bankAccounts,
-  midtransConfig = { enabled: false, clientKey: null, snapJsUrl: "", isProduction: false },
+  onlinePaymentEnabled = false,
 }: {
   invoices: ClientOrderInvoiceRow[];
   bankAccounts: BankAccountItem[];
-  midtransConfig?: MidtransPublicConfig;
+  onlinePaymentEnabled?: boolean;
 }) {
   if (invoices.length === 0) return null;
 
@@ -88,13 +70,6 @@ export function ClientInvoicesPanel({
       aria-labelledby="client-invoices-heading"
       className="space-y-5 rounded-lg border border-line bg-white p-6"
     >
-      {midtransConfig.enabled && midtransConfig.clientKey && hasIssued && (
-        <Script
-          src={midtransConfig.snapJsUrl}
-          data-client-key={midtransConfig.clientKey}
-          strategy="lazyOnload"
-        />
-      )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <ReceiptText aria-hidden className="size-5 text-gold-700" />
@@ -166,7 +141,7 @@ export function ClientInvoicesPanel({
 
             {inv.status === "ISSUED" && (
               <div className="space-y-3">
-                {midtransConfig.enabled && (
+                {onlinePaymentEnabled && (
                   <MidtransPaySection invoiceId={inv.id} invoiceNumber={inv.number} />
                 )}
                 <ClientManualProofSection
@@ -314,7 +289,6 @@ function MidtransPaySection({
   invoiceId: string;
   invoiceNumber: string;
 }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [notice, setNotice] = useState<{ kind: "error" | "info"; text: string } | null>(null);
 
@@ -322,7 +296,7 @@ function MidtransPaySection({
     setNotice(null);
     startTransition(async () => {
       const res = await initiateOnlinePaymentAction(invoiceId);
-      if (!res.ok || !res.token) {
+      if (!res.ok || !res.redirectUrl) {
         setNotice({
           kind: "error",
           text: res.message ?? "Gagal menyiapkan sesi pembayaran online.",
@@ -330,35 +304,9 @@ function MidtransPaySection({
         return;
       }
 
-      if (typeof window !== "undefined" && window.snap) {
-        window.snap.pay(res.token, {
-          onSuccess: () => {
-            setNotice({
-              kind: "info",
-              text: `Transaksi ${invoiceNumber} telah dikirim. Status Lunas akan diperbarui otomatis setelah konfirmasi sistem pembayaran diterima.`,
-            });
-            router.refresh();
-          },
-          onPending: () => {
-            setNotice({
-              kind: "info",
-              text: `Instruksi pembayaran ${invoiceNumber} aktif. Selesaikan pembayaran sesuai petunjuk; sistem akan memverifikasi otomatis.`,
-            });
-          },
-          onError: () => {
-            setNotice({
-              kind: "error",
-              text: "Pembayaran online gagal diproses. Silakan coba lagi atau gunakan transfer bank.",
-            });
-          },
-        });
-      } else if (res.redirectUrl) {
-        window.open(res.redirectUrl, "_blank", "noopener,noreferrer");
-        setNotice({
-          kind: "info",
-          text: `Halaman pembayaran ${invoiceNumber} dibuka. Status lunas hanya diperbarui setelah konfirmasi server penyedia pembayaran.`,
-        });
-      }
+      // Status lunas hanya diubah oleh webhook terverifikasi, bukan saat kembali dari halaman ini.
+      setNotice({ kind: "info", text: `Membuka halaman pembayaran ${invoiceNumber}…` });
+      window.location.assign(res.redirectUrl);
     });
   }
 

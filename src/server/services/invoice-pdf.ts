@@ -245,11 +245,13 @@ export async function generateInvoicePdf(invoice: DownloadableInvoice): Promise<
   });
 
   y -= 28;
-  page.drawText(pdfSafe(invoice.order.packageNameSnapshot), {
+  const nameEndY = drawTextBlock(page, invoice.order.packageNameSnapshot, {
     x: margin + 12,
     y,
-    size: 11,
     font: fontBold,
+    size: 11,
+    maxWidth: contentWidth - 150,
+    lineHeight: 15,
     color: navy,
   });
 
@@ -263,19 +265,17 @@ export async function generateInvoicePdf(invoice: DownloadableInvoice): Promise<
     color: navy,
   });
 
+  y = nameEndY;
   if (invoice.description) {
-    y -= 16;
     y = drawTextBlock(page, invoice.description, {
       x: margin + 12,
-      y,
+      y: y - 1,
       font: fontRegular,
       size: 9.5,
       maxWidth: contentWidth - 150,
       lineHeight: 14,
       color: slate,
     });
-  } else {
-    y -= 18;
   }
 
   y -= 14;
@@ -308,19 +308,15 @@ export async function generateInvoicePdf(invoice: DownloadableInvoice): Promise<
   y -= 48;
   page.drawText("Catatan:", { x: margin, y, size: 9, font: fontBold, color: navy });
   y -= 14;
-  drawTextBlock(
-    page,
-    "Dokumen ini diterbitkan secara elektronik oleh PT Rumah Legal Indonesia dan sah sebagai bukti penagihan atau pembayaran layanan tanpa tanda tangan basah.",
-    {
-      x: margin,
-      y,
-      font: fontRegular,
-      size: 8.5,
-      maxWidth: contentWidth,
-      lineHeight: 13,
-      color: slate,
-    },
-  );
+  drawTextBlock(page, "Dokumen ini dibuat otomatis oleh sistem PT Rumah Legal Indonesia.", {
+    x: margin,
+    y,
+    font: fontRegular,
+    size: 8.5,
+    maxWidth: contentWidth,
+    lineHeight: 13,
+    color: slate,
+  });
 
   doc.setTitle(`${invoice.number} - ${company.name}`);
   doc.setAuthor(company.name);

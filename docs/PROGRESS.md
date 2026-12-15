@@ -6,7 +6,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 
 | Task | Agent | Model | Branch | Mulai |
 |------|-------|-------|--------|-------|
-| Audit & perbaikan akhir Tahap 5 (5.1–5.5) | claude-code | — | `feat/t5.5-booking` (base audit) | 2026-12-15 |
+| — (Tahap 5 diaudit, menunggu merge) | claude-code | Sonnet | `fix/t5.6-audit-tahap5` | 2026-12-15 |
 
 > **Tahap 0 selesai (14-12-2026).** Branch bertumpuk `feat/t0.1-arsitektur` → … → `feat/t0.8-seed`, merge berurutan. Tahap 1 boleh dikerjakan paralel sesuai PLANNING.md setelah t0.1–t0.8 masuk `main`.
 
@@ -43,6 +43,21 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [ ] 6.1 E2E · [ ] 6.2 Unit test · [ ] 6.3 Security review · [ ] 6.4 Performa · [ ] 6.5 Produksi CasaOS · [ ] 6.6 Panduan
 
 ## Log Serah Terima
+
+### 2026-12-15 · Audit Tahap 5 · claude-code (Sonnet)
+Branch `fix/t5.6-audit-tahap5` di atas `feat/t5.5-booking`. Diperbaiki:
+1. Midtrans: membayar lewat percobaan lama (bukan yang terakhir) dibalas 404 sehingga pelunasan tidak tercatat. Kini semua percobaan dikenali.
+2. Midtrans: kunci `NEXT_PUBLIC_*` dan CSP ditanam saat build, jadi fitur tidak akan pernah aktif di image dari GitHub. Kini hanya `MIDTRANS_SERVER_KEY` (dibaca saat berjalan) dan klien diarahkan ke halaman Midtrans; tanpa skrip pihak ketiga, CSP tidak dilonggarkan.
+3. Statistik bulanan bergeser 16 jam (konversi UTC → WITA terbalik).
+4. Invoice bisa terbit atau dibayar untuk order Draf, Ditolak, atau Dibatalkan.
+5. Pembayaran ganda atau untuk invoice VOID diabaikan diam-diam; kini dicatat dan admin diberi email.
+6. Unggah bukti bayar dan mulai pembayaran kini dibatasi lajunya.
+7. Booking: klien bisa memborong semua slot (kini maksimal 3 mendatang) dan membatalkan jadwal yang sudah lewat.
+8. PDF: kalimat klaim keabsahan hukum dihapus (belum disetujui pemilik); nama paket panjang dibungkus.
+
+Diverifikasi: format, lint, typecheck, test (68), build, build:seed, serta uji browser pada image produksi dengan database uji (webhook tiruan, batas booking, PDF, 390px).
+
+Belum: uji dengan akun sandbox Midtrans asli; berkas bukti bayar lama/ditolak tidak dihapus dari storage (perlu kebijakan retensi); `npm audit` 3 high (Prisma CLI) tidak berubah.
 
 ### 2026-12-15 · Serah terima Audit Tahap 5 · antigravity → claude-code
 Seluruh fitur Tahap 5 (`5.1`–`5.5`) selesai dikerjakan berurutan pada branch bertumpuk berikut (semua PR terbuka, **belum di-merge** ke `main`):

@@ -59,14 +59,14 @@ export async function uploadPaymentProofAction(
 
 export async function initiateOnlinePaymentAction(
   invoiceId: string,
-): Promise<{ ok: boolean; token?: string; redirectUrl?: string; message?: string }> {
+): Promise<{ ok: boolean; redirectUrl?: string; message?: string }> {
   await requireOrderActor();
 
   try {
     const ip = clientIp(await headers());
     const result = await initiateMidtransSnapPayment(invoiceId, ip);
     revalidatePath(`/akun/order/${result.orderCode}`);
-    return { ok: true, token: result.token, redirectUrl: result.redirectUrl };
+    return { ok: true, redirectUrl: result.redirectUrl };
   } catch (error) {
     if (error instanceof InvoiceServiceError) {
       return { ok: false, message: error.message };

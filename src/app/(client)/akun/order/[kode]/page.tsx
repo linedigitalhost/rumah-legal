@@ -25,7 +25,7 @@ import { requireUser } from "@/server/auth/session";
 import { listActiveBankAccounts } from "@/server/services/bank-account.service";
 import { getClientOrderDetail } from "@/server/services/client-order.service";
 import { listInvoicesForClientOrder } from "@/server/services/invoice.service";
-import { getMidtransPublicConfig } from "@/server/services/midtrans-config";
+import { getMidtransServerConfig } from "@/server/services/midtrans-config";
 
 export const metadata: Metadata = { title: "Detail Order" };
 
@@ -82,7 +82,7 @@ async function ClientOrderDetailContent({ params }: Pick<Props, "params">) {
   const invoices = await listInvoicesForClientOrder(order.id);
   const hasIssued = invoices.some((inv) => inv.status === "ISSUED");
   const bankAccounts = hasIssued ? await listActiveBankAccounts() : [];
-  const midtransConfig = getMidtransPublicConfig();
+  const { enabled: onlinePaymentEnabled } = getMidtransServerConfig();
   const canCancel = order.status === "DRAFT" || order.status === "SUBMITTED";
   const latestRevisionNote =
     order.status === "NEEDS_REVISION"
@@ -345,7 +345,7 @@ async function ClientOrderDetailContent({ params }: Pick<Props, "params">) {
         <ClientInvoicesPanel
           invoices={invoices}
           bankAccounts={bankAccounts}
-          midtransConfig={midtransConfig}
+          onlinePaymentEnabled={onlinePaymentEnabled}
         />
       )}
 

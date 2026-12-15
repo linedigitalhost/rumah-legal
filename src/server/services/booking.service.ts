@@ -3,6 +3,7 @@ import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import { toWitaDateInput } from "@/lib/invoice";
 import type { AppRole } from "@/lib/roles";
+import { BOOKING_LIMITS } from "@/lib/validation/booking";
 import { isValidRecordId } from "@/lib/validation/id";
 import { requireRole } from "@/server/auth/session";
 import { db } from "@/server/db";
@@ -205,7 +206,13 @@ export async function listClientBookingBoard() {
     }),
   ]);
 
-  return { availableSlots, myBookings };
+  return {
+    availableSlots,
+    myBookings: myBookings.map((booking) => ({
+      ...booking,
+      canCancel: booking.status === "CONFIRMED" && booking.slot.startAt > now,
+    })),
+  };
 }
 
 /**
@@ -251,6 +258,18 @@ export async function bookConsultationSlot(
         throw new BookingServiceError(
           "CONFLICT",
           "Waktu slot jadwal ini sudah terlewat. Silakan pilih jadwal lain.",
+        );
+      }
+
+      // Kunci baris klien agar dua permintaan bersamaan tidak melewati batas.
+      await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${actor.id} FOR UPDATE`;
+      const upcoming = await tx.booking.count({
+        where: { clientId: actor.id, status: "CONFIRMED", slot: { startAt: { gt: now } } },
+      });
+      if (upcoming >= BOOKING_LIMITS.maxUpcomingPerClient) {
+        throw new BookingServiceError(
+          "CONFLICT",
+          `Maksimal ${BOOKING_LIMITS.maxUpcomingPerClient} jadwal mendatang per akun. Batalkan salah satu untuk memesan yang lain.`,
         );
       }
 
@@ -342,6 +361,19 @@ export async function cancelBooking(
     }
     if (booking.status !== "CONFIRMED") {
       throw new BookingServiceError("CONFLICT", "Booking ini sudah berstatus dibatalkan.");
+    }
+
+    if (isClient) {
+      const slot = await tx.bookingSlot.findUniqueOrThrow({
+        where: { id: booking.slotId },
+        select: { startAt: true },
+      });
+      if (slot.startAt <= now) {
+        throw new BookingServiceError(
+          "CONFLICT",
+          "Jadwal yang sudah dimulai tidak dapat dibatalkan.",
+        );
+      }
     }
 
     const saved = await tx.booking.update({
