@@ -4,7 +4,6 @@ const isDev = process.env.NODE_ENV === "development";
 const isHttpsDeployment =
   process.env.NEXT_PUBLIC_SITE_URL?.startsWith("https://") ||
   process.env.BETTER_AUTH_URL?.startsWith("https://");
-
 const cspDirectives = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
@@ -57,6 +56,10 @@ const nextConfig: NextConfig = {
       {
         source: "/api/auth/:path*",
         headers: [{ key: "Cache-Control", value: "no-store" }],
+      },
+      {
+        source: "/api/invoices/:path*",
+        headers: [{ key: "Cache-Control", value: "private, no-store" }],
       },
       {
         source: "/akun/:path*",

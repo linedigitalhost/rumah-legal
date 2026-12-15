@@ -6,7 +6,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 
 | Task | Agent | Model | Branch | Mulai |
 |------|-------|-------|--------|-------|
-| — (Tahap 4 selesai 4.1–4.6) | antigravity | Gemini 4 Hydrogen High | `feat/t4.1-cms-artikel` → `feat/t4.6-artikel-awal` | 2026-12-14 |
+| — (Tahap 5 diaudit, menunggu merge) | claude-code | Sonnet | `feat/t5.7-duitku` | 2026-12-15 |
 
 > **Tahap 0 selesai (14-12-2026).** Branch bertumpuk `feat/t0.1-arsitektur` → … → `feat/t0.8-seed`, merge berurutan. Tahap 1 boleh dikerjakan paralel sesuai PLANNING.md setelah t0.1–t0.8 masuk `main`.
 
@@ -37,12 +37,113 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 4.1 CMS artikel · [x] 4.2 Blog · [x] 4.3 CRUD properti · [x] 4.4 Listing · [x] 4.5 CMS lain · [x] 4.6 Artikel awal (seluruhnya antigravity)
 
 ### Tahap 5 — Pembayaran & Laporan
-- [ ] 5.1 Invoice · [ ] 5.2 Transfer manual · [ ] 5.3 Payment gateway · [ ] 5.4 Statistik · [ ] 5.5 Booking
+- [x] 5.1 Invoice · [x] 5.2 Transfer manual · [x] 5.3 Payment gateway · [x] 5.4 Statistik · [x] 5.5 Booking (seluruhnya antigravity)
 
 ### Tahap 6 — QA & Produksi
 - [ ] 6.1 E2E · [ ] 6.2 Unit test · [ ] 6.3 Security review · [ ] 6.4 Performa · [ ] 6.5 Produksi CasaOS · [ ] 6.6 Panduan
 
 ## Log Serah Terima
+
+### 2026-12-15 · T5.7 Ganti gateway ke Duitku · claude-code (Sonnet)
+Pemilik meminta Midtrans diganti Duitku (POP, https://docs.duitku.com/pop/id/). Branch `feat/t5.7-duitku` di atas `fix/t5.6-audit-tahap5`.
+- Env: `DUITKU_MERCHANT_CODE`, `DUITKU_API_KEY`, `DUITKU_IS_PRODUCTION` (bawaan sandbox). Kosong = fitur tersembunyi.
+- `createInvoice` dengan tanda tangan HMAC-SHA256 versi 2; klien diarahkan ke `paymentUrl` (hanya `*.duitku.com`), berlaku 24 jam.
+- Callback `POST /api/webhooks/duitku` (form-urlencoded): tanda tangan versi 2 (mencakup `resultCode`), merchant code, percobaan bayar, dan nominal diperiksa; idempoten.
+- Diverifikasi: format, lint, typecheck, test (69), build, build:seed, uji browser dengan callback tiruan. **Belum** diuji dengan akun sandbox Duitku asli.
+- Belum ada: cek status (`transactionStatus`) untuk memulihkan callback yang hilang.
+
+### 2026-12-15 · Audit Tahap 5 · claude-code (Sonnet)
+Branch `fix/t5.6-audit-tahap5` di atas `feat/t5.5-booking`. Diperbaiki:
+1. Midtrans: membayar lewat percobaan lama (bukan yang terakhir) dibalas 404 sehingga pelunasan tidak tercatat. Kini semua percobaan dikenali.
+2. Midtrans: kunci `NEXT_PUBLIC_*` dan CSP ditanam saat build, jadi fitur tidak akan pernah aktif di image dari GitHub. Kini hanya `MIDTRANS_SERVER_KEY` (dibaca saat berjalan) dan klien diarahkan ke halaman Midtrans; tanpa skrip pihak ketiga, CSP tidak dilonggarkan.
+3. Statistik bulanan bergeser 16 jam (konversi UTC → WITA terbalik).
+4. Invoice bisa terbit atau dibayar untuk order Draf, Ditolak, atau Dibatalkan.
+5. Pembayaran ganda atau untuk invoice VOID diabaikan diam-diam; kini dicatat dan admin diberi email.
+6. Unggah bukti bayar dan mulai pembayaran kini dibatasi lajunya.
+7. Booking: klien bisa memborong semua slot (kini maksimal 3 mendatang) dan membatalkan jadwal yang sudah lewat.
+8. PDF: kalimat klaim keabsahan hukum dihapus (belum disetujui pemilik); nama paket panjang dibungkus.
+
+Diverifikasi: format, lint, typecheck, test (68), build, build:seed, serta uji browser pada image produksi dengan database uji (webhook tiruan, batas booking, PDF, 390px).
+
+Belum: uji dengan akun sandbox Midtrans asli; berkas bukti bayar lama/ditolak tidak dihapus dari storage (perlu kebijakan retensi); `npm audit` 3 high (Prisma CLI) tidak berubah.
+
+### 2026-12-15 · Serah terima Audit Tahap 5 · antigravity → claude-code
+Seluruh fitur Tahap 5 (`5.1`–`5.5`) selesai dikerjakan berurutan pada branch bertumpuk berikut (semua PR terbuka, **belum di-merge** ke `main`):
+1. `feat/t5.1-invoice` ([PR #27](https://github.com/linedigitalhost/rumah-legal/pull/27)) — dependensi baru: `pdf-lib`.
+2. `feat/t5.2-transfer-manual` ([PR #28](https://github.com/linedigitalhost/rumah-legal/pull/28)) — migrasi tambah `20261215023000_add_invoice_proof_rejection_note`.
+3. `feat/t5.3-payment-gateway` ([PR #29](https://github.com/linedigitalhost/rumah-legal/pull/29)) — **Tier A** (Midtrans Snap sandbox & `POST /api/webhooks/midtrans`).
+4. `feat/t5.4-statistik` ([PR #30](https://github.com/linedigitalhost/rumah-legal/pull/30)) — grafik CSS/SVG murni, tanpa dependensi baru.
+5. `feat/t5.5-booking` ([PR #31](https://github.com/linedigitalhost/rumah-legal/pull/31)) — migrasi tambah `20261215040000_add_booking_slots`.
+
+**Fokus audit yang disarankan untuk `claude-code`:**
+- Tinjauan khusus **Tier A** pada `PR #29` (`src/app/api/webhooks/midtrans/route.ts`, `src/server/services/midtrans.service.ts`, `src/lib/midtrans.ts`, CSP kondisional di `next.config.ts`).
+- Pemeriksaan race/ownership/RBAC pada PDF invoice (`/api/invoices/[id]/pdf`), bukti bayar (`/api/files/[id]`), serta constraint `Booking.activeSlotId` (`20261215040000_add_booking_slots`).
+- Bila ada perbaikan lanjutan, buat branch `fix/t5.6-audit-tahap5` di atas `feat/t5.5-booking` agar seluruh rangkaian 5.1–5.5 ikut teraudit sebelum merge berurutan (atau squash) ke `main`.
+- **Catatan lokal:** `npm run format:check`, `lint`, `typecheck`, `npm test` (67/67), `build:seed`, dan `build` terakhir lulus bersih di `feat/t5.5-booking` tanpa `.env` sementara; server uji/DB uji tidak ditinggalkan berjalan.
+
+### 2026-12-15 · T5.5 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: migrasi tambah skema booking (`BookingKind`, `BookingStatus`, `BookingSlot`, `Booking`) dengan migrasi `20261215040000_add_booking_slots`, validasi WITA `Asia/Makassar` ([booking.ts](src/lib/validation/booking.ts), [booking.test.ts](src/lib/validation/booking.test.ts)), builder & pengirim notifikasi email booking ([booking-notifications.ts](src/lib/booking-notifications.ts), [booking-notifications.test.ts](src/lib/booking-notifications.test.ts), [booking-notify.ts](src/server/services/booking-notify.ts)), layanan booking transaksional ([booking.service.ts](src/server/services/booking.service.ts)), kelola slot & pembatalan di `/admin/booking` ([page.tsx](src/app/(admin)/admin/booking/page.tsx), [actions.ts](src/app/(admin)/admin/booking/actions.ts), [admin-booking-manager.tsx](src/components/admin/booking/admin-booking-manager.tsx)), portal pemesanan klien `/akun/booking` ([page.tsx](src/app/(client)/akun/booking/page.tsx), [actions.ts](src/app/(client)/akun/booking/actions.ts), [client-booking-board.tsx](src/components/client/booking/client-booking-board.tsx)) beserta tautan menu akun (`akun/layout.tsx`) & sidebar admin (`nav-config.ts`), serta label `booking_*` di `/admin/aktivitas`.
+- Integritas slot & aturan: aturan **1 slot = 1 pemesan aktif** dijaga ganda lewat lock baris `SELECT ... FOR UPDATE` pada `BookingSlot` **dan** constraint unik PostgreSQL pada kolom `Booking.activeSlotId` (`@unique`, bernilai `slotId` saat `CONFIRMED` dan `NULL` saat `CANCELLED`), sehingga pembatalan otomatis membuka slot kembali tanpa balapan; seluruh waktu diformat dalam WITA (`Asia/Makassar`).
+- Keamanan & hak akses: hanya `ADMIN`/`SUPER_ADMIN` yang membuka/menutup slot atau membatalkan booking siapa saja; `DIRECTOR` hanya melihat `/admin/booking`; `STAFF` ditolak dari `/admin/booking`; klien hanya dapat memesan slot terbuka di masa depan dan hanya boleh membatalkan booking miliknya sendiri (`booking.clientId === actor.id`).
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (67/67 lulus), `npm run build:seed`, `npm run build` lulus; `prisma migrate diff --exit-code` bersih; uji PostgreSQL membuktikan duplikasi `activeSlotId` ditolak kode `23505`; uji browser (`http://localhost:3100` + `t5db` + MockSMTP): admin buka slot `Konsultasi` & `Survei Properti` (WITA) -> `client1` pesan Slot A -> `client2` tak melihat Slot A & pesan Slot B -> `client1` batal Slot A -> Slot A kembali tersedia -> admin batal Slot B -> MockSMTP menerima 3 email WITA (2 konfirmasi, 1 pembatalan) -> `ActivityLog` lengkap -> `DIRECTOR` baca saja -> `STAFF` ditolak -> mobile `390x844` tanpa overflow.
+- Rangkaian branch Tahap 5 (bertumpuk, PR terbuka dan belum di-merge ke `main`): `feat/t5.1-invoice` → `feat/t5.2-transfer-manual` → `feat/t5.3-payment-gateway` (Tier A) → `feat/t5.4-statistik` → `feat/t5.5-booking`.
+
+### 2026-12-15 · T5.4 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: halaman statistik baca saja `/admin/statistik` ([page.tsx](src/app/(admin)/admin/statistik/page.tsx), [stats-charts.tsx](src/components/admin/stats/stats-charts.tsx)), layanan agregasi server ([stats.service.ts](src/server/services/stats.service.ts)), helper jendela 6 bulan zona waktu WITA `Asia/Makassar` ([stats.ts](src/lib/stats.ts), [stats.test.ts](src/lib/stats.test.ts)), serta aktivasi menu `Statistik` untuk `ADMIN`, `DIRECTOR`, dan `SUPER_ADMIN` di [nav-config.ts](src/components/admin/nav-config.ts).
+- Visualisasi & aturan: tanpa dependensi chart tambahan — menggunakan grafik batang horizontal CSS untuk distribusi seluruh status order (`OrderStatus`) serta grafik kolom SVG responsif + ringkasan angka `tabular-nums` untuk pendapatan invoice `PAID` per bulan (tanpa PPN) dan jumlah lead per bulan.
+- Keamanan & hak akses: `getAdminStatistics()` dan `/admin/statistik` menegakkan `requireRole(["ADMIN", "DIRECTOR", "SUPER_ADMIN"], "/admin/statistik")` (mode baca saja; `STAFF` dan `CLIENT` ditolak/dialihkan keluar).
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (63/63 lulus), `npm run build:seed`, `npm run build` lulus; uji browser (`http://localhost:3100` + `t5db`): buat lead uji `/kontak`, KPI & 3 grafik `/admin/statistik` sesuai angka riil (`2` order `Diajukan`, `Rp 7.000.000` dari `2` invoice `PAID`, `1` lead), `DIRECTOR` akses baca saja, `STAFF` & `CLIENT` ditolak, serta mobile `390x844` tanpa horizontal overflow.
+- Branch: `feat/t5.4-statistik` bertumpuk di atas `feat/t5.3-payment-gateway`; lanjut ke `feat/t5.5-booking`.
+
+### 2026-12-15 · T5.3 · antigravity (Gemini 4 Hydrogen High) · [Tier A]
+- Selesai: integrasi pembayaran online Midtrans Snap mode sandbox ([midtrans.ts](src/lib/midtrans.ts), [midtrans-config.ts](src/server/services/midtrans-config.ts), [midtrans.service.ts](src/server/services/midtrans.service.ts)), action klien `initiateOnlinePaymentAction` di [invoice-actions.ts](src/app/(client)/akun/order/invoice-actions.ts), tombol kondisional `Bayar Online (Midtrans)` + Snap script lazy-load di [client-invoices-panel.tsx](src/components/client/order/client-invoices-panel.tsx), endpoint webhook terverifikasi `POST /api/webhooks/midtrans` ([route.ts](src/app/api/webhooks/midtrans/route.ts)), dokumentasi variabel lingkungan (`MIDTRANS_IS_PRODUCTION`, `MIDTRANS_SERVER_KEY`, `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY`) di `.env.example`, penyesuaian CSP kondisional di `next.config.ts`, serta label log gateway di `/admin/aktivitas`.
+- Keputusan & aturan: tanpa `MIDTRANS_SERVER_KEY` & `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY`, fitur pembayaran online dan skrip Snap disembunyikan penuh (`enabled: false`), CSP tetap terkunci ke `'self'`, dan webhook merespons `503`. Status lunas **hanya** diubah oleh webhook terverifikasi, bukan redirect atau callback Snap browser.
+- Keamanan & idempoten: `POST /api/webhooks/midtrans` memvalidasi skema via Zod, memeriksa tanda tangan SHA-512 secara constant-time (`crypto.timingSafeEqual`), mengunci baris `Invoice` (`FOR UPDATE`) berdasarkan pasangan nomor invoice (`INV/RLI/YYYY/MM/NNNN`) + `gatewayRef` (`order_id` Midtrans) + `custom_field1`, memeriksa kesesuaian nominal bulat `gross_amount`, mengabaikan notifikasi berulang dengan idempoten (`200 { idempotent: true }`), mengirim satu email Kwitansi saat `ISSUED → PAID`, dan mencatat log `invoice.gateway_*` di `ActivityLog`.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (60/60 lulus termasuk uji tanda tangan/nominal/parser di [midtrans.test.ts](src/lib/midtrans.test.ts)), `npm run build:seed`, `npm run build` lulus; uji integrasi & browser (`http://localhost:3100` + `t5db` + MockSMTP): mode tanpa kunci menyembunyikan tombol/skrip & webhook `503`, mode sandbox menampilkan tombol & menolak bypass `?transaction_status=settlement`, penangan error kunci uji berjalan bersih, webhook tiruan menolak tanda tangan palsu (`403`), nominal salah (`422`), `order_id` asing (`404`), melunasi `INV/RLI/2026/12/0003` (`200`), membalas replay (`200 idempotent: true`), mengirim 1 email Kwitansi di MockSMTP, Kwitansi PDF `200`, `ActivityLog` menampilkan `Sistem / Anonim`, serta mobile `390x844` tanpa overflow.
+- Catatan Tier A: PR bertanda Tier A untuk ditinjau agent lain sebelum merge ke `main`. Branch: `feat/t5.3-payment-gateway` bertumpuk di atas `feat/t5.2-transfer-manual`; lanjut ke `feat/t5.4-statistik`.
+
+### 2026-12-15 · T5.2 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: pengelolaan rekening bank tujuan transfer di `Setting["payment.bankAccounts"]` ([bank-account.service.ts](src/server/services/bank-account.service.ts), [actions.ts](src/app/(admin)/admin/pembayaran/actions.ts), [bank-accounts-manager.tsx](src/components/admin/payments/bank-accounts-manager.tsx)), halaman admin `/admin/pembayaran` ([page.tsx](src/app/(admin)/admin/pembayaran/page.tsx)) beserta aktivasi menu `Pembayaran` di `nav-config.ts`, unggah bukti transfer klien di `/akun/order/[kode]` ([client-invoices-panel.tsx](src/components/client/order/client-invoices-panel.tsx), [invoice-actions.ts](src/app/(client)/akun/order/invoice-actions.ts)), verifikasi bukti (`Tandai Lunas` & `Tolak Bukti` dengan alasan) di `/admin/pembayaran` & `/admin/order/[id]` ([payment-verification-controls.tsx](src/components/admin/payments/payment-verification-controls.tsx), [invoice-actions.ts](src/app/(admin)/admin/order/invoice-actions.ts)), migrasi tambah `Invoice.proofRejectionNote` (`20261215023000_add_invoice_proof_rejection_note`), serta notifikasi email saat invoice terbit, pembayaran lunas, bukti ditolak, dan unggah bukti baru ([invoice-notifications.ts](src/lib/invoice-notifications.ts), [invoice-notify.ts](src/server/services/invoice-notify.ts)).
+- Keputusan & aturan: nomor rekening tujuan tidak pernah dikarang — bila `payment.bankAccounts` kosong, portal klien menampilkan ajakan menghubungi admin sebelum transfer (`/kontak`); berkas bukti transfer memakai `detectDocumentMime` dan batas 10 MB ke storage `PRIVATE`; penolakan bukti menghapus tautan `proofFileId` lama dan menyimpan `proofRejectionNote` hingga bukti diterima.
+- Keamanan & hak akses: `getDownloadableFile()` di [document-core.ts](src/server/services/document-core.ts) mengizinkan unduh bukti bayar (`Invoice.proofFileId`) hanya untuk `ADMIN`, `SUPER_ADMIN`, `DIRECTOR`, atau `CLIENT` pemilik order (`STAFF` & klien lain `404`, tamu `401`) dengan `Cache-Control: private, no-store`; hanya `ADMIN`/`SUPER_ADMIN` yang dapat mengelola rekening bank, menandai `PAID`, atau menolak bukti (`DIRECTOR` baca saja di `/admin/pembayaran`); log `payment.bank_*`, `invoice.upload_proof`, `invoice.reject_proof`, `invoice.mark_paid`, dan `invoice.download_proof` tercatat di `ActivityLog` dengan nomor rekening disamarkan.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (55/55 lulus), `npm run build:seed`, `npm run build` lulus; uji browser (`http://localhost:3100` + `t5db` + MockSMTP): pesan rekening kosong -> penolakan `bukti-palsu.html` -> unggah `bukti-transfer.jpg` (`200`) -> `client2` & `STAFF` mendapat `404` untuk berkas bukti & `STAFF` ditolak dari `/admin/pembayaran` -> admin tambah `Bank Mandiri` & tolak bukti dengan alasan -> email penolakan diterima MockSMTP & tampil di `client1` -> unggah ulang -> admin `Tandai Lunas` -> email pelunasan diterima MockSMTP -> kwitansi PDF `200`, `DIRECTOR` baca saja, `ActivityLog` lengkap, serta `390x844` tanpa horizontal overflow.
+- Branch: `feat/t5.2-transfer-manual` bertumpuk di atas `feat/t5.1-invoice`; lanjut ke `feat/t5.3-payment-gateway`.
+
+### 2026-12-15 · T5.1 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: pengelolaan Invoice per order untuk admin (`ADMIN`, `SUPER_ADMIN`) & mode lihat `DIRECTOR` di `/admin/order/[id]` ([order-invoices-panel.tsx](src/components/admin/orders/order-invoices-panel.tsx), [invoice-actions.ts](src/app/(admin)/admin/order/invoice-actions.ts)), tampilan tagihan non-draf klien di `/akun/order/[kode]` ([client-invoices-panel.tsx](src/components/client/order/client-invoices-panel.tsx)), generator nomor urut atomik `INV/RLI/YYYY/MM/NNNN` via `Counter` (`invoice:YYYY-MM`, zona waktu WITA) yang aman dari balapan di [invoice.service.ts](src/server/services/invoice.service.ts), siklus `DRAFT → ISSUED → PAID/VOID` ([invoice.ts](src/lib/invoice.ts)), validasi [invoice.ts](src/lib/validation/invoice.ts), serta pembuatan & pengunduhan PDF A4 (`pdf-lib`) lewat `GET /api/invoices/[id]/pdf`.
+- Keputusan & aturan: nominal awal terisi dari `Order.priceSnapshot`, dapat diubah saat draf dan wajib `> 0`; jatuh tempo bawaan 7 hari WITA; tanpa PPN; pembatalan memakai `VOID` (tidak menghapus record); identitas perusahaan pada PDF diambil dari `src/lib/site.ts` tanpa mengarang NIB/NPWP. Dependensi baru: `pdf-lib`.
+- Keamanan & hak akses: setiap action, service, dan route memeriksa `requireRole` + 2FA; PDF di `/api/invoices/[id]/pdf` dikirim dengan `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`, dan `attachment` hanya untuk `ADMIN`/`SUPER_ADMIN` atau `CLIENT` pemilik order non-draf (`DIRECTOR` dan `STAFF` mendapat `403`, klien lain/draf `404`, tamu `401`); aktivitas dicatat di `ActivityLog` beserta labelnya di `/admin/aktivitas`.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (50/50 lulus), `npm run build:seed`, `npm run build` lulus; uji browser (`http://localhost:3100` + `t5db`): tamu `401`, admin buat/edit draf `INV/RLI/2026/12/0001` (`Rp 4.250.000`), terbitkan & void `INV/RLI/2026/12/0002`, terbitkan `0001`, unduh PDF terverifikasi A4, audit log lengkap, `client1` unduh PDF `200`, `client2` `404`, `STAFF` tanpa panel & `403` PDF, `DIRECTOR` lihat saja tanpa mutasi/unduh & `403` PDF, serta mobile `390px` tanpa horizontal overflow.
+- Branch: `feat/t5.1-invoice` bertumpuk di atas `main`; lanjut ke `feat/t5.2-transfer-manual`.
+
+
+### 2026-12-14 · Serah terima Tahap 5 (5.1–5.5) · claude-code → antigravity
+Pemilik meminta seluruh Tahap 5 dikerjakan dalam satu perintah, **tetap berurutan**: 5.1 → 5.2 → 5.3 → 5.4 → 5.5.
+
+**Persetujuan pemilik (tidak perlu bertanya lagi):**
+- Keputusan produk di bawah disetujui. Untuk hal lain yang belum diputuskan, pilih yang paling aman, catat di Pertanyaan Terbuka, lalu lanjut.
+- Boleh menambah dependensi yang diperlukan (sebutkan alasannya di PR) dan migrasi Prisma yang **hanya menambah** (tanpa menghapus atau mengubah arti kolom lama).
+- Boleh commit, push branch, dan membuat PR. GitHub Issue tidak wajib untuk tahap ini.
+
+**Tidak termasuk persetujuan:** merge ke `main`, deploy, mengubah apa pun di `/DATA/AppData/rumah-legal/` atau container produksi (mesin ini juga server produksi), membuat akun di layanan luar, memakai kunci atau mode pembayaran asli, dan menghapus data.
+
+**Aturan urutan:**
+- Satu branch per task, bertumpuk: `feat/t5.1-invoice` (sudah ada) → `feat/t5.2-transfer-manual` → `feat/t5.3-payment-gateway` → `feat/t5.4-statistik` → `feat/t5.5-booking`.
+- Lanjut hanya setelah `format:check`, `lint`, `typecheck`, `test`, `build`, `build:seed` lulus, alur diuji di browser dengan database uji terpisah, `docs/PROGRESS.md` dicentang dengan entri log, commit, dan push. Bila tidak bisa diluluskan, **berhenti** dan catat di log.
+- Node tidak terpasang di host; jalankan npm lewat Docker `node:24-slim`.
+- Aturan lapisan, zod di server, cek sesi **dan** peran (termasuk kepemilikan data klien), serta `recordActivity` berlaku untuk semua task.
+
+**5.1 Invoice (C-06):** `ADMIN`/`SUPER_ADMIN` menerbitkan invoice per order; nominal awal dari `priceSnapshot`, boleh diubah, harus > 0; tidak terbit otomatis. Nomor `INV/RLI/YYYY/MM/NNNN` lewat `Counter` dan aman dari balapan. Jatuh tempo default 7 hari. Tanpa PPN (status PKP belum diketahui). Status `DRAFT → ISSUED → PAID/VOID`; batalkan dengan `VOID`, jangan hapus. PDF diunduh admin dan klien pemilik order saja; `DIRECTOR` hanya melihat. Identitas perusahaan dari data yang ada; jangan mengarang NIB, NPWP, atau alamat.
+
+**5.2 Transfer manual (C-06):** rekening tujuan disimpan di `Setting` dan diisi admin. **Jangan mengarang nomor rekening**; bila kosong, tampilkan ajakan menghubungi kami. Klien mengunggah bukti ke penyimpanan privat dengan validasi yang sama seperti dokumen order. Hanya admin yang menandai `PAID` atau menolak dengan alasan. Kirim email pada terbit, diterima, dan ditolak.
+
+**5.3 Payment gateway:** Midtrans Snap mode sandbox, kunci lewat env (tambahkan ke `.env.example`). Tanpa kunci, fitur tersembunyi. Webhook wajib memeriksa tanda tangan, nominal, dan nomor invoice, idempoten, dan tidak mempercayai redirect dari browser. Uji dengan webhook tiruan. Tier A: tandai di PR agar ditinjau agent lain sebelum merge.
+
+**5.4 Statistik (A-07):** order per status, pendapatan `PAID` per bulan, dan lead per bulan untuk `ADMIN`, `SUPER_ADMIN`, `DIRECTOR` (baca saja). Grafik CSS/SVG tanpa dependensi baru.
+
+**5.5 Booking (C-07):** model baru (migrasi tambah). Admin membuka slot, klien memesan dan membatalkan miliknya sendiri. Satu slot satu pemesan, dijaga di database. Waktu ditampilkan dalam WITA (`Asia/Makassar`). Notifikasi email.
+
+**Selesai bila:** kelima task dicentang, tiap branch ter-push, dan PR dibuat (belum di-merge).
 
 ### 2026-12-14 · Audit Tahap 4 · claude-code (Sonnet)
 - Branch `fix/t4.7-audit-tahap4` (di atas `feat/t4.6-artikel-awal`, sehingga memuat seluruh 4.1–4.6). Hasil Antigravity lulus lint, typecheck, format, test, dan build sebelum diperbaiki.
@@ -445,3 +546,5 @@ Pemilik meminta seluruh Tahap 4 dikerjakan dalam satu perintah, **tetap beruruta
 - Saat klien mengirim perbaikan, tim tidak menerima email (hanya klien). Perlu ditambahkan?
 - Properti publik (T4.4): alamat lengkap dan koordinat tepat disembunyikan total dari publik hingga ada persetujuan pemilik; bila kelak dibutuhkan, apakah perlu kolom boolean `showExactLocation` pada `Property`?
 - Artikel awal (T4.6): seluruh 7 artikel seed disiapkan sebagai draf dengan tanda `[Perlu verifikasi sebelum terbit: ...]`; mohon pemilik meninjau dan menerbitkan lewat `/admin/konten`.
+- Rekening & Midtrans (T5.2–T5.3): isi rekening bank resmi di `/admin/pembayaran`, serta kunci Midtrans sandbox/produksi (`MIDTRANS_SERVER_KEY`, `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY`, `MIDTRANS_IS_PRODUCTION`) bila fitur bayar online diaktifkan. Saat status PKP sudah aktif kelak, aturan tanpa PPN pada modul invoice (T5.1) perlu ditinjau ulang.
+- Booking (T5.5): batas minimum pembatalan mandiri klien sebelum jadwal dimulai saat ini tidak dikunci (dapat dibatalkan hingga sebelum waktu mulai); mohon konfirmasi bila diinginkan tenggat pembatalan khusus (mis. H-1).

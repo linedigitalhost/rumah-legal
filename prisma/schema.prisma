@@ -88,6 +88,16 @@ enum PropertyStatus {
   RENTED
 }
 
+enum BookingKind {
+  CONSULTATION
+  PROPERTY_SURVEY
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
 // ─────────────────────────────────────────────────────────────
 // AUTENTIKASI (format Better Auth — lihat ADR 0003)
 // ─────────────────────────────────────────────────────────────
@@ -117,6 +127,8 @@ model User {
   leadsAssigned  Lead[]
   articles       Article[]
   activityLogs   ActivityLog[]
+  bookingSlotsCreated BookingSlot[] @relation("BookingSlotCreator")
+  bookingsAsClient    Booking[]     @relation("BookingClient")
 
   @@index([role])
 }
@@ -349,10 +361,11 @@ model Invoice {
   dueDate     DateTime?
   issuedAt    DateTime?
   paidAt      DateTime?
-  gatewayRef  String?        @unique // id transaksi Midtrans/Xendit
-  proofFileId String?
-  proofFile   StoredFile?    @relation("InvoiceProof", fields: [proofFileId], references: [id])
-  createdAt   DateTime       @default(now())
+  gatewayRef  String?        @unique // id percobaan bayar (merchantOrderId Duitku)
+  proofFileId        String?
+  proofFile          StoredFile?    @relation("InvoiceProof", fields: [proofFileId], references: [id])
+  proofRejectionNote String?
+  createdAt          DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 
   @@index([orderId])
@@ -522,4 +535,45 @@ model Setting {
   key       String   @id
   value     Json
   updatedAt DateTime @updatedAt
+}
+
+// ─────────────────────────────────────────────────────────────
+// JADWAL BOOKING KONSULTASI / SURVEI PROPERTI (C-07)
+// ─────────────────────────────────────────────────────────────
+
+model BookingSlot {
+  id           String      @id @default(cuid())
+  kind         BookingKind @default(CONSULTATION)
+  startAt      DateTime
+  endAt        DateTime
+  locationNote String?
+  isOpen       Boolean     @default(true)
+  createdById  String
+  createdBy    User        @relation("BookingSlotCreator", fields: [createdById], references: [id])
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  bookings Booking[]
+
+  @@index([startAt, isOpen])
+}
+
+model Booking {
+  id           String        @id @default(cuid())
+  slotId       String
+  slot         BookingSlot   @relation(fields: [slotId], references: [id], onDelete: Restrict)
+  // Diisi slotId saat CONFIRMED dan null saat CANCELLED; @unique di DB menjaga 1 slot = 1 pemesan aktif.
+  activeSlotId String?       @unique
+  clientId     String
+  client       User          @relation("BookingClient", fields: [clientId], references: [id])
+  topic        String
+  notes        String?
+  status       BookingStatus @default(CONFIRMED)
+  cancelReason String?
+  cancelledAt  DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([clientId, status])
+  @@index([slotId, status])
 }

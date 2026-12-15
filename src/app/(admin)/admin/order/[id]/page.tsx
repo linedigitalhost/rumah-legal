@@ -9,7 +9,9 @@ import {
   ResultDocumentsManager,
   TransitionOrderForm,
 } from "@/components/admin/orders/order-admin-forms";
+import { OrderInvoicesPanel } from "@/components/admin/orders/order-invoices-panel";
 import { Button } from "@/components/ui/button";
+import { defaultInvoiceDueDate, toWitaDateInput } from "@/lib/invoice";
 import { orderStatusBadgeClasses, orderStatusLabels } from "@/lib/labels";
 import { packagePriceLabel } from "@/lib/money";
 import { availableTransitions } from "@/lib/order-status";
@@ -17,6 +19,7 @@ import { roleLabels } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 import { formatFileSize } from "@/lib/validation/order-form";
 import { requireRole } from "@/server/auth/session";
+import { INVOICE_VIEWERS, listInvoicesForOrderAdmin } from "@/server/services/invoice.service";
 import { getAdminOrder, ORDER_VIEWERS } from "@/server/services/order-admin.service";
 
 export const metadata: Metadata = { title: "Detail Order" };
@@ -67,6 +70,10 @@ async function AdminOrderDetailContent({ params }: Pick<Props, "params">) {
   }
 
   const { actor, order, assignees, canAssign, canManageNotes, canUploadResult } = data;
+  const canViewInvoices = INVOICE_VIEWERS.includes(actor.role);
+  const canManageInvoices = actor.role === "ADMIN" || actor.role === "SUPER_ADMIN";
+  const invoices = canViewInvoices ? await listInvoicesForOrderAdmin(order.id) : [];
+  const defaultDueDateYmd = toWitaDateInput(defaultInvoiceDueDate());
   const price = packagePriceLabel(order.priceSnapshot);
   const transitions = availableTransitions(actor, {
     status: order.status,
@@ -240,6 +247,18 @@ async function AdminOrderDetailContent({ params }: Pick<Props, "params">) {
             canUpload={canUploadResult}
             documents={order.resultDocs}
           />
+
+          {canViewInvoices && (
+            <OrderInvoicesPanel
+              orderId={order.id}
+              orderStatus={order.status}
+              priceSnapshot={order.priceSnapshot}
+              defaultDueDateYmd={defaultDueDateYmd}
+              canManage={canManageInvoices}
+              canDownloadPdf={canManageInvoices}
+              invoices={invoices}
+            />
+          )}
 
           <InternalNotesPanel orderId={order.id} canCreate={canManageNotes} notes={order.notes} />
         </div>

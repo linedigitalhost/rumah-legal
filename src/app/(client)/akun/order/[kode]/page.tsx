@@ -11,6 +11,7 @@ import {
   FileText,
 } from "lucide-react";
 
+import { ClientInvoicesPanel } from "@/components/client/order/client-invoices-panel";
 import { DynamicOrderForm } from "@/components/client/order/dynamic-order-form";
 import { CancelOrderForm, ResubmitOrderForm } from "@/components/client/order/order-detail-actions";
 import { RequirementUploaderList } from "@/components/client/order/requirement-uploader";
@@ -21,7 +22,10 @@ import { isStaffRole } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 import { formatFileSize } from "@/lib/validation/order-form";
 import { requireUser } from "@/server/auth/session";
+import { listActiveBankAccounts } from "@/server/services/bank-account.service";
 import { getClientOrderDetail } from "@/server/services/client-order.service";
+import { listInvoicesForClientOrder } from "@/server/services/invoice.service";
+import { getDuitkuConfig } from "@/server/services/duitku-config";
 
 export const metadata: Metadata = { title: "Detail Order" };
 
@@ -75,6 +79,10 @@ async function ClientOrderDetailContent({ params }: Pick<Props, "params">) {
   }
 
   const price = packagePriceLabel(order.priceSnapshot);
+  const invoices = await listInvoicesForClientOrder(order.id);
+  const hasIssued = invoices.some((inv) => inv.status === "ISSUED");
+  const bankAccounts = hasIssued ? await listActiveBankAccounts() : [];
+  const { enabled: onlinePaymentEnabled } = getDuitkuConfig();
   const canCancel = order.status === "DRAFT" || order.status === "SUBMITTED";
   const latestRevisionNote =
     order.status === "NEEDS_REVISION"
@@ -331,6 +339,14 @@ async function ClientOrderDetailContent({ params }: Pick<Props, "params">) {
             )}
           </section>
         </div>
+      )}
+
+      {invoices.length > 0 && (
+        <ClientInvoicesPanel
+          invoices={invoices}
+          bankAccounts={bankAccounts}
+          onlinePaymentEnabled={onlinePaymentEnabled}
+        />
       )}
 
       {order.status === "COMPLETED" && order.completedAt && (
