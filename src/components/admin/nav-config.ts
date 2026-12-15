@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   Building2,
   ClipboardList,
   CreditCard,
@@ -37,6 +38,13 @@ export const adminNav: readonly AdminNavItem[] = [
     ready: true,
   },
   { href: "/admin/lead", label: "Lead", icon: Inbox, roles: STAFF_ROLES, ready: true },
+  {
+    href: "/admin/statistik",
+    label: "Statistik",
+    icon: BarChart3,
+    roles: AUDITORS,
+    ready: true,
+  },
   { href: "/admin/layanan", label: "Layanan", icon: Package, roles: MANAGERS, ready: true },
   { href: "/admin/konten", label: "Konten", icon: FileText, roles: MANAGERS, ready: true },
   { href: "/admin/properti", label: "Properti", icon: Building2, roles: MANAGERS, ready: true },

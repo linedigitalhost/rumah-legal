@@ -37,12 +37,19 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 4.1 CMS artikel · [x] 4.2 Blog · [x] 4.3 CRUD properti · [x] 4.4 Listing · [x] 4.5 CMS lain · [x] 4.6 Artikel awal (seluruhnya antigravity)
 
 ### Tahap 5 — Pembayaran & Laporan
-- [x] 5.1 Invoice · [x] 5.2 Transfer manual · [x] 5.3 Payment gateway · [~] 5.4 Statistik · [ ] 5.5 Booking
+- [x] 5.1 Invoice · [x] 5.2 Transfer manual · [x] 5.3 Payment gateway · [x] 5.4 Statistik · [~] 5.5 Booking
 
 ### Tahap 6 — QA & Produksi
 - [ ] 6.1 E2E · [ ] 6.2 Unit test · [ ] 6.3 Security review · [ ] 6.4 Performa · [ ] 6.5 Produksi CasaOS · [ ] 6.6 Panduan
 
 ## Log Serah Terima
+
+### 2026-12-15 · T5.4 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: halaman statistik baca saja `/admin/statistik` ([page.tsx](src/app/(admin)/admin/statistik/page.tsx), [stats-charts.tsx](src/components/admin/stats/stats-charts.tsx)), layanan agregasi server ([stats.service.ts](src/server/services/stats.service.ts)), helper jendela 6 bulan zona waktu WITA `Asia/Makassar` ([stats.ts](src/lib/stats.ts), [stats.test.ts](src/lib/stats.test.ts)), serta aktivasi menu `Statistik` untuk `ADMIN`, `DIRECTOR`, dan `SUPER_ADMIN` di [nav-config.ts](src/components/admin/nav-config.ts).
+- Visualisasi & aturan: tanpa dependensi chart tambahan — menggunakan grafik batang horizontal CSS untuk distribusi seluruh status order (`OrderStatus`) serta grafik kolom SVG responsif + ringkasan angka `tabular-nums` untuk pendapatan invoice `PAID` per bulan (tanpa PPN) dan jumlah lead per bulan.
+- Keamanan & hak akses: `getAdminStatistics()` dan `/admin/statistik` menegakkan `requireRole(["ADMIN", "DIRECTOR", "SUPER_ADMIN"], "/admin/statistik")` (mode baca saja; `STAFF` dan `CLIENT` ditolak/dialihkan keluar).
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (63/63 lulus), `npm run build:seed`, `npm run build` lulus; uji browser (`http://localhost:3100` + `t5db`): buat lead uji `/kontak`, KPI & 3 grafik `/admin/statistik` sesuai angka riil (`2` order `Diajukan`, `Rp 7.000.000` dari `2` invoice `PAID`, `1` lead), `DIRECTOR` akses baca saja, `STAFF` & `CLIENT` ditolak, serta mobile `390x844` tanpa horizontal overflow.
+- Branch: `feat/t5.4-statistik` bertumpuk di atas `feat/t5.3-payment-gateway`; lanjut ke `feat/t5.5-booking`.
 
 ### 2026-12-15 · T5.3 · antigravity (Gemini 4 Hydrogen High) · [Tier A]
 - Selesai: integrasi pembayaran online Midtrans Snap mode sandbox ([midtrans.ts](src/lib/midtrans.ts), [midtrans-config.ts](src/server/services/midtrans-config.ts), [midtrans.service.ts](src/server/services/midtrans.service.ts)), action klien `initiateOnlinePaymentAction` di [invoice-actions.ts](src/app/(client)/akun/order/invoice-actions.ts), tombol kondisional `Bayar Online (Midtrans)` + Snap script lazy-load di [client-invoices-panel.tsx](src/components/client/order/client-invoices-panel.tsx), endpoint webhook terverifikasi `POST /api/webhooks/midtrans` ([route.ts](src/app/api/webhooks/midtrans/route.ts)), dokumentasi variabel lingkungan (`MIDTRANS_IS_PRODUCTION`, `MIDTRANS_SERVER_KEY`, `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY`) di `.env.example`, penyesuaian CSP kondisional di `next.config.ts`, serta label log gateway di `/admin/aktivitas`.
