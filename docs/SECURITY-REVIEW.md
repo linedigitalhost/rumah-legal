@@ -11,8 +11,8 @@
 |---|-------------------------------|--------|--------|
 | F1 | Sedang | Situs melayani HTTP tanpa redirect ke HTTPS dan tanpa HSTS | Keputusan pemilik (pengaturan CDN) |
 | F2 | Rendah | Alamat IP klien bisa dipalsukan bila permintaan tidak lewat CDN | Mitigasi ada; perbaikan opsional |
-| F3 | Rendah | Endpoint callback pembayaran tidak punya batas laju per IP | Disarankan |
-| F4 | Rendah (lihat catatan dependensi) | 3 temuan `npm audit` tingkat high pada paket Prisma CLI | Diketahui sejak Tahap 5; perlu upgrade terjadwal |
+| F3 | Info (dikoreksi di T6.7) | Endpoint callback pembayaran tidak punya batas laju per IP | Tidak perlu tindakan; lihat koreksi |
+| F4 | Rendah (lihat catatan dependensi) | 3 temuan `npm audit` tingkat high pada paket Prisma CLI | Selesai di T6.7 (override `effect`) |
 | F5 | Rendah | Dump backup tidak terenkripsi dan berisi data pribadi | Keputusan pemilik |
 | F6 | Info | Konten artikel dirender sebagai HTML, sudah disanitasi | Tidak ada tindakan |
 
@@ -26,15 +26,16 @@
 - Mitigasi: aplikasi hanya dapat dijangkau lewat tunnel, yang selalu menyetel `cf-connecting-ip`. Klien tidak bisa menyuntik header itu.
 - Risiko sisa: bila aplikasi suatu hari dapat dijangkau langsung, pembatasan login dan form bisa dilewati dengan header palsu. Saran: di produksi cukup `cf-connecting-ip`. Perubahan ini memengaruhi pencatatan IP di log, jadi perlu persetujuan pemilik.
 
-### F3 · Rendah · Callback pembayaran tanpa batas laju
+### F3 · Info · Callback pembayaran tanpa batas laju
 - Permintaan tanpa tanda tangan yang benar ditolak sebelum mengubah data. Pengujian sebelumnya juga menolak tanda tangan palsu dan nominal yang diubah (T5.6).
-- Risiko: setiap permintaan tetap memicu pembacaan dan validasi di database. Tidak ada perubahan status tanpa tanda tangan.
-- Saran: batas laju per IP. Belum ditambahkan karena ambang batasnya perlu keputusan dan perlu diuji terhadap lalu lintas callback yang sah.
+- **Koreksi (T6.7):** versi awal laporan ini menyebut setiap permintaan memicu pembacaan database. Itu keliru. `processDuitkuCallback` memeriksa konfigurasi, skema, kode merchant, dan tanda tangan HMAC lebih dulu; database baru disentuh setelah tanda tangan sah. Permintaan palsu hanya memakai satu perhitungan HMAC.
+- Kesimpulan: batas laju tidak diperlukan. Batas laju justru berisiko menahan callback sah dari Duitku. Tidak ada perubahan kode.
 
 ### F4 · Dependensi
 - Sumber: `npm audit --omit=dev --audit-level=high` (registri advisory). Hasil: 3 temuan high, semuanya pada rantai paket Prisma CLI (`prisma`, `@prisma/config`, `effect`). Tidak ada temuan kritis.
 - Penilaian dampak internal: Prisma CLI dipakai saat container start untuk `migrate deploy`. Paket itu tidak dipanggil di jalur permintaan pengguna. Dampak praktis di deployment ini dinilai rendah, tetapi ini penilaian kami, belum diverifikasi dengan eksploitasi, dan tidak mengubah tingkat severity advisory.
-- Saran: upgrade Prisma ke versi yang memperbaiki rantai ini, lalu uji migrasi di container uji. Upgrade mayor perlu persetujuan pemilik.
+- Saran awal: upgrade Prisma. Upgrade mayor perlu persetujuan pemilik.
+- **Selesai (T6.7):** tanpa upgrade Prisma. `package.json` menambah `overrides` agar `@prisma/config` memakai `effect` 3.22.6 (versi 3.x yang sudah ditambal; advisory berlaku untuk ≤ 3.22.0). `npm audit` kini 0 temuan. Migrasi, `prisma generate`, build, dan E2E lulus dengan versi ini. Override ini dapat dihapus setelah Prisma sendiri memakai `effect` yang sudah ditambal.
 
 ### F5 · Rendah · Backup
 - Dump backup memakai format custom PostgreSQL. Format ini **tidak terenkripsi** (bukan teks biasa, tetapi isinya bisa dibaca dengan `pg_restore`). Isinya mencakup data akun, lead, dan invoice, termasuk hash kata sandi.
@@ -60,12 +61,12 @@
 
 1. Aktifkan pengalihan HTTPS dan HSTS di penyedia CDN (F1).
 2. Setujui atau tolak penyederhanaan sumber IP ke `cf-connecting-ip` (F2).
-3. Setujui batas laju untuk callback pembayaran dan ambang batasnya (F3).
-4. Jadwalkan upgrade Prisma (F4).
-5. Perbaiki izin dan enkripsi backup, serta tentukan salinan di luar server (F5).
+3. Perbaiki izin dan enkripsi backup, serta tentukan salinan di luar server (F5).
+
+F3 dan F4 tidak lagi memerlukan keputusan (lihat koreksi dan tindak lanjut T6.7).
 
 ## Verifikasi
 
 - Pemindaian otomatis dan pembacaan kode: lihat bagian metode.
-- `npm audit`: 3 high (Prisma), tidak berubah sejak Tahap 5.
+- `npm audit`: 3 high (Prisma) saat review; 0 setelah override di T6.7.
 - Tidak ada perubahan kode, sehingga tidak ada test baru. Suite yang ada (70 test) tidak diubah.
