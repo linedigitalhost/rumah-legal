@@ -44,6 +44,9 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 
 ## Log Serah Terima
 
+### 2026-12-15 · T6.3 Security review · claude-code (Haiku)
+- Review defensif: tidak ada perubahan kode; 5 temuan (1 sedang, 4 rendah/info) dengan keputusan pemilik di docs/SECURITY-REVIEW.md. Branch docs/t6.3-review-keamanan.
+
 ### 2026-12-15 · T5.8 Pemulihan pembayaran · Codex
 - Admin dapat memeriksa percobaan Duitku terakhir dari invoice (#33). Hanya status lunas dari API Duitku dengan referensi dan nominal yang cocok dapat mengubah invoice. Pemeriksaan dan callback berbagi aturan pelunasan.
 - Penggantian dan penolakan bukti transfer membersihkan berkas terdahulu setelah transaksi database selesai. Jika penghapusan storage gagal, metadata dipertahankan untuk investigasi.
