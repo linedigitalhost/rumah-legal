@@ -96,6 +96,10 @@ const ACTION_LABELS: Record<string, string> = {
   "invoice.gateway_failed": "Pembayaran online gagal/kedaluwarsa (Midtrans)",
   "invoice.gateway_webhook_rejected": "Menolak webhook pembayaran tidak cocok",
   "invoice.gateway_webhook_ignored": "Mengabaikan webhook pembayaran pada status non-terbit",
+  "booking_slot.create": "Membuka slot jadwal booking baru",
+  "booking_slot.toggle": "Mengubah status keterbukaan slot booking",
+  "booking.create": "Memesan jadwal konsultasi/survei",
+  "booking.cancel": "Membatalkan pemesanan jadwal",
 };
 
 function formatActionLabel(action: string): string {

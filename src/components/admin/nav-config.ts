@@ -1,6 +1,7 @@
 import {
   BarChart3,
   Building2,
+  CalendarClock,
   ClipboardList,
   CreditCard,
   FileText,
@@ -34,6 +35,13 @@ export const adminNav: readonly AdminNavItem[] = [
     href: "/admin/pembayaran",
     label: "Pembayaran",
     icon: CreditCard,
+    roles: AUDITORS,
+    ready: true,
+  },
+  {
+    href: "/admin/booking",
+    label: "Booking",
+    icon: CalendarClock,
     roles: AUDITORS,
     ready: true,
   },

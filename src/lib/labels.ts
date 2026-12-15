@@ -1,5 +1,7 @@
 // Label Bahasa Indonesia untuk nilai enum (ADR 0005).
 import type {
+  BookingKind,
+  BookingStatus,
   InvoiceStatus,
   OrderStatus,
   PaymentMethod,
@@ -77,4 +79,19 @@ export const paymentMethodLabels: Record<PaymentMethod, string> = {
   BANK_TRANSFER: "Transfer Bank",
   PAYMENT_GATEWAY: "Payment Gateway",
   CASH: "Tunai",
+};
+
+export const bookingKindLabels: Record<BookingKind, string> = {
+  CONSULTATION: "Konsultasi",
+  PROPERTY_SURVEY: "Survei Properti",
+};
+
+export const bookingStatusLabels: Record<BookingStatus, string> = {
+  CONFIRMED: "Terkonfirmasi",
+  CANCELLED: "Dibatalkan",
+};
+
+export const bookingStatusBadgeClasses: Record<BookingStatus, string> = {
+  CONFIRMED: "bg-success-soft text-success-text",
+  CANCELLED: "bg-danger-soft text-danger",
 };

@@ -6,7 +6,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 
 | Task | Agent | Model | Branch | Mulai |
 |------|-------|-------|--------|-------|
-| Tahap 5 (5.1–5.5), berurutan | antigravity | Gemini 4 Hydrogen High | `feat/t5.1-invoice` → `feat/t5.5-booking` | 2026-12-14 |
+| _(Tahap 5 selesai — siap tinjauan & PR Tahap 5: 5.1–5.5)_ | — | — | `feat/t5.1-invoice` → `feat/t5.5-booking` | — |
 
 > **Tahap 0 selesai (14-12-2026).** Branch bertumpuk `feat/t0.1-arsitektur` → … → `feat/t0.8-seed`, merge berurutan. Tahap 1 boleh dikerjakan paralel sesuai PLANNING.md setelah t0.1–t0.8 masuk `main`.
 
@@ -37,12 +37,19 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 4.1 CMS artikel · [x] 4.2 Blog · [x] 4.3 CRUD properti · [x] 4.4 Listing · [x] 4.5 CMS lain · [x] 4.6 Artikel awal (seluruhnya antigravity)
 
 ### Tahap 5 — Pembayaran & Laporan
-- [x] 5.1 Invoice · [x] 5.2 Transfer manual · [x] 5.3 Payment gateway · [x] 5.4 Statistik · [~] 5.5 Booking
+- [x] 5.1 Invoice · [x] 5.2 Transfer manual · [x] 5.3 Payment gateway · [x] 5.4 Statistik · [x] 5.5 Booking (seluruhnya antigravity)
 
 ### Tahap 6 — QA & Produksi
 - [ ] 6.1 E2E · [ ] 6.2 Unit test · [ ] 6.3 Security review · [ ] 6.4 Performa · [ ] 6.5 Produksi CasaOS · [ ] 6.6 Panduan
 
 ## Log Serah Terima
+
+### 2026-12-15 · T5.5 · antigravity (Gemini 4 Hydrogen High)
+- Selesai: migrasi tambah skema booking (`BookingKind`, `BookingStatus`, `BookingSlot`, `Booking`) dengan migrasi `20261215040000_add_booking_slots`, validasi WITA `Asia/Makassar` ([booking.ts](src/lib/validation/booking.ts), [booking.test.ts](src/lib/validation/booking.test.ts)), builder & pengirim notifikasi email booking ([booking-notifications.ts](src/lib/booking-notifications.ts), [booking-notifications.test.ts](src/lib/booking-notifications.test.ts), [booking-notify.ts](src/server/services/booking-notify.ts)), layanan booking transaksional ([booking.service.ts](src/server/services/booking.service.ts)), kelola slot & pembatalan di `/admin/booking` ([page.tsx](src/app/(admin)/admin/booking/page.tsx), [actions.ts](src/app/(admin)/admin/booking/actions.ts), [admin-booking-manager.tsx](src/components/admin/booking/admin-booking-manager.tsx)), portal pemesanan klien `/akun/booking` ([page.tsx](src/app/(client)/akun/booking/page.tsx), [actions.ts](src/app/(client)/akun/booking/actions.ts), [client-booking-board.tsx](src/components/client/booking/client-booking-board.tsx)) beserta tautan menu akun (`akun/layout.tsx`) & sidebar admin (`nav-config.ts`), serta label `booking_*` di `/admin/aktivitas`.
+- Integritas slot & aturan: aturan **1 slot = 1 pemesan aktif** dijaga ganda lewat lock baris `SELECT ... FOR UPDATE` pada `BookingSlot` **dan** constraint unik PostgreSQL pada kolom `Booking.activeSlotId` (`@unique`, bernilai `slotId` saat `CONFIRMED` dan `NULL` saat `CANCELLED`), sehingga pembatalan otomatis membuka slot kembali tanpa balapan; seluruh waktu diformat dalam WITA (`Asia/Makassar`).
+- Keamanan & hak akses: hanya `ADMIN`/`SUPER_ADMIN` yang membuka/menutup slot atau membatalkan booking siapa saja; `DIRECTOR` hanya melihat `/admin/booking`; `STAFF` ditolak dari `/admin/booking`; klien hanya dapat memesan slot terbuka di masa depan dan hanya boleh membatalkan booking miliknya sendiri (`booking.clientId === actor.id`).
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (67/67 lulus), `npm run build:seed`, `npm run build` lulus; `prisma migrate diff --exit-code` bersih; uji PostgreSQL membuktikan duplikasi `activeSlotId` ditolak kode `23505`; uji browser (`http://localhost:3100` + `t5db` + MockSMTP): admin buka slot `Konsultasi` & `Survei Properti` (WITA) -> `client1` pesan Slot A -> `client2` tak melihat Slot A & pesan Slot B -> `client1` batal Slot A -> Slot A kembali tersedia -> admin batal Slot B -> MockSMTP menerima 3 email WITA (2 konfirmasi, 1 pembatalan) -> `ActivityLog` lengkap -> `DIRECTOR` baca saja -> `STAFF` ditolak -> mobile `390x844` tanpa overflow.
+- Rangkaian branch Tahap 5 (bertumpuk, PR terbuka dan belum di-merge ke `main`): `feat/t5.1-invoice` → `feat/t5.2-transfer-manual` → `feat/t5.3-payment-gateway` (Tier A) → `feat/t5.4-statistik` → `feat/t5.5-booking`.
 
 ### 2026-12-15 · T5.4 · antigravity (Gemini 4 Hydrogen High)
 - Selesai: halaman statistik baca saja `/admin/statistik` ([page.tsx](src/app/(admin)/admin/statistik/page.tsx), [stats-charts.tsx](src/components/admin/stats/stats-charts.tsx)), layanan agregasi server ([stats.service.ts](src/server/services/stats.service.ts)), helper jendela 6 bulan zona waktu WITA `Asia/Makassar` ([stats.ts](src/lib/stats.ts), [stats.test.ts](src/lib/stats.test.ts)), serta aktivasi menu `Statistik` untuk `ADMIN`, `DIRECTOR`, dan `SUPER_ADMIN` di [nav-config.ts](src/components/admin/nav-config.ts).
@@ -502,3 +509,5 @@ Pemilik meminta seluruh Tahap 4 dikerjakan dalam satu perintah, **tetap beruruta
 - Saat klien mengirim perbaikan, tim tidak menerima email (hanya klien). Perlu ditambahkan?
 - Properti publik (T4.4): alamat lengkap dan koordinat tepat disembunyikan total dari publik hingga ada persetujuan pemilik; bila kelak dibutuhkan, apakah perlu kolom boolean `showExactLocation` pada `Property`?
 - Artikel awal (T4.6): seluruh 7 artikel seed disiapkan sebagai draf dengan tanda `[Perlu verifikasi sebelum terbit: ...]`; mohon pemilik meninjau dan menerbitkan lewat `/admin/konten`.
+- Rekening & Midtrans (T5.2–T5.3): isi rekening bank resmi di `/admin/pembayaran`, serta kunci Midtrans sandbox/produksi (`MIDTRANS_SERVER_KEY`, `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY`, `MIDTRANS_IS_PRODUCTION`) bila fitur bayar online diaktifkan. Saat status PKP sudah aktif kelak, aturan tanpa PPN pada modul invoice (T5.1) perlu ditinjau ulang.
+- Booking (T5.5): batas minimum pembatalan mandiri klien sebelum jadwal dimulai saat ini tidak dikunci (dapat dibatalkan hingga sebelum waktu mulai); mohon konfirmasi bila diinginkan tenggat pembatalan khusus (mis. H-1).

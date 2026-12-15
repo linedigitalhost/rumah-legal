@@ -29,6 +29,12 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
               Order Saya
             </Link>
             <Link
+              href="/akun/booking"
+              className="rounded-md px-2.5 py-1.5 text-sm text-charcoal transition-colors hover:bg-ivory hover:text-navy-900"
+            >
+              Booking
+            </Link>
+            <Link
               href="/akun/keamanan"
               className="rounded-md px-2.5 py-1.5 text-sm text-charcoal transition-colors hover:bg-ivory hover:text-navy-900"
             >
