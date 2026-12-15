@@ -94,7 +94,7 @@ Kunci diisi di `.env` server, **bukan** di build image (image dibangun di GitHub
 
 | Variabel | Isi | Catatan |
 |----------|-----|---------|
-| `DUITKU_MERCHANT_CODE` | Kode proyek, mis. `DS40660` (sandbox) | Kosong = pembayaran online tersembunyi |
+| `DUITKU_MERCHANT_CODE` | Kode proyek merchant (sandbox atau produksi) | Kosong = pembayaran online tersembunyi |
 | `DUITKU_API_KEY` | API Key proyek yang sama | Jangan dikirim lewat chat atau commit |
 | `DUITKU_IS_PRODUCTION` | `false` (sandbox) atau `true` (produksi) | Bawaan `false`. Ubah ke `true` hanya setelah uji sandbox lolos |
 
