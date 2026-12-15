@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 import { ArticleCard } from "@/components/public/article-cards";
 import { ConsultCta } from "@/components/public/consult-cta";

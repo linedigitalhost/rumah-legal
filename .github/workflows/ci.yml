@@ -81,6 +81,61 @@ jobs:
           fi
           exit "$code"
 
+  e2e:
+    # Database, storage, dan SMTP sementara milik runner; data sintetis (e2e/README.md).
+    name: E2E Playwright
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      db:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: e2e
+          POSTGRES_PASSWORD: e2e
+          POSTGRES_DB: rumahlegal_e2e
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U e2e -d rumahlegal_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      E2E_ALLOW_MUTATION: "1"
+      E2E_PORT: "3101"
+      E2E_BASE_URL: http://localhost:3101
+      DATABASE_URL: postgresql://e2e:e2e@localhost:5432/rumahlegal_e2e
+      BETTER_AUTH_SECRET: ci-e2e-only-secret-without-any-real-use-0001
+      BETTER_AUTH_URL: http://localhost:3101
+      NEXT_PUBLIC_SITE_URL: http://localhost:3101
+      STORAGE_DIR: ./.data/e2e-storage
+      SMTP_HOST: 127.0.0.1
+      SMTP_PORT: "2526"
+      E2E_SMTP_LOG: ./.data/e2e-mails.jsonl
+      MAIL_FROM: Rumah Legal Uji <no-reply@rumahlegal.test>
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Browser Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Migrasi database uji
+        run: npx prisma migrate deploy
+
+      - name: Build
+        run: npm run build
+
+      - name: E2E
+        run: npm run test:e2e
+
   docker:
     name: Docker build (tanpa push)
     runs-on: ubuntu-latest

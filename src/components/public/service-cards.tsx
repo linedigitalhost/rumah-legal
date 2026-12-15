@@ -22,9 +22,18 @@ type CategoryCardProps = {
   summary: string;
   icon: string | null;
   packages: { slug: string; name: string }[];
+  headingAs?: "h2" | "h3";
 };
 
-export function CategoryCard({ slug, name, summary, icon, packages }: CategoryCardProps) {
+export function CategoryCard({
+  slug,
+  name,
+  summary,
+  icon,
+  packages,
+  headingAs = "h3",
+}: CategoryCardProps) {
+  const Heading = headingAs;
   return (
     <Link
       href={`/layanan/${slug}`}
@@ -34,7 +43,7 @@ export function CategoryCard({ slug, name, summary, icon, packages }: CategoryCa
       <span className="flex size-12 items-center justify-center rounded-full border border-gold-300 text-gold-700">
         <ServiceIcon name={icon} />
       </span>
-      <h3 className="mt-6 text-2xl text-navy-900">{name}</h3>
+      <Heading className="mt-6 text-2xl text-navy-900">{name}</Heading>
       <p className="mt-3 leading-relaxed text-slate">{summary}</p>
       {packages.length > 0 && (
         <ul className="mt-5 space-y-1.5 text-sm text-charcoal">

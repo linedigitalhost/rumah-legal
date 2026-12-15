@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 // Form kontak (lead). Dipakai di server action; batas yang sama dipasang di atribut input.
 

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 // Validasi pengelolaan kategori, paket layanan, dan syarat dokumen (/admin/layanan).
 // Dipakai di server action; batas yang sama dapat dipasang di atribut input UI.

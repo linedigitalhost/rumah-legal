@@ -12,11 +12,7 @@ export function Logo({
   className?: string;
 }) {
   return (
-    <Link
-      href="/"
-      aria-label="Rumah Legal Indonesia — ke beranda"
-      className={cn("inline-flex flex-col leading-none", className)}
-    >
+    <Link href="/" className={cn("inline-flex flex-col leading-none", className)}>
       <span
         className={cn(
           "font-serif text-lg font-semibold tracking-[0.08em] md:text-xl",
@@ -33,6 +29,7 @@ export function Logo({
       >
         INDONESIA
       </span>
+      <span className="sr-only"> — ke beranda</span>
     </Link>
   );
 }

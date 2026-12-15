@@ -97,6 +97,22 @@ describe("buildOrderFormSchema", () => {
     }
   });
 
+  it("menerima field opsional yang tidak dikirim (undefined dari formData JSON)", () => {
+    const result = schema.safeParse({
+      brandName: "PT Lengkap",
+      taxYear: "2026",
+      certificateType: "SHM",
+    });
+    assert.equal(result.success, true);
+    if (result.success) {
+      assert.deepEqual(result.data, {
+        brandName: "PT Lengkap",
+        taxYear: 2026,
+        certificateType: "SHM",
+      });
+    }
+  });
+
   it("menangani formSchema kosong", () => {
     const emptySchema = buildOrderFormSchema([]);
     const result = emptySchema.safeParse({ extra: "ignored" });

@@ -6,7 +6,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 
 | Task | Agent | Model | Branch | Mulai |
 |------|-------|-------|--------|-------|
-| — (Tahap 5 diaudit, menunggu merge) | claude-code | Sonnet | `feat/t5.7-duitku` | 2026-12-15 |
+| — (Tahap 6 diaudit, menunggu merge) | claude-code | Opus | `fix/t6.7-audit-tahap6` | 2026-12-15 |
 
 > **Tahap 0 selesai (14-12-2026).** Branch bertumpuk `feat/t0.1-arsitektur` → … → `feat/t0.8-seed`, merge berurutan. Tahap 1 boleh dikerjakan paralel sesuai PLANNING.md setelah t0.1–t0.8 masuk `main`.
 
@@ -37,12 +37,69 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 4.1 CMS artikel · [x] 4.2 Blog · [x] 4.3 CRUD properti · [x] 4.4 Listing · [x] 4.5 CMS lain · [x] 4.6 Artikel awal (seluruhnya antigravity)
 
 ### Tahap 5 — Pembayaran & Laporan
-- [x] 5.1 Invoice · [x] 5.2 Transfer manual · [x] 5.3 Payment gateway · [x] 5.4 Statistik · [x] 5.5 Booking (seluruhnya antigravity)
+- [x] 5.1 Invoice · [x] 5.2 Transfer manual · [x] 5.3 Payment gateway · [x] 5.4 Statistik · [x] 5.5 Booking (antigravity)
+- [x] 5.6 Audit · [x] 5.7 Ganti ke Duitku · [x] 5.8 Pemulihan pembayaran
 
 ### Tahap 6 — QA & Produksi
-- [ ] 6.1 E2E · [ ] 6.2 Unit test · [ ] 6.3 Security review · [ ] 6.4 Performa · [ ] 6.5 Produksi CasaOS · [ ] 6.6 Panduan
+- [x] 6.1 E2E (#38) · [x] 6.2 Unit test (#36) · [x] 6.3 Security review (#35) · [x] 6.4 Performa (#40) · [~] 6.5 Produksi CasaOS (#37) · [x] 6.6 Panduan (#39)
+- [x] 6.7 Audit dan integrasi Tahap 6
 
 ## Log Serah Terima
+
+### 2026-12-15 · T6.7 Audit dan integrasi Tahap 6 · claude-code (Opus)
+Branch `fix/t6.7-audit-tahap6` dari `main` d6ed89b, menggabungkan PR #41–#46 (6.1–6.6) lalu memperbaiki temuan audit:
+1. E2E tidak bisa dijalankan ulang karena SMTP tiruan tidak ada di repo. Kini `e2e/fixtures/mock-smtp.ts` dijalankan otomatis oleh `global-setup.ts` (log dikosongkan setiap run, subjek MIME didekode).
+2. E2E masuk CI: job `E2E Playwright` dengan PostgreSQL sementara milik runner dan data sintetis.
+3. CSP: zod v4 mencoba `Function("")` di browser untuk deteksi JIT, tercatat sebagai pelanggaran CSP (Best Practices `/kontak` 96). Kini `z` diimpor dari `@/lib/zod` dengan `jitless: true`, dan ESLint melarang impor `zod` langsung. Hasil validasi tidak berubah.
+4. `npm audit` 3 high (rantai Prisma CLI, `effect` ≤ 3.22.0) ditutup lewat `overrides` ke `effect` 3.22.6 tanpa upgrade Prisma. `npm audit` kini 0.
+5. Laporan 6.3 dikoreksi: callback Duitku menolak tanda tangan palsu sebelum menyentuh database, jadi batas laju tidak diperlukan (F3 menjadi info). F4 selesai.
+- Diverifikasi: format, lint, typecheck, unit test (78), build, build:seed; E2E 7/7 lulus terhadap PostgreSQL terisolasi; Lighthouse mobile 7 halaman publik (beranda, layanan, tentang, kontak, artikel, properti, FAQ): Performance 94–95, Accessibility, Best Practices, dan SEO 100; tidak ada pelanggaran CSP di `/` dan `/kontak`.
+- Tidak ada deploy atau perubahan produksi. 6.5 tetap `[~]`: HTTPS redirect/HSTS, salinan backup di luar server, GA4, domain alternatif, dan bukti pelunasan Duitku menunggu pemilik.
+
+### 2026-12-15 · T6.1 E2E Playwright (#38) · antigravity (Gemini 4 Hydrogen High)
+- Suite Playwright di `e2e/` (7 test): penjaga fail-closed sebelum menyentuh database, login dan 2FA per peran, alur order lengkap (draf, unggah berkas dengan tolakan HTML palsu, perubahan status, isolasi berkas antar-klien, cek status publik), serta invoice dengan transfer manual (terbit, tolak dan terima bukti, PDF).
+- Penjaga menolak run bila database bukan loopback atau bukan nama khusus E2E, `STORAGE_DIR` mengarah ke produksi, SMTP bukan loopback, atau Duitku mode produksi.
+- Perbaikan bug yang ditemukan: field opsional yang tidak tersimpan di JSON formulir order membuat simpan ulang gagal (`order-form.ts`, dengan unit test).
+
+### 2026-12-15 · T6.2 Unit test dan lint · Codex
+- Tambah uji unit untuk normalisasi login, persetujuan daftar, validasi reset sandi dan 2FA, serta endpoint dan penandatanganan cek status Duitku.
+- Hapus import router tak terpakai di panel invoice klien. Tidak ada perubahan perilaku aplikasi.
+
+### 2026-12-15 · T6.3 Security review · claude-code (Haiku)
+- Review defensif: tidak ada perubahan kode; 6 temuan (1 sedang, 5 rendah/info) dengan keputusan pemilik di `docs/SECURITY-REVIEW.md`. Branch `docs/t6.3-review-keamanan`.
+
+### 2026-12-15 · T6.4 Optimasi performa & pengukuran Lighthouse (#40) · antigravity (Gemini 4 Hydrogen High)
+- **Lingkungan & pengaturan ukur (konsisten sebelum/sesudah):**
+  - URL & build: production build (`npm run build` / `next start -p 3102`), database lokal terisolasi (`localhost:5439/rumahlegal_e2e` ter-seed 4 kategori/16 paket layanan, 5 FAQ, 1 properti & 1 artikel publik terbit beserta gambar WebP), tanpa menyentuh produksi.
+  - Tool & versi: Lighthouse CLI `13.8.0`, `--form-factor=mobile`, `--screenEmulation.mobile=true`, HeadlessChrome `160.0.0.0` (Playwright Chromium `chromium-1259`), kategori `performance, accessibility, best-practices, seo`.
+- **Optimasi sempit yang dilakukan:**
+  1. Gambar LCP halaman detail artikel ([artikel/[slug]/page.tsx](src/app/(public)/artikel/[slug]/page.tsx)) & galeri properti ([property-gallery-viewer.tsx](src/components/public/property-gallery-viewer.tsx)): memakai `srcSet` WebP responsif (`?w=640 640w`, asli `1200w`) + `sizes`, `width`/`height` eksplisit (menghilangkan `unsized-images`), `fetchPriority="high"`, dan `decoding="async"`.
+  2. Skeleton halaman dinamis ([artikel/[slug]/page.tsx](src/app/(public)/artikel/[slug]/page.tsx), [properti/[slug]/page.tsx](src/app/(public)/properti/[slug]/page.tsx), [layanan/[kategori]/page.tsx](src/app/(public)/layanan/[kategori]/page.tsx)): menyelaraskan tinggi hero & blok konten (`min-h-[38rem]`) agar streaming/404 tidak menggeser footer (`CLS = 0`).
+  3. Perbaikan aksesibilitas & kontras temuan Lighthouse: menyamakan label akses tautan merek ([logo.tsx](src/components/shared/logo.tsx)), memakai `text-gold-800` pada latar `bg-sand` & struktur `<dl>` valid di [tentang/page.tsx](src/app/(public)/tentang/page.tsx), serta `headingAs="h2"` untuk kartu kategori pada [layanan/page.tsx](src/app/(public)/layanan/page.tsx) ([service-cards.tsx](src/components/public/service-cards.tsx)).
+- **Hasil baseline vs sesudah (`Performance` target `>= 90` terpenuhi di seluruh 10 rute: `99–100`):**
+  - `/` : Perf `100 → 100`, A11y `100 → 100`, BP `100 → 100`, SEO `100 → 100`, LCP `904 ms → 929 ms`, CLS `0 → 0`.
+  - `/layanan` : Perf `100 → 100`, A11y `98 → 100`, BP `100 → 100`, SEO `100 → 100`, LCP `902 ms → 903 ms`, CLS `0 → 0`.
+  - `/layanan/legal-perizinan` : Perf `94 → 100`, A11y `100 → 100`, BP `100 → 100`, SEO `91 → 91`, LCP `3060 ms → 906 ms`, CLS `0 → 0`.
+  - `/layanan/legal-perizinan/pendirian-pt` : Perf `100 → 100`, A11y `100 → 100`, BP `100 → 100`, SEO `91 → 91`, LCP `903 ms → 910 ms`, CLS `0 → 0`.
+  - `/properti` : Perf `100 → 100`, A11y `100 → 100`, BP `100 → 100`, SEO `100 → 100`, LCP `903 ms → 917 ms`, CLS `0 → 0`.
+  - `/properti/ruko-strategis-banjarmasin-uji` : Perf `99 → 99`, A11y `100 → 100`, BP `100 → 100`, SEO `92 → 92`, LCP `2052 ms → 1981 ms`, CLS `0 → 0`.
+  - `/artikel` : Perf `100 → 99`, A11y `100 → 100`, BP `100 → 100`, SEO `100 → 100`, LCP `903 ms → 1982 ms`, CLS `0 → 0`.
+  - `/artikel/panduan-uji-lighthouse-oss` : Perf `95 → 100`, A11y `100 → 100`, BP `100 → 100`, SEO `92 → 92`, LCP `2898 ms → 905 ms`, CLS `0 → 0`.
+  - `/tentang` : Perf `100 → 100`, A11y `89 → 100`, BP `100 → 100`, SEO `100 → 100`, LCP `904 ms → 904 ms`, CLS `0 → 0`.
+  - `/kontak` : Perf `100 → 100`, A11y `100 → 100`, BP `96 → 96`, SEO `100 → 100`, LCP `903 ms → 904 ms`, CLS `0 → 0`.
+- **Gap tersisa (dilaporkan apa adanya):**
+  - Rute dinamis ber-`await connection()` di `generateMetadata` (`/layanan/[kategori]`, `/layanan/[kategori]/[paket]`, `/properti/[slug]`, `/artikel/[slug]`) memperoleh skor SEO `91–92` karena metadata Next.js 16 Streaming disisipkan ke `<body>` di luar `<head>` awal (`meta-description` audit). Penghapusan `connection()` pada `generateMetadata` tidak dilakukan di sini karena memengaruhi kompatibilitas build Docker tanpa database.
+  - Rute `/kontak` memperoleh Best Practices `96` (`inspector-issues`), dan rute ber-thumbnail pertama yang dingin di cache (`/properti/[slug]`, `/artikel`) sesekali mencatat LCP ~`2.0 s` (`Perf 99`). Pengukuran dilakukan di loopback lokal (`localhost:3102`), bukan di atas jaringan publik melalui Cloudflare Tunnel.
+- Diverifikasi: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (70/70 lulus), `npm run build:seed`, dan `npm run build` lulus.
+
+### 2026-12-15 · T6.5 Produksi CasaOS · claude-code (Haiku)
+- Verifikasi baca-saja: domain dan TLS, health, backup terjadwal, dan pemulihan dump ke PostgreSQL terpisah lolos. Terbuka: HTTPS redirect/HSTS, salinan backup di luar server, GA4, domain alternatif dan subdomain, dan bukti pelunasan Duitku belum ada (satu invoice uji tercatat lunas lewat tandai-lunas manual). Lihat `docs/PRODUCTION-READINESS.md`. Status 6.5 masih terbuka.
+
+### 2026-12-15 · T6.6 Panduan admin dan deploy · claude-code (Haiku)
+- Issue #39. Branch `docs/t6.6-panduan` dari `main` d6ed89b.
+- Baru: `docs/PANDUAN-ADMIN.md` (peran, menu, alur order/invoice, pembayaran transfer dan Duitku, booking, lead, konten, dan hal terlarang). Dibuat dari kode dan label tombol yang sebenarnya.
+- `docs/DEPLOY.md`: bagian pembayaran Duitku, catatan rollback untuk migrasi Tahap 5 (aditif), pemulihan yang sudah diuji, dan pemeriksaan setelah deploy.
+- Belum: panduan pengguna klien. Tidak ada deploy atau perubahan produksi.
 
 ### 2026-12-15 · T5.8 Pemulihan pembayaran · Codex
 - Admin dapat memeriksa percobaan Duitku terakhir dari invoice (#33). Hanya status lunas dari API Duitku dengan referensi dan nominal yang cocok dapat mengubah invoice. Pemeriksaan dan callback berbagi aturan pelunasan.

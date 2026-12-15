@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 export const ORDER_FORM_FIELD_TYPES = ["text", "textarea", "number", "select", "date"] as const;
 export type FormFieldType = (typeof ORDER_FORM_FIELD_TYPES)[number];
@@ -151,7 +151,12 @@ export type StoredOrderFormData = Record<string, string | number>;
 export function buildOrderFormSchema(fields: FormFieldDef[]) {
   const shape: Record<string, z.ZodType<string | number | undefined>> = {};
   for (const field of fields) {
-    shape[field.name] = buildFieldSchema(field);
+    const fieldSchema = buildFieldSchema(field);
+    // Field opsional yang tidak tersimpan di JSON (omitted/undefined) harus tetap lolos saat submit ulang.
+    shape[field.name] = z.preprocess(
+      (val) => (val === undefined || val === null ? "" : val),
+      fieldSchema,
+    ) as z.ZodType<string | number | undefined>;
   }
   return z.object(shape).transform((parsed) => {
     const clean: StoredOrderFormData = {};

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 import { NOTE_MAX, ORDER_STATUSES } from "@/lib/order-status";
 

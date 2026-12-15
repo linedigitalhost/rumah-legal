@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 export const BANK_ACCOUNT_LIMITS = {
   bankNameMax: 60,

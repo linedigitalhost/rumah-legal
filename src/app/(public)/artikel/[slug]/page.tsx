@@ -10,6 +10,7 @@ import { ConsultCta } from "@/components/public/consult-cta";
 import { PageHero } from "@/components/public/page-hero";
 import { CardGridSkeleton } from "@/components/public/service-cards";
 import { JsonLd } from "@/components/shared/json-ld";
+import { publicImageUrl } from "@/lib/files";
 import { pageMetadata } from "@/lib/seo";
 import { articleLd, breadcrumbLd } from "@/lib/structured-data";
 import {
@@ -122,9 +123,15 @@ async function ArticleDetailContent({ params }: Pick<Props, "params">) {
             <figure className="mt-8 overflow-hidden rounded-lg border border-line bg-ivory/40">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={`/api/files/${article.coverImageId}`}
+                src={publicImageUrl(article.coverImageId, "thumb")}
+                srcSet={`${publicImageUrl(article.coverImageId, "thumb")} 640w, ${publicImageUrl(article.coverImageId)} 1200w`}
+                sizes="(max-width: 768px) 100vw, 896px"
+                width={1200}
+                height={675}
+                fetchPriority="high"
+                decoding="async"
                 alt={article.title}
-                className="max-h-[460px] w-full object-cover"
+                className="aspect-16/9 max-h-[460px] w-full object-cover"
               />
             </figure>
           )}
@@ -165,12 +172,20 @@ async function ArticleDetailContent({ params }: Pick<Props, "params">) {
 
 function ArticleSkeleton() {
   return (
-    <div className="section">
-      <div className="container-page max-w-4xl space-y-6">
-        <div className="h-10 w-3/4 animate-pulse rounded bg-ivory" />
-        <div className="h-64 animate-pulse rounded-lg bg-ivory" />
-        <CardGridSkeleton count={3} />
+    <>
+      <section className="border-b border-line bg-sand">
+        <div className="container-page py-14 md:py-20">
+          <div className="h-4 w-40 animate-pulse rounded bg-line" />
+          <div className="mt-6 h-11 w-3/4 animate-pulse rounded bg-line" />
+          <div className="mt-4 h-5 w-1/2 animate-pulse rounded bg-line" />
+        </div>
+      </section>
+      <div className="min-h-[38rem] section">
+        <div className="container-page max-w-4xl space-y-6">
+          <div className="h-64 animate-pulse rounded-lg bg-ivory" />
+          <CardGridSkeleton count={3} />
+        </div>
       </div>
-    </div>
+    </>
   );
 }

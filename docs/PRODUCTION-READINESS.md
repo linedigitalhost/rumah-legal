@@ -1,0 +1,47 @@
+# Verifikasi Kesiapan Produksi · Tahap 6.5 (#37)
+
+- Baseline: `main` d6ed89b (PR #34). Pemeriksaan dilakukan 15 Des 2026. Status **masih terbuka**.
+- Metode: **baca-saja** terhadap produksi. Tidak ada perubahan pada container, konfigurasi, database produksi, tunnel, atau pengaturan CDN. Uji pemulihan dilakukan ke container PostgreSQL terpisah yang langsung dihapus.
+- Detail operasional (alamat server, nama container, dan data uji) sengaja tidak dicantumkan di repo publik.
+
+## Yang Sudah Terverifikasi
+
+| Area | Hasil |
+|------|-------|
+| Domain utama dan `www` | Melayani HTTPS dengan sertifikat valid (berakhir Maret 2027) |
+| Health aplikasi | `status: ok` dan `database: ok` |
+| Versi berjalan | Sama dengan baseline d6ed89b |
+| Status layanan | Aplikasi dan database healthy; layanan backup dan tunnel berjalan |
+| Backup terjadwal | Berjalan harian, retensi 14 hari |
+| Pemulihan database | Dump dipulihkan ke PostgreSQL 17 terpisah tanpa error; tabel utama terbaca |
+| Mode pembayaran | Sandbox. Kunci diterima API sandbox saat membuat tagihan uji |
+
+## Belum Terverifikasi atau Terblokir
+
+| Area | Status | Catatan |
+|------|--------|---------|
+| Redirect HTTP ke HTTPS dan HSTS | ❌ | HTTP langsung dijawab tanpa redirect. Keputusan pemilik (lihat F1 di `SECURITY-REVIEW.md`) |
+| Pelunasan pembayaran online | ❌ | **Belum ada bukti pelunasan dari Duitku.** Satu invoice uji berstatus PAID, tetapi tercatat sebagai pelunasan manual (`invoice.mark_paid`). Tidak ada catatan `invoice.gateway_paid`. Status ini tidak boleh dianggap bukti pembayaran online. |
+| Salinan backup di luar server | ❌ | Belum ada. Keputusan pemilik |
+| Arsip berkas (uploads) | ⚠️ | Arsip yang ada masih kosong, karena dibuat sebelum ada berkas. Perintah arsip sudah diperiksa bisa membaca volume berkas. Verifikasi isi arsip pada backup berikutnya |
+| Google Analytics 4 | ❌ | Belum ada di kode. Butuh ID pengukuran dan keputusan soal persetujuan cookie |
+| Domain alternatif dan subdomain staging/sandbox | ❓ | Belum resolve atau tidak menjawab. Keputusan pemilik |
+| Berkas uji di penyimpanan produksi | ❓ | Ada berkas dokumen klien dari akun uji. Pemilik perlu memastikan apakah itu data uji. Bila ya, hapus lewat admin dengan persetujuan. Bila nyata, perlakukan sesuai UU PDP |
+| Konfigurasi produksi vs repo | ⚠️ | Berkas compose di server belum sama dengan repo (profil tunnel, token wajib). Sinkronkan saat maintenance |
+| Image tunnel | ⚠️ | Belum di-pin ke versi tertentu |
+
+## Langkah Berikutnya
+
+1. Pemilik memutuskan: redirect HTTPS dan HSTS, salinan backup di luar server, GA4, domain alternatif dan subdomain, dan berkas uji di penyimpanan.
+2. Setelah backup berikutnya, verifikasi arsip berkas berisi berkas yang ada, lalu uji pemulihan ke volume sementara.
+3. Uji pembayaran sandbox sampai invoice lunas **oleh konfirmasi Duitku**, lalu cek catatan `invoice.gateway_paid`. Koreksi status manual pada invoice uji hanya dengan persetujuan pemilik.
+4. Pin versi image tunnel, dan sinkronkan compose produksi dengan repo pada maintenance berikutnya.
+
+## Catatan Operasional
+
+- Berkas `.deploy.lock` di folder deploy dibuat saat deploy PR #34 oleh Codex sebagai penanda `flock`, untuk mencegah dua deploy berjalan bersamaan. Berkas penanda bisa tetap ada setelah kunci dilepas. **Jangan dihapus**: keberadaannya bukan tanda proses tertahan.
+
+## Tidak Dilakukan
+
+- Tidak ada deploy, restart, perubahan konfigurasi, perubahan DNS atau CDN, penulisan database, atau penghapusan data.
+- Tidak ada pembayaran riil. Tidak memakai akun atau data pengguna nyata.
