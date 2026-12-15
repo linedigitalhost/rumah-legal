@@ -40,9 +40,21 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 5.1 Invoice · [x] 5.2 Transfer manual · [x] 5.3 Payment gateway · [x] 5.4 Statistik · [x] 5.5 Booking (seluruhnya antigravity)
 
 ### Tahap 6 — QA & Produksi
-- [ ] 6.1 E2E · [ ] 6.2 Unit test · [ ] 6.3 Security review · [ ] 6.4 Performa · [ ] 6.5 Produksi CasaOS · [ ] 6.6 Panduan
+- [x] 6.1 E2E · [ ] 6.2 Unit test · [ ] 6.3 Security review · [ ] 6.4 Performa · [ ] 6.5 Produksi CasaOS · [ ] 6.6 Panduan
 
 ## Log Serah Terima
+
+### 2026-12-15 · T6.1 E2E Playwright (#38) · antigravity (Gemini 4 Hydrogen High)
+- Selesai: setup Playwright headless Chromium (`playwright.config.ts`, `npm run test:e2e`, devDependency `@playwright/test`), tanpa mengubah konfigurasi lint (`eslint.config.mjs`) maupun unit test (`npm test`) agar tidak bentrok dengan T6.2.
+- Cakupan uji (`e2e/`):
+  - [00-safety-guard.spec.ts](e2e/00-safety-guard.spec.ts) + [e2e-guard.ts](e2e/fixtures/e2e-guard.ts): penjaga **fail-closed** menolak sebelum koneksi/mutasi DB bila `E2E_ALLOW_MUTATION !== "1"`, `E2E_BASE_URL` atau host DB non-loopback, nama DB bukan database khusus E2E (menolak `rumahlegal`, `template1`, dll.), `STORAGE_DIR` mengarah ke path default/produksi, `SMTP_HOST` non-loopback, atau `DUITKU_IS_PRODUCTION=true`.
+  - [01-auth-access.spec.ts](e2e/01-auth-access.spec.ts): pengalihan tamu, isolasi `/akun` vs `/admin`, login 2FA kode cadangan untuk `STAFF`/`DIRECTOR`, serta kontrol akses per peran.
+  - [02-order-upload-status.spec.ts](e2e/02-order-upload-status.spec.ts): pengajuan order dengan formulir dinamis + persyaratan wajib (`Order.code`), penolakan berkas HTML palsu, unggah PNG sintetis valid, isolasi berkas lintas klien (`404`), `/cek-status` publik tanpa PII, siklus status `Diajukan → Verifikasi → Perlu Perbaikan → Verifikasi → Diproses → Selesai`, unggah/unduh PDF hasil, dan verifikasi log MockSMTP.
+  - [03-invoice-manual-payment.spec.ts](e2e/03-invoice-manual-payment.spec.ts): terbit invoice, pesan rekening kosong, tambah rekening tujuan di `/admin/pembayaran`, tolak & terima bukti transfer manual JPG sintetis, isolasi `/api/files/[id]` (`404`), `Tandai Lunas`, unduh Invoice & Kwitansi PDF (`200 application/pdf`), dan notifikasi email MockSMTP.
+- Perbaikan aplikasi (temuan E2E): `buildOrderFormSchema` di [order-form.ts](src/lib/validation/order-form.ts) kini menormalkan kunci field opsional yang hilang (`undefined`/`null` → `""`) sehingga pengajuan order (`submitClientOrder`) dengan field opsional kosong tidak gagal sebagai "data wajib belum lengkap". Unit test ditambahkan di [order-form.test.ts](src/lib/validation/order-form.test.ts).
+- Lingkungan & dokumentasi: diuji di Chromium headless v1259 terhadap build Next.js lokal (`http://localhost:3101`), PostgreSQL terisolasi (`localhost:5439/rumahlegal_e2e`), `STORAGE_DIR` terpisah, MockSMTP lokal (`127.0.0.1:2526`), dan akun/berkas sintetis (lihat [e2e/README.md](e2e/README.md)). Dependensi baru: `@playwright/test` (`devDependencies`).
+- Pembayaran gateway sandbox (terpisah): **belum diuji end-to-end dengan callback sandbox Duitku asli** (`PAID` lewat callback sandbox Duitku belum terverifikasi di host lokal karena callback membutuhkan host publik terjangkau).
+- Diverifikasi: `npm run format:check`, `npm run lint` (0 error; 1 warning pra-ada di `client-invoices-panel.tsx`), `npm run typecheck`, `npm test` (71/71 lulus), `npm run build`, `npm run test:e2e` (7/7 lulus).
 
 ### 2026-12-15 · T5.8 Pemulihan pembayaran · Codex
 - Admin dapat memeriksa percobaan Duitku terakhir dari invoice (#33). Hanya status lunas dari API Duitku dengan referensi dan nominal yang cocok dapat mengubah invoice. Pemeriksaan dan callback berbagi aturan pelunasan.
