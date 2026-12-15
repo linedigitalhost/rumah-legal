@@ -19,7 +19,7 @@ Sebelum membuka koneksi database atau menyentuh data (`Setting`, akun, order), [
    ```sql
    CREATE DATABASE rumahlegal_e2e;
    ```
-2. Jalankan SMTP mock lokal (mis. port `2526`) dan simpan log ke file `E2E_SMTP_LOG`.
+2. SMTP tiruan sudah bawaan: `global-setup.ts` menjalankan [mock-smtp.ts](./fixtures/mock-smtp.ts) di `127.0.0.1:SMTP_PORT` dan mengosongkan `E2E_SMTP_LOG` di awal setiap run. Setel `E2E_EXTERNAL_SMTP=1` bila memakai mock sendiri.
 3. Siapkan `.env` sementara khusus uji (JANGAN commit):
    ```dotenv
    E2E_ALLOW_MUTATION="1"
@@ -45,3 +45,7 @@ Sebelum membuka koneksi database atau menyentuh data (`Setting`, akun, order), [
 ## Catatan Payment Gateway Sandbox
 
 Callback sandbox Duitku membutuhkan host publik yang dapat dijangkau oleh server Duitku. Di lingkungan localhost terisolasi, pembayaran manual transfer + verifikasi `ADMIN` (`PAID`) + unduh Invoice/Kwitansi PDF diuji end-to-end, sedangkan callback Duitku sandbox asli dilaporkan terpisah (`PAID` via callback sandbox Duitku belum terverifikasi di host lokal).
+
+## CI
+
+Job `E2E Playwright` di `.github/workflows/ci.yml` menjalankan suite ini untuk setiap PR dengan PostgreSQL sementara milik runner, storage dan SMTP tiruan lokal, serta data sintetis. Tidak ada rahasia atau layanan luar yang dipakai.
