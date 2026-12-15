@@ -66,8 +66,10 @@ Pantau di tab **Actions** repo. Setelah hijau, update CasaOS (lihat bagian *Upda
    docker compose pull
    docker compose up -d
    docker compose ps          # app & db harus "healthy"
-   curl http://127.0.0.1:3000/api/health
+   PORT=$(grep -E '^APP_LOCAL_PORT=' .env | cut -d= -f2); PORT=${PORT:-3000}
+   curl -s "http://127.0.0.1:${PORT}/api/health"   # harus memuat "status":"ok" dan "database":"ok"
    ```
+   Port diambil dari `APP_LOCAL_PORT` di `.env` (bawaan `3000`). Port `3000` di dalam container tidak bisa diakses dari host; pemeriksaan dari host selalu memakai `APP_LOCAL_PORT`.
 5. Di Cloudflare Tunnel, pastikan Public Hostname `rumahlegal.com` → `http://app:3000`.
    - **Keamanan rate limit:** Jangan membuka port `app` langsung ke internet; trafik publik wajib lewat `cloudflared` agar header `cf-connecting-ip` yang dipakai untuk pembatasan percobaan login/form tidak dapat dipalsukan oleh klien.
 
@@ -108,34 +110,57 @@ docker compose up -d app
 ```
 Migrasi database berjalan otomatis saat container start.
 
-**Rollback:** ubah `APP_TAG` di `.env` ke versi sebelumnya (mis. `v1.0.0`), lalu `docker compose up -d app`.
+**Rollback:** hanya ke tag atau `sha-<7 karakter>` yang sudah pernah lolos pemeriksaan pasca-deploy **dan** kompatibel dengan skema database saat ini. Ubah `APP_TAG` di `.env` ke nilai itu, lalu `docker compose up -d app`, dan jalankan pemeriksaan setelah deploy. Rollback tidak memulihkan data. Belum diuji di produksi: verifikasi dulu di container uji.
 Catatan: rollback **tidak** membatalkan migrasi database. Migrasi yang merusak (hapus kolom) harus direncanakan dalam dua rilis.
-Migrasi Tahap 5 hanya menambah kolom dan tabel, sehingga rilis sebelumnya (mis. `sha-2c598ae`) tetap bisa berjalan di atas database yang sudah dimigrasi.
+Migrasi Tahap 5 bersifat aditif (menambah kolom dan tabel), sehingga rilis Tahap 4 diperkirakan kompatibel dengan skema ini. Itu belum diuji; verifikasi lebih dulu di container uji.
 Sampai rilis bertag pertama dibuat, produksi memakai tag `sha-<7 karakter>` dari commit yang sudah diuji (CI hijau dan uji browser).
 
 ## Backup & Pemulihan
 
 - File backup ada di `BACKUP_DIR` (`db-*.dump`, `files-*.tar.gz`).
 - Salin backup mingguan ke luar server (hard disk lain / cloud) — backup di server yang sama tidak melindungi dari kerusakan disk.
-- Pemulihan database sudah diuji (2026-12-15) dengan `pg_restore` ke container `postgres:17-alpine` terpisah: dump `db-pra-pr34-*.dump` pulih tanpa error, 16 paket dan 2 pengguna terbaca, migrasi terakhir sesuai. Jangan uji di database produksi.
-- Memulihkan database:
-  ```bash
-  docker compose stop app
-  docker compose exec -T db pg_restore -U rumahlegal -d rumahlegal --clean --if-exists < backups/db-YYYYMMDD-HHMM.dump
-  docker compose start app
-  ```
-- Memulihkan file:
-  ```bash
-  docker run --rm -v rumah-legal_files:/data/files -v "$PWD/backups":/b alpine \
-    sh -c "cd /data && tar -xzf /b/files-YYYYMMDD-HHMM.tar.gz"
-  ```
+- Pemulihan database sudah diuji (15 Des 2026) dengan `pg_restore` ke container PostgreSQL 17 terpisah: dump custom pulih tanpa error dan tabel utama terbaca. Dump format custom **tidak terenkripsi**, jadi perlakukan file backup sebagai data pribadi.
+
+### Langkah 1 — uji ke target terisolasi (wajib dulu)
+
+```bash
+docker run -d --name restore-uji -e POSTGRES_USER=rumahlegal -e POSTGRES_PASSWORD=uji -e POSTGRES_DB=rumahlegal postgres:17-alpine
+sleep 10   # tunggu PostgreSQL siap
+docker exec -i restore-uji pg_restore -U rumahlegal -d rumahlegal --no-owner < backups/db-YYYYMMDD-HHMM.dump
+docker exec restore-uji psql -U rumahlegal -d rumahlegal -c 'SELECT count(*) FROM "User";'
+docker rm -f restore-uji
+```
+
+Bukti berhasil: `pg_restore` tidak menulis error dan `SELECT` menampilkan jumlah baris. Tanpa keduanya, pemulihan dianggap belum berhasil.
+
+### Langkah 2 — produksi (hanya dengan persetujuan pemilik)
+
+```bash
+docker compose stop app
+docker compose exec -T db pg_restore -U rumahlegal -d rumahlegal --clean --if-exists < backups/db-YYYYMMDD-HHMM.dump
+docker compose start app
+```
+Setelah itu jalankan pemeriksaan setelah deploy.
+
+### Memulihkan file
+
+Uji dulu ke volume sementara, lalu cek isinya:
+
+```bash
+docker volume create restore-files-uji
+docker run --rm -v restore-files-uji:/data/files -v "$PWD/backups":/b:ro alpine \
+  sh -c "cd /data && tar -xzf /b/files-YYYYMMDD-HHMM.tar.gz && find /data/files -type f | wc -l"
+docker volume rm restore-files-uji
+```
+Di produksi, pemulihan file menimpa volume `files` dan hanya dilakukan dengan persetujuan pemilik.
 
 ## Menguji Image di Komputer Sendiri
 
 ```bash
 cp .env.production.example .env   # isi minimal POSTGRES_PASSWORD, BETTER_AUTH_SECRET; TUNNEL_TOKEN boleh asal
 docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
-curl http://127.0.0.1:3000/api/health
+PORT=$(grep -E '^APP_LOCAL_PORT=' .env | cut -d= -f2); PORT=${PORT:-3000}
+curl -s "http://127.0.0.1:${PORT}/api/health"
 docker compose -f docker-compose.yml -f docker-compose.local.yml down -v   # bersihkan
 ```
 Override lokal membangun image dari source dan tidak menjalankan Cloudflare Tunnel.
@@ -143,10 +168,12 @@ Override lokal membangun image dari source dan tidak menjalankan Cloudflare Tunn
 ## Pemeriksaan Setelah Deploy
 
 ```bash
-docker compose ps                          # app & db: healthy
-curl -s http://127.0.0.1:3000/api/health   # {"status":"ok","database":"ok",...}
-docker compose logs --tail=50 app | grep -i error   # harus kosong
+docker compose ps                                   # app & db: healthy
+PORT=$(grep -E '^APP_LOCAL_PORT=' .env | cut -d= -f2); PORT=${PORT:-3000}
+curl -s "http://127.0.0.1:${PORT}/api/health"       # harus memuat "status":"ok" dan "database":"ok"
+docker compose logs app | grep -E "Ready|No pending migrations|successfully applied"   # bukti: server siap dan migrasi selesai
 ```
+Catatan: tidak adanya kata `error` di log **bukan** bukti sukses. Yang dicari adalah penanda sukses di atas. Kalau salah satu penanda tidak muncul, anggap deploy belum berhasil.
 
 Lalu cek dari luar: beranda, `/masuk`, dan `/admin` (harus dialihkan ke login). Bila ada migrasi baru, pastikan log menulis `All migrations have been successfully applied`.
 
