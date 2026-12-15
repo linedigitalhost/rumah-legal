@@ -91,6 +91,11 @@ const ACTION_LABELS: Record<string, string> = {
   "payment.bank_create": "Menambah rekening bank tujuan",
   "payment.bank_update": "Memperbarui rekening bank tujuan",
   "payment.bank_delete": "Menghapus rekening bank tujuan",
+  "invoice.gateway_init": "Memulai pembayaran online Midtrans",
+  "invoice.gateway_paid": "Pembayaran online dikonfirmasi webhook Midtrans",
+  "invoice.gateway_failed": "Pembayaran online gagal/kedaluwarsa (Midtrans)",
+  "invoice.gateway_webhook_rejected": "Menolak webhook pembayaran tidak cocok",
+  "invoice.gateway_webhook_ignored": "Mengabaikan webhook pembayaran pada status non-terbit",
 };
 
 function formatActionLabel(action: string): string {

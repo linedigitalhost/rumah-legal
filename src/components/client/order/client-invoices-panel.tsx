@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import Script from "next/script";
 import {
   Building2,
   CheckCircle2,
+  CreditCard,
   Download,
   FileCheck2,
   FileWarning,
@@ -11,8 +14,12 @@ import {
   ReceiptText,
   Upload,
 } from "lucide-react";
+import { useState, useTransition } from "react";
 
-import { uploadPaymentProofAction } from "@/app/(client)/akun/order/invoice-actions";
+import {
+  initiateOnlinePaymentAction,
+  uploadPaymentProofAction,
+} from "@/app/(client)/akun/order/invoice-actions";
 import { ServiceNotice } from "@/components/admin/services/service-fields";
 import { usePreservedActionState } from "@/components/admin/use-preserved-action";
 import { FileSizeInput } from "@/components/shared/file-size-input";
@@ -24,6 +31,23 @@ import { formatRupiah } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import type { BankAccountItem } from "@/lib/validation/payment";
 import { idleServiceForm } from "@/lib/validation/service";
+import type { MidtransPublicConfig } from "@/server/services/midtrans-config";
+
+declare global {
+  interface Window {
+    snap?: {
+      pay: (
+        token: string,
+        callbacks?: {
+          onSuccess?: () => void;
+          onPending?: () => void;
+          onError?: () => void;
+          onClose?: () => void;
+        },
+      ) => void;
+    };
+  }
+}
 
 const dateFormat = new Intl.DateTimeFormat("id-ID", {
   day: "numeric",
@@ -49,9 +73,11 @@ export type ClientOrderInvoiceRow = {
 export function ClientInvoicesPanel({
   invoices,
   bankAccounts,
+  midtransConfig = { enabled: false, clientKey: null, snapJsUrl: "", isProduction: false },
 }: {
   invoices: ClientOrderInvoiceRow[];
   bankAccounts: BankAccountItem[];
+  midtransConfig?: MidtransPublicConfig;
 }) {
   if (invoices.length === 0) return null;
 
@@ -62,6 +88,13 @@ export function ClientInvoicesPanel({
       aria-labelledby="client-invoices-heading"
       className="space-y-5 rounded-lg border border-line bg-white p-6"
     >
+      {midtransConfig.enabled && midtransConfig.clientKey && hasIssued && (
+        <Script
+          src={midtransConfig.snapJsUrl}
+          data-client-key={midtransConfig.clientKey}
+          strategy="lazyOnload"
+        />
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <ReceiptText aria-hidden className="size-5 text-gold-700" />
@@ -132,12 +165,17 @@ export function ClientInvoicesPanel({
             )}
 
             {inv.status === "ISSUED" && (
-              <ClientManualProofSection
-                invoiceId={inv.id}
-                invoiceNumber={inv.number}
-                proofFileId={inv.proofFileId}
-                proofRejectionNote={inv.proofRejectionNote}
-              />
+              <div className="space-y-3">
+                {midtransConfig.enabled && (
+                  <MidtransPaySection invoiceId={inv.id} invoiceNumber={inv.number} />
+                )}
+                <ClientManualProofSection
+                  invoiceId={inv.id}
+                  invoiceNumber={inv.number}
+                  proofFileId={inv.proofFileId}
+                  proofRejectionNote={inv.proofRejectionNote}
+                />
+              </div>
             )}
           </li>
         ))}
@@ -265,6 +303,93 @@ function ClientManualProofSection({
           {proofFileId ? "Unggah Ulang Bukti" : "Kirim Bukti Transfer"}
         </Button>
       </form>
+    </div>
+  );
+}
+
+function MidtransPaySection({
+  invoiceId,
+  invoiceNumber,
+}: {
+  invoiceId: string;
+  invoiceNumber: string;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [notice, setNotice] = useState<{ kind: "error" | "info"; text: string } | null>(null);
+
+  function handlePayOnline() {
+    setNotice(null);
+    startTransition(async () => {
+      const res = await initiateOnlinePaymentAction(invoiceId);
+      if (!res.ok || !res.token) {
+        setNotice({
+          kind: "error",
+          text: res.message ?? "Gagal menyiapkan sesi pembayaran online.",
+        });
+        return;
+      }
+
+      if (typeof window !== "undefined" && window.snap) {
+        window.snap.pay(res.token, {
+          onSuccess: () => {
+            setNotice({
+              kind: "info",
+              text: `Transaksi ${invoiceNumber} telah dikirim. Status Lunas akan diperbarui otomatis setelah konfirmasi sistem pembayaran diterima.`,
+            });
+            router.refresh();
+          },
+          onPending: () => {
+            setNotice({
+              kind: "info",
+              text: `Instruksi pembayaran ${invoiceNumber} aktif. Selesaikan pembayaran sesuai petunjuk; sistem akan memverifikasi otomatis.`,
+            });
+          },
+          onError: () => {
+            setNotice({
+              kind: "error",
+              text: "Pembayaran online gagal diproses. Silakan coba lagi atau gunakan transfer bank.",
+            });
+          },
+        });
+      } else if (res.redirectUrl) {
+        window.open(res.redirectUrl, "_blank", "noopener,noreferrer");
+        setNotice({
+          kind: "info",
+          text: `Halaman pembayaran ${invoiceNumber} dibuka. Status lunas hanya diperbarui setelah konfirmasi server penyedia pembayaran.`,
+        });
+      }
+    });
+  }
+
+  return (
+    <div className="space-y-2 rounded-md border border-navy-700/20 bg-ivory/60 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold text-navy-900">Pembayaran Online (Midtrans)</p>
+          <p className="mt-0.5 text-xs text-slate">
+            Virtual Account / QRIS / kartu melalui gateway Midtrans. Status terverifikasi otomatis.
+          </p>
+        </div>
+
+        <Button type="button" size="sm" disabled={pending} onClick={handlePayOnline}>
+          {pending ? (
+            <Loader2 aria-hidden className="size-3.5 animate-spin" />
+          ) : (
+            <CreditCard aria-hidden className="size-3.5" />
+          )}
+          Bayar Online (Midtrans)
+        </Button>
+      </div>
+
+      {notice && (
+        <p
+          role={notice.kind === "error" ? "alert" : "status"}
+          className={cn("text-xs", notice.kind === "error" ? "text-danger" : "text-navy-900")}
+        >
+          {notice.text}
+        </p>
+      )}
     </div>
   );
 }
