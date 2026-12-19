@@ -46,6 +46,10 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 
 ## Log Serah Terima
 
+### 2026-12-19 · T6.5 Kebijakan Privasi · codex
+
+- [x] Selaraskan teks Kebijakan Privasi dengan cara kerja aplikasi (#50). Status rancangan dipertahankan.
+
 ### 2026-12-19 · T6.5 Penutupan · claude-code (Opus)
 - PR #48 di-merge dan di-deploy; diverifikasi sehat. Izin backup lokal diperketat oleh Codex; `umask 027` disalin ke `docker-compose.yml` repo agar tidak hilang saat sinkronisasi.
 - Keputusan pemilik: GA4 ditunda, subdomain staging/sandbox dilewati, berkas di penyimpanan produksi diperlakukan sebagai data pribadi nyata (tidak dihapus). Rincian: `docs/PRODUCTION-READINESS.md`.
