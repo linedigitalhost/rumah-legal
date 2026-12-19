@@ -6,7 +6,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 
 | Task | Agent | Model | Branch | Mulai |
 |------|-------|-------|--------|-------|
-| 6.5 Kesiapan produksi (PR #48 menunggu review) | claude-code | Opus | `fix/t6.5-f2-client-ip` | 2026-12-15 |
+| — | — | — | — | — |
 
 > **Tahap 0 selesai (14-12-2026).** Branch bertumpuk `feat/t0.1-arsitektur` → … → `feat/t0.8-seed`, merge berurutan. Tahap 1 boleh dikerjakan paralel sesuai PLANNING.md setelah t0.1–t0.8 masuk `main`.
 
@@ -41,10 +41,16 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 5.6 Audit · [x] 5.7 Ganti ke Duitku · [x] 5.8 Pemulihan pembayaran
 
 ### Tahap 6 — QA & Produksi
-- [x] 6.1 E2E (#38) · [x] 6.2 Unit test (#36) · [x] 6.3 Security review (#35) · [x] 6.4 Performa (#40) · [~] 6.5 Produksi CasaOS (#37) · [x] 6.6 Panduan (#39)
+- [x] 6.1 E2E (#38) · [x] 6.2 Unit test (#36) · [x] 6.3 Security review (#35) · [x] 6.4 Performa (#40) · [x] 6.5 Produksi CasaOS (#37; GA4 ditunda pemilik) · [x] 6.6 Panduan (#39)
 - [x] 6.7 Audit dan integrasi Tahap 6
 
 ## Log Serah Terima
+
+### 2026-12-19 · T6.5 Penutupan · claude-code (Opus)
+- PR #48 di-merge dan di-deploy; diverifikasi sehat. Izin backup lokal diperketat oleh Codex; `umask 027` disalin ke `docker-compose.yml` repo agar tidak hilang saat sinkronisasi.
+- Keputusan pemilik: GA4 ditunda, subdomain staging/sandbox dilewati, berkas di penyimpanan produksi diperlakukan sebagai data pribadi nyata (tidak dihapus). Rincian: `docs/PRODUCTION-READINESS.md`.
+- **Perlu perhatian pemilik:** Kebijakan Privasi dan Syarat Ketentuan masih rancangan (Pertanyaan Terbuka #10), sedangkan produksi sudah menyimpan data pribadi nyata. Tinjauan hukum sebaiknya didahulukan.
+- Uji pelunasan Duitku wajib lolos sebelum pembayaran online diaktifkan lagi.
 
 ### 2026-12-19 · T6.5 Backup luar server, Duitku, dan domain alternatif · claude-code (Opus)
 - Backup luar server disiapkan pemilik bersama Codex dan diverifikasi: salinan Google Drive terenkripsi, dapat didekripsi, dan identik dengan salinan lokal. Terjadwal harian pukul 03.00 WITA.
