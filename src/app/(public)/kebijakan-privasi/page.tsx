@@ -15,7 +15,7 @@ export const metadata: Metadata = pageMetadata({
   path: "/kebijakan-privasi",
 });
 
-const UPDATED = "14 Desember 2026";
+const UPDATED = "19 Desember 2026";
 
 export default function PrivacyPage() {
   const { address } = company;
@@ -60,8 +60,10 @@ export default function PrivacyPage() {
               laporan keuangan. Sebagian dokumen ini memuat data pribadi yang bersifat spesifik.
             </li>
             <li>
-              <strong>Data teknis:</strong> alamat IP dan waktu akses, yang dicatat sementara untuk
-              keamanan (misalnya mencegah pengiriman formulir berulang oleh program otomatis).
+              <strong>Data teknis:</strong> kami menggunakan alamat IP untuk menjaga keamanan situs,
+              misalnya untuk membatasi pengiriman formulir berulang. Catatan sesi masuk dapat memuat
+              alamat IP dan informasi peramban. Catatan aktivitas tertentu, seperti percobaan masuk
+              yang gagal dan unduhan dokumen, dapat memuat alamat IP dan waktu kejadian.
             </li>
           </ul>
           <p>
@@ -98,8 +100,8 @@ export default function PrivacyPage() {
       body: (
         <>
           <p>
-            Kami tidak menjual data pribadi Anda. Data hanya dibagikan bila diperlukan untuk layanan
-            Anda:
+            Kami tidak menjual data pribadi Anda. Kami membagikan data pribadi bila diperlukan untuk
+            menjalankan layanan, mengoperasikan situs, atau memenuhi kewajiban hukum:
           </p>
           <ul>
             <li>notaris dan PPAT rekanan, untuk pembuatan akta;</li>
@@ -107,13 +109,16 @@ export default function PrivacyPage() {
               instansi pemerintah terkait, seperti Kementerian Hukum, sistem OSS, Direktorat
               Jenderal Pajak, DJKI, atau Badan Pertanahan Nasional, sesuai layanan yang Anda pesan;
             </li>
+            <li>Brevo, untuk mengirim email terkait akun atau layanan Anda;</li>
+            <li>Cloudflare, untuk meneruskan lalu lintas dan membantu menjaga keamanan situs;</li>
             <li>
-              penyedia layanan email yang kami gunakan untuk mengirim pemberitahuan kepada Anda;
+              Google Drive, untuk menyimpan salinan cadangan yang kami enkripsi sebelum dikirim;
             </li>
             <li>
               pihak lain bila diwajibkan oleh peraturan perundang-undangan atau putusan pengadilan.
             </li>
           </ul>
+          <p>Penyedia layanan tersebut dapat memproses data di luar Indonesia.</p>
           <p>
             Peta lokasi kantor di halaman Kontak disediakan oleh Google dan baru dimuat setelah Anda
             memilih untuk menampilkannya.
@@ -127,10 +132,15 @@ export default function PrivacyPage() {
       body: (
         <>
           <p>
-            Data dan dokumen disimpan di server milik kami di Indonesia, dalam penyimpanan yang
-            tidak dapat diakses publik. Dokumen hanya dapat dibuka oleh Anda dan petugas yang
-            menangani pesanan Anda, melalui tautan sementara yang kedaluwarsa. Koneksi ke situs
-            dienkripsi (HTTPS) dan setiap akses petugas dicatat.
+            Data utama kami simpan di server di Indonesia. Dokumen pribadi disimpan secara tertutup.
+            Untuk mengunduh dokumen pesanan, Anda harus masuk ke akun. Kami memeriksa izin setiap
+            kali dokumen diminta. Klien dapat mengunduh dokumen yang tersedia untuk pesanannya. Staf
+            dapat mengakses dokumen pesanan yang ditugaskan kepadanya. Administrator, administrator
+            utama, dan direktur memiliki akses lintas pesanan.
+          </p>
+          <p>
+            Koneksi ke situs dienkripsi (HTTPS). Kami mencatat aktivitas tertentu, termasuk unduhan
+            dokumen pesanan dan perubahan status pesanan.
           </p>
           <p>
             Data formulir kontak yang tidak berlanjut menjadi layanan kami simpan paling lama 2
