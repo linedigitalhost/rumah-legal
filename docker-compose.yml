@@ -75,6 +75,7 @@ services:
     command:
       - |
         set -eu
+        umask 027 # dump berisi data pribadi: tidak terbaca akun lain di server
         echo "[backup] aktif: setiap hari jam $${BACKUP_HOUR}:00 WITA, simpan $${BACKUP_KEEP_DAYS} hari"
         last=""
         sleep 120 # beri waktu app menjalankan migrasi sebelum backup pertama

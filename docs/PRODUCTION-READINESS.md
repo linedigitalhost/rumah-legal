@@ -1,6 +1,6 @@
 # Verifikasi Kesiapan Produksi · Tahap 6.5 (#37)
 
-- Baseline: `main` d6ed89b (PR #34). Pemeriksaan dilakukan 15 Des 2026. Status **masih terbuka**. Diperbarui 19 Des 2026 (lihat bagian di bawah).
+- Baseline: `main` d6ed89b (PR #34). Pemeriksaan dilakukan 15 Des 2026. Status **selesai 19 Des 2026** dengan penundaan yang diputuskan pemilik (lihat bagian di bawah).
 - Metode: **baca-saja** terhadap produksi. Tidak ada perubahan pada container, konfigurasi, database produksi, tunnel, atau pengaturan CDN. Uji pemulihan dilakukan ke container PostgreSQL terpisah yang langsung dihapus.
 - Detail operasional (alamat server, nama container, dan data uji) sengaja tidak dicantumkan di repo publik.
 
@@ -16,9 +16,18 @@ Perubahan produksi berikut diminta pemilik dan sudah diuji:
 | Salinan backup di luar server | ✅ Google Drive, terenkripsi sebelum diunggah, harian pukul 03.00 WITA, retensi 30 hari. Dump diunduh kembali dan didekripsi: identik dengan salinan lokal, `pg_restore --list` membaca 28 tabel |
 | Arsip berkas (uploads) | ✅ Arsip terbaru di Drive terbaca dan berisi berkas |
 | Pembayaran online (Duitku) | ⏸️ **Dinonaktifkan** atas keputusan pemilik. Tombol tersembunyi, inisiasi ditolak, callback dijawab 503. Transfer bank manual tetap berjalan |
-| Sumber IP (F2) | Perubahan kode di PR #48, belum di-deploy |
+| Sumber IP (F2) | ✅ PR #48 sudah di-merge dan berjalan di produksi |
+| Izin backup lokal | ✅ Hanya pemilik dan grup yang bisa membaca; backup baru memakai izin yang sama (`umask 027`) |
+| Berkas privat di penyimpanan | ✅ Permintaan tanpa login ditolak (401) untuk semua berkas |
 
-Masih terbuka: GA4, subdomain staging/sandbox, dan berkas uji di penyimpanan. Bukti pelunasan Duitku ditunda sampai pembayaran online diaktifkan lagi; **wajib lolos sebelum diaktifkan untuk klien**.
+Keputusan pemilik:
+
+- **GA4:** ditunda. Saat dikerjakan, perlu ID pengukuran, keputusan persetujuan cookie, dan penyesuaian CSP serta Kebijakan Privasi.
+- **Subdomain staging/sandbox:** dilewati.
+- **Berkas di penyimpanan produksi:** diperlakukan sebagai data pribadi nyata. Tidak dihapus, tetap privat, dan tidak dipakai untuk pengujian.
+- **Pelunasan Duitku:** ditunda sampai pembayaran online diaktifkan lagi; **wajib lolos sebelum diaktifkan untuk klien**.
+
+Sisa pemeliharaan (tidak menahan 6.5): enkripsi dump lokal (F5), pin versi image tunnel, dan sinkronisasi compose server dengan repo.
 
 Tabel dan langkah di bawah adalah kondisi 15 Des 2026 dan dipertahankan sebagai catatan.
 
