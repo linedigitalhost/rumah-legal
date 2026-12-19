@@ -6,7 +6,7 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 
 | Task | Agent | Model | Branch | Mulai |
 |------|-------|-------|--------|-------|
-| — (Tahap 6 diaudit, menunggu merge) | claude-code | Opus | `fix/t6.7-audit-tahap6` | 2026-12-15 |
+| 6.5 Kesiapan produksi (PR #48 menunggu review) | claude-code | Opus | `fix/t6.5-f2-client-ip` | 2026-12-15 |
 
 > **Tahap 0 selesai (14-12-2026).** Branch bertumpuk `feat/t0.1-arsitektur` → … → `feat/t0.8-seed`, merge berurutan. Tahap 1 boleh dikerjakan paralel sesuai PLANNING.md setelah t0.1–t0.8 masuk `main`.
 
@@ -45,6 +45,13 @@ Diperbarui oleh setiap agent di akhir pekerjaannya. Format status: `[ ]` belum �
 - [x] 6.7 Audit dan integrasi Tahap 6
 
 ## Log Serah Terima
+
+### 2026-12-19 · T6.5 Backup luar server, Duitku, dan domain alternatif · claude-code (Opus)
+- Backup luar server disiapkan pemilik bersama Codex dan diverifikasi: salinan Google Drive terenkripsi, dapat didekripsi, dan identik dengan salinan lokal. Terjadwal harian pukul 03.00 WITA.
+- Duitku **dinonaktifkan** di produksi atas keputusan pemilik (variabel `.env` dijadikan komentar, kunci tidak dihapus). Tidak ada invoice yang menunggu pembayaran online saat dimatikan. Uji pelunasan lewat gateway ditunda.
+- `rumahlegal.my.id` dan `www`-nya dialihkan 301 ke `rumahlegal.com` (docs/DOMAIN.md §4).
+- Temuan terbuka: log produksi mencatat galat render React "Couldn't find all resumable slots" 3 kali dalam 3 hari. Belum bisa direproduksi.
+- Masih terbuka di 6.5: merge dan deploy PR #48, GA4, subdomain staging/sandbox, berkas uji di penyimpanan, serta izin dump lokal (F5).
 
 ### 2026-12-15 · T6.5 F2 sumber IP klien · claude-code (Haiku)
 - Disetujui pemilik. `clientIp` hanya membaca `cf-connecting-ip` (tanpa fallback `x-forwarded-for`/`x-real-ip`); konfigurasi Better Auth ikut hanya `cf-connecting-ip`. Fungsi dipindah ke `src/lib/client-ip.ts` agar bisa diuji tanpa `server-only`; `rate-limit.ts` me-re-export-nya sehingga pemanggil tidak berubah.

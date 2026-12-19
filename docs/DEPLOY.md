@@ -100,6 +100,7 @@ Kunci diisi di `.env` server, **bukan** di build image (image dibangun di GitHub
 
 - Callback di merchant portal Duitku harus `https://<domain>/api/webhooks/duitku`.
 - Skrip pengisian aman: `setel-duitku.sh` (tidak menampilkan kunci dan mencadangkan `.env` lama).
+- **Status 19 Des 2026: dinonaktifkan di produksi** atas keputusan pemilik. Ketiga variabel di atas dijadikan komentar di `.env` server. Untuk mengaktifkan lagi: hapus tanda komentarnya, jalankan `docker compose up -d app`, lalu uji satu pembayaran sampai tercatat `invoice.gateway_paid` sebelum dipakai klien.
 - Pastikan proyek di portal sesuai mode: kunci sandbox tidak bisa dipakai di mode produksi, dan sebaliknya.
 
 ## Update Versi
@@ -118,7 +119,8 @@ Sampai rilis bertag pertama dibuat, produksi memakai tag `sha-<7 karakter>` dari
 ## Backup & Pemulihan
 
 - File backup ada di `BACKUP_DIR` (`db-*.dump`, `files-*.tar.gz`).
-- Salin backup mingguan ke luar server (hard disk lain / cloud) — backup di server yang sama tidak melindungi dari kerusakan disk.
+- Salinan di luar server: `backup-gdrive.sh` di folder deploy mengunggah isi `BACKUP_DIR` ke Google Drive setiap hari pukul 03.00 WITA lewat rclone, terenkripsi, dan menyimpannya 30 hari. Hasilnya dicatat di `offsite.log`; baris `GAGAL` berarti unggahan perlu diperiksa.
+- Kata sandi enkripsi wajib disimpan pemilik **di luar server**. Tanpa kata sandi itu salinan di Drive tidak bisa dibuka.
 - Pemulihan database sudah diuji (15 Des 2026) dengan `pg_restore` ke container PostgreSQL 17 terpisah: dump custom pulih tanpa error dan tabel utama terbaca. Dump format custom **tidak terenkripsi**, jadi perlakukan file backup sebagai data pribadi.
 
 ### Langkah 1 — uji ke target terisolasi (wajib dulu)

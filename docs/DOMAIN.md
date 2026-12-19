@@ -43,7 +43,7 @@ Cara ini tidak memerlukan server tambahan:
 1. Pada domain `rumahlegal.my.id`, buat record DNS **A** dengan nama `@` dan IP `192.0.2.1`, status **Proxied** (oranye). IP ini hanya placeholder.
 2. **Rules → Redirect Rules → Create rule**:
    - Kondisi: *Hostname equals* `rumahlegal.my.id` **atau** *Hostname equals* `www.rumahlegal.my.id`
-   - Aksi: **Static** redirect ke `https://rumahlegal.com`, status **301**, *Preserve query string* aktif.
+   - Aksi: **Dynamic** redirect dengan ekspresi `concat("https://rumahlegal.com", http.request.uri.path)`, status **301**, *Preserve query string* aktif. (Tipe Static membuang path.)
 3. Tambahkan juga `www` sebagai record **A** proxied dengan IP yang sama.
 
 Hasil: `rumahlegal.my.id/alamat` → `rumahlegal.com/alamat`, dan SEO tidak terbagi.

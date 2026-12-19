@@ -13,10 +13,11 @@
 | F2 | Rendah | Alamat IP klien bisa dipalsukan bila permintaan tidak lewat CDN | Selesai: hanya `cf-connecting-ip` |
 | F3 | Info (dikoreksi di T6.7) | Endpoint callback pembayaran tidak punya batas laju per IP | Tidak perlu tindakan; lihat koreksi |
 | F4 | Rendah (lihat catatan dependensi) | 3 temuan `npm audit` tingkat high pada paket Prisma CLI | Selesai di T6.7 (override `effect`) |
-| F5 | Rendah | Dump backup tidak terenkripsi dan berisi data pribadi | Keputusan pemilik |
+| F5 | Rendah | Dump backup tidak terenkripsi dan berisi data pribadi | Salinan luar server terenkripsi; dump lokal masih terbuka |
 | F6 | Info | Konten artikel dirender sebagai HTML, sudah disanitasi | Tidak ada tindakan |
 
 ### F1 · Sedang · HTTP tanpa HTTPS
+- **Selesai (15 Des 2026):** HTTP dialihkan 301 ke HTTPS, dan HSTS aktif 6 bulan dengan `includeSubDomains`. Uraian di bawah adalah kondisi saat temuan ditulis.
 - Bukti: permintaan HTTP ke domain utama dijawab 200 langsung, tanpa redirect. Respons HTTPS tidak menyertakan `Strict-Transport-Security`.
 - Dampak: kunjungan pertama lewat HTTP bisa dialihkan atau disadap di jaringan yang tidak aman. Sesi login sendiri berjalan lewat HTTPS.
 - Saran: aktifkan pengalihan HTTP ke HTTPS, lalu HSTS setelah semua host memakai HTTPS. Ini pengaturan di penyedia CDN, bukan kode.
@@ -39,6 +40,7 @@
 - **Selesai (T6.7):** tanpa upgrade Prisma. `package.json` menambah `overrides` agar `@prisma/config` memakai `effect` 3.22.6 (versi 3.x yang sudah ditambal; advisory berlaku untuk ≤ 3.22.0). `npm audit` kini 0 temuan. Migrasi, `prisma generate`, build, dan E2E lulus dengan versi ini. Override ini dapat dihapus setelah Prisma sendiri memakai `effect` yang sudah ditambal.
 
 ### F5 · Rendah · Backup
+- **Sebagian selesai (19 Des 2026):** salinan harian di luar server sudah terenkripsi dan terbukti bisa didekripsi. Masih terbuka: izin file dan enkripsi dump **lokal** di server.
 - Dump backup memakai format custom PostgreSQL. Format ini **tidak terenkripsi** (bukan teks biasa, tetapi isinya bisa dibaca dengan `pg_restore`). Isinya mencakup data akun, lead, dan invoice, termasuk hash kata sandi.
 - Mode file saat ini terlalu terbuka untuk jenisnya. Akses folder dibatasi izin folder induk, tetapi itu bukan pengaman utama.
 - Saran: batasi izin file ke pemilik, simpan salinan di luar server dengan enkripsi, dan catat siapa yang boleh mengakses backup. Perubahan ini dilakukan di server, jadi perlu persetujuan pemilik.
@@ -60,9 +62,9 @@
 
 ## Keputusan untuk Pemilik
 
-1. Aktifkan pengalihan HTTPS dan HSTS di penyedia CDN (F1).
+1. ~~Aktifkan pengalihan HTTPS dan HSTS di penyedia CDN (F1)~~ — selesai.
 2. ~~Setujui atau tolak penyederhanaan sumber IP ke `cf-connecting-ip` (F2)~~ — disetujui dan diterapkan.
-3. Perbaiki izin dan enkripsi backup, serta tentukan salinan di luar server (F5).
+3. Perbaiki izin dan enkripsi dump backup lokal (F5). Salinan di luar server sudah berjalan.
 
 F3 dan F4 tidak lagi memerlukan keputusan (lihat koreksi dan tindak lanjut T6.7).
 
