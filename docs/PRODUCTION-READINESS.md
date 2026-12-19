@@ -1,8 +1,26 @@
 # Verifikasi Kesiapan Produksi · Tahap 6.5 (#37)
 
-- Baseline: `main` d6ed89b (PR #34). Pemeriksaan dilakukan 15 Des 2026. Status **masih terbuka**.
+- Baseline: `main` d6ed89b (PR #34). Pemeriksaan dilakukan 15 Des 2026. Status **masih terbuka**. Diperbarui 19 Des 2026 (lihat bagian di bawah).
 - Metode: **baca-saja** terhadap produksi. Tidak ada perubahan pada container, konfigurasi, database produksi, tunnel, atau pengaturan CDN. Uji pemulihan dilakukan ke container PostgreSQL terpisah yang langsung dihapus.
 - Detail operasional (alamat server, nama container, dan data uji) sengaja tidak dicantumkan di repo publik.
+
+## Pembaruan 19 Des 2026
+
+Perubahan produksi berikut diminta pemilik dan sudah diuji:
+
+| Area | Hasil |
+|------|-------|
+| HTTPS dan HSTS | ✅ HTTP dialihkan 301 ke HTTPS. HSTS 6 bulan dengan `includeSubDomains`, tanpa preload |
+| `www` | ✅ Dialihkan 301 ke domain utama; path dan query terbawa |
+| `rumahlegal.my.id` | ✅ Dialihkan 301 ke `rumahlegal.com` (termasuk `www` dan HTTP); path dan query terbawa, sertifikat valid |
+| Salinan backup di luar server | ✅ Google Drive, terenkripsi sebelum diunggah, harian pukul 03.00 WITA, retensi 30 hari. Dump diunduh kembali dan didekripsi: identik dengan salinan lokal, `pg_restore --list` membaca 28 tabel |
+| Arsip berkas (uploads) | ✅ Arsip terbaru di Drive terbaca dan berisi berkas |
+| Pembayaran online (Duitku) | ⏸️ **Dinonaktifkan** atas keputusan pemilik. Tombol tersembunyi, inisiasi ditolak, callback dijawab 503. Transfer bank manual tetap berjalan |
+| Sumber IP (F2) | Perubahan kode di PR #48, belum di-deploy |
+
+Masih terbuka: GA4, subdomain staging/sandbox, dan berkas uji di penyimpanan. Bukti pelunasan Duitku ditunda sampai pembayaran online diaktifkan lagi; **wajib lolos sebelum diaktifkan untuk klien**.
+
+Tabel dan langkah di bawah adalah kondisi 15 Des 2026 dan dipertahankan sebagai catatan.
 
 ## Yang Sudah Terverifikasi
 

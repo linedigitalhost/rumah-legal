@@ -107,7 +107,7 @@ function createAuth() {
 
     advanced: {
       // Di belakang Cloudflare Tunnel.
-      ipAddress: { ipAddressHeaders: ["cf-connecting-ip", "x-forwarded-for"] },
+      ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
     },
 
     plugins: [
